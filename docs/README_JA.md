@@ -2,7 +2,7 @@
 
 [English](../README.md) · [简体中文](README_ZH.md) · **日本語**
 &nbsp;&nbsp;|&nbsp;&nbsp;
-[3D ライブプレビュー](#live-preview) · [6 つのモダリティ](#modalities) · [異種生物](#species) · [ベンチマーク](#benchmarks) · [アーキテクチャ](#architecture) · [クイックスタート](#quick-start) · [REST API](#rest-api)
+[3D Studio](https://babysor.github.io/UniversalThroat/) · [クイックスタート](#quick-start) · [エコシステム連携](#integrations) · [アーキテクチャ](#architecture)
 
 <br />
 
@@ -10,44 +10,39 @@
   <img src="banner.jpg" alt="Universal Throat — 映像を再生（音声オン）" width="100%" />
 </a>
 
-<br />
+<h3>Universal Throat — 演奏できる 3D 物理声道</h3>
 
-<h3>ブラウザの中でリアルタイムに呼吸する 3D 物理声道エンジン（Rust · WASM SIMD128 · WebGPU）</h3>
+**Rust · WASM SIMD128 · WebGPU** で動作するリアルタイム物理声道エンジン —— **100% オフライン**・**オーディオスレッド確保 0 B**・録音サンプルゼロ。
 
-**インストール不要・Python 不要・録音サンプルゼロ**：ブラウザを開くだけで **5 秒のオフライン音声クローン**、キャラクタークリエイターのように声道解剖を自在に造形し、英語・中国語・日本語・IPA の発話、5 種類の感情表現、純物理歌唱、ビートボックス、そして鳴禽・猫・狼・象など **8 種類の生き物** へと変身します —— **100% オフライン実行**。
-
-[**初めての曲を歌っても、うちの猫だとわかる？**](https://babysor.github.io/UniversalThroat/?mode=cat) 合成した鳴き声か手元の録音を使い、同じメロディーを歌う三つの声を聴き比べます。
-
-[**♫ 2026 忘年会ライブ（中国語）**](https://babysor.github.io/UniversalThroat/?mode=party) · タップで開演。ボタンを長押しすると同僚が合唱に加わります。シャッフルで次の曲へ。
-
-<br />
-
-[![GitHub Stars](https://img.shields.io/github/stars/babysor/UniversalThroat?style=for-the-badge&logo=github&color=D97706&label=GitHub_Star)](https://github.com/babysor/UniversalThroat)
-&nbsp;
-[![3D Studio を今すぐ試す](https://img.shields.io/badge/3D_Studio_を試す-インストール不要-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniversalThroat/)
+[![3D Studio を試す](https://img.shields.io/badge/3D_Studio_を試す-インストール不要-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniversalThroat/)
 &nbsp;
 [![映像を再生](https://img.shields.io/badge/映像を再生-音声オン-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
-[![クイックスタート](https://img.shields.io/badge/クイックスタート-CLI_%26_Web-181715?style=for-the-badge&logo=rust&logoColor=white)](#quick-start)
-&nbsp;
-[![REST API](https://img.shields.io/badge/REST_API-OpenAI_互換-3A5BC7?style=for-the-badge&logo=fastapi&logoColor=white)](#rest-api)
+[![ビルド済み CLI v2.0.1](https://img.shields.io/badge/CLI_ダウンロード-v2.0.1-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniversalThroat/releases/latest)
 
-<br />
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/kpi-strip-ja-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/kpi-strip-ja-light.svg" />
-  <img alt="Universal Throat 主要指標：UTMOSv2 3.693、Seed-TTS 英語 2.09% norm WER、約 700 B 音声クローン、オーディオスレッド 0 B 確保、11.81 MB 純物理英語（合計 21.8 MB）" src="assets/kpi-strip-ja-light.svg" width="100%" />
-</picture>
+<sub>
+ブラウザで今すぐ試す：
+<a href="https://babysor.github.io/UniversalThroat/?mode=speak">読み上げ・5秒クローン</a> ·
+<a href="https://babysor.github.io/UniversalThroat/?mode=sing">声を演奏 (67 B)</a> ·
+<a href="https://babysor.github.io/UniversalThroat/?mode=bestiary">8種の生物 &amp; 犬猫品種</a> ·
+<a href="https://babysor.github.io/UniversalThroat/?mode=beatbox">FDTD ビートボックス</a> ·
+<a href="https://babysor.github.io/UniversalThroat/?mode=cat">猫ブラインド実験</a>
+&nbsp;·&nbsp;
+<a href="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
+</sub>
 
 </div>
 
 ---
 
-<a id="live-preview"></a>
-## リアルタイム 3D 物理気道
+## なぜ発声器官そのものをシミュレートするのか？
 
-現代の TTS は声を波形や離散トークンの統計分布として扱い、巨大なサーバーを必要とし、未知の音素や極端なピッチ遷移、人間以外の声道に直面すると破綻します。**Universal Throat** は **器官そのもの** —— 肺、動的ジッパー声門または鳥類の双声鳴管（シリンックス）、軟組織の咽頭・口腔壁、側腔、舌、顎、唇 —— を、ヒープ確保ゼロの **96–192 kHz 分岐スタガードグリッド FDTD 気道** でリアルタイムに決定論的に解きます。
+数 GB のニューラルボコーダーで波形を予測する代わりに、**Universal Throat** は決定論的な **96–192 kHz 分岐スタガードグリッド FDTD 気道**（肺、動的ジッパー声門／鳥類の双声鳴管、軟組織壁、側腔、舌、顎、唇）をリアルタイムで直接解きます：
+
+- **純物理 V7 英語（デフォルト・オンデマンド約 12 MB）**：ニューラル後処理 **0 B**（`0.42%` held16 WER）。さらにオフラインの**日本語・中国語**と任意の **IPA** 発話に対応（サーバー・GPU 不要）。
+- **5 秒ブラウザ音声クローン（約 700 B `.voice.json`）**：WebGPU / CPU で 100% ローカル処理し 87 次元の物理声道レシピを抽出（スタジオ Top-1 ID `97.2%`、録音データ非保持）。
+- **67 バイトで演奏できる人声**：歌唱中に `M`（閉唇ハミング）／`O`（丸唇）／`X`（口鼻閉鎖）をリアルタイム入力し、3 声部合唱 WAV として書き出し可能（例：[`Atlas-Hum.json`](examples/Atlas-Hum.json)）。
+- **人間を超えて**：純物理ビートボックス、**8 種の生物**、**犬 8 品種・猫 7 品種・鳴禽 3 品種**、動物歌唱アレンジ、ローカル[猫ブラインド聴取実験](whose-meow.md)。
 
 <table>
   <tr>
@@ -55,287 +50,153 @@
       <a href="https://babysor.github.io/UniversalThroat/">
         <img src="assets/demo-ct-airway.gif" alt="リアルタイム 3D CT 半透明声道と FDTD 気流シミュレーション" width="100%" />
       </a>
-      <br />
-      <strong>リアルタイム 3D CT 声道 &amp; 気流粒子</strong><br />
-      <sub>舌の立体運動、半透明 CT 気道、空力粒子 —— 録音サンプルゼロ。</sub>
+      <sub><strong>リアルタイム 3D CT 声道 &amp; 気流粒子</strong> — 舌の立体運動と空力粒子</sub>
     </td>
     <td width="50%" align="center">
       <a href="https://babysor.github.io/UniversalThroat/">
-        <img src="assets/demo-13-parts.gif" alt="13 連成解剖構造とリアルタイム筋電・音響テレメトリ" width="100%" />
+        <img src="assets/demo-13-parts.gif" alt="13 の結合解剖構造とリアルタイム EMG・音響テレメトリ" width="100%" />
       </a>
-      <br />
-      <strong>13 連成解剖構造 &amp; ライブ EMG テレメトリ</strong><br />
-      <sub>梨状陥凹・喉頭蓋谷・蝶形骨洞・脳神経・リアルタイム F0 / F1 / F2。</sub>
+      <sub><strong>13 の解剖構造 &amp; テレメトリ</strong> — 梨状陥凹・喉頭蓋谷・リアルタイム F0 / F1 / F2</sub>
     </td>
   </tr>
 </table>
-
-> [!TIP]
-> **ワンクリックで今すぐ体験（インストール不要 · 100% オフライン WebGPU / WASM）：**
-> [**発話 & 5 秒マイククローン**](https://babysor.github.io/UniversalThroat/?mode=speak) ·
-> [**声を演奏する**](https://babysor.github.io/UniversalThroat/?mode=sing) ·
-> [**純物理 FDTD ビートボックス**](https://babysor.github.io/UniversalThroat/?mode=beatbox) ·
-> [**8 種の生物 & ペットクローン**](https://babysor.github.io/UniversalThroat/?mode=bestiary) ·
-> [**動物ソング & メロディ編曲**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle) ·
-> [**猫声ブラインド実験**](https://babysor.github.io/UniversalThroat/?mode=cat) ·
-> [**2026 忘年会ライブ**](https://babysor.github.io/UniversalThroat/?mode=party)
->
-> [Sing](https://babysor.github.io/UniversalThroat/?mode=sing) でループ再生を始め、「back」のロングトーンで **M** を長押しするとハミングに変わります。**O** で唇をすぼめ、**X** で口と鼻の通り道を閉じます。離すと母音に戻ります。三声で再生し、WAV に書き出せます。[67 バイトの例](examples/Atlas-Hum.json) には動作と内蔵の楽譜・声への参照が入っています。
-
----
-
-<a id="modalities"></a>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/bento-modalities-ja-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/bento-modalities-ja-light.svg" />
-  <img alt="Universal Throat 6 つのモダリティ：発話、音声クローン、歌唱、ビートボックス、3D Studio & DAW、異種生物" src="assets/bento-modalities-ja-light.svg" width="100%" />
-</picture>
-
----
-
-<a id="species"></a>
-## 人間を超えて：8 種の生き物を純物理で解く
-
-音は記憶された人間波形ではなく CGS 流体力学と気道形状から直接生まれるため、器官の構造を変えるだけで **鳥類の双声鳴管（シリンックス）**、**象の長鼻**、**ウシガエルの鳴嚢**、**ウェッデルアザラシの下降チャープ** まで 100% 純 FDTD で合成できます。
-
-<div align="center">
-  <a href="https://babysor.github.io/UniversalThroat/">
-    <img src="assets/plate-species.jpg" alt="Plate II — 比較発声解剖図版：純 FDTD による 8 種の生き物（鳴禽、猫、アリゲーター、象、狼、ウシガエル、ヘラジカ、ウェッデルアザラシ）" width="100%" />
-  </a>
-</div>
-
-### 🎶 動物ソング & インタラクティブ編曲（ワンクリック試聴例）
-
-8 種すべての動物声道が正確な音程で任意のメロディを歌えます（ゼロサンプル・ゼロアロケーション Rust `plan_creature_song_styled`、品種別コンサートピッチ量子化＋ノイズ除去済み `CHBC0002-v6` ハイブリッド位相 Bio-Cavity を猫・犬/狼・鳴禽すべてに搭載）。下のリンクから試聴・編曲へ直行でき、**🐶 ワンワン歌唱 / 🐺 遠吠え歌唱** のリアルタイム切替や **10 音階ピアノロール** での共有リンク作成が可能です：
-
-| シンガー | 発声器官・音響の特徴 | 楽曲例 | クイックリンク |
-|---|---|---|---|
-| 🐱 **イエネコ** | 連続「ミャオ」母音グライド + `CHBC0002-v6` Bio-Cavity（Astra `4.50` MOS） | *きらきら星* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle) |
-| 🐕 **ゴールデンレトリバー（ワンワン歌唱）** | 豊かな胸腔共鳴の音程付き「ワン！」メロディ + `CHBC0002-v6` | *きらきら星* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=dog&breed=dog_golden&song=twinkle&style=bark) |
-| 🐶 **コーギー（ワンワン歌唱）** | 高音域に適応した歯切れよい小型犬ワンワン歌唱 | *ジングルベル* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=dog&breed=dog_corgi&song=jingle&style=bark) |
-| 🐺 **ハスキー / オオカミ** | 滑らかな遠吠えグライド + 息遣い豊かなイヌ科共鳴（`CHBC0002-v6`） | *歓喜の歌* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode&style=howl) |
-| 🐦 **鳴禽（カナリア鳴管）** | 双声鳴管 + ノイズ除去済み `CHBC0002-v6` チャープ & トリル | *ジングルベル* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=songbird&song=jingle) |
-| 🍼 **子猫** | コンサートピッチ量子化 `0.62×` 子猫声道 + 繊細な高音ミャオ | *ハッピーバースデー* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
-| 🐸 **ウシガエル低音合唱** | 鳴嚢の動的膨張 + リズミカルなパルス鳴き質感 | *五音階メロディ* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=frog&song=penta) |
-| 🦌 **エルク（ヘラジカ）** | 澄んだ高音ビューグル主旋律 + 語尾の喉声リリース | *メリーさんの羊* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=elk&song=lamb) |
-
-> **ヒント**：URL に `&arrange=1` を付けると（例：[猫のメロディグリッドを直接開く](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle&arrange=1)）音符グリッドが開いた状態で起動し、**🔗 リンク共有** で自作メロディの URL をコピーできます。
-
----
-
-<a id="benchmarks"></a>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks-ja-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks-ja-light.svg" />
-  <img alt="Universal Throat ベンチマーク概要：UTMOSv2 3.693、Seed-TTS EN 2.09% norm WER、CHCL0003 16-0-0 全勝、97.2% Top-1 純物理音声クローン" src="assets/benchmarks-ja-light.svg" width="100%" />
-</picture>
-
-<br />
-
-<details>
-<summary><strong>詳細なベンチマーク表・音声クローン評価・エンジニアリング保証</strong></summary>
-
-<br />
-
-すべて 48 kHz の本番 Rust パイプライン（`CHCF0002` + `ProsodyBrainV6` + `CHSM0001` + `flags & 64` `SemGate` + `CHCV0008` `soup_v3_v4s500` + `EMOF0001-Gold` + ネイティブ ZH/JA キャビティ）でエンドツーエンド計測。**学習時の MOS/UTMOS/UTMOSv2 損失は厳密に 0.00**、評価リークゼロです。
-
-### 1. 英語発話品質・Seed-TTS-Eval EN・クローンプリセット・CJK
-
-| スイート | 指標 | 従来（`CHCV0002` / スプリント前） | **現行（`CHSM0001` + `ProsodyBrainV6` + `CHCV0008` `soup_v3_v4s500`）** | 備考 |
-| :--- | :--- | :---: | :---: | :--- |
-| **80 文英語（`sentences.tsv`）** | 決定論的 **`UTMOSv2`**（ALL80 / F40 / M40 / Held） | `3.6329` *（前）* | **3.6928 / 3.7029 / 3.6827 / 3.6472** | **`+0.0599`**（実スタジオ `ORACLE_24 = 3.8274`）；`UTMOST 4.1868`（`4.2117` R1）· `WER 1.66%` |
-| **40 文 未知表現発話（`expr40`）** | 決定論的 **`UTMOSv2`** / `whisper-small.en` WER | `3.5917` / `0.83%` | **3.6390** / **0.62%** *（3/484）* | **`+0.0473`** `UTMOSv2` · 未知表現文の WER `-25%` |
-| **公式 `Seed-TTS-Eval EN`（1,088 発話）** | `whisper-large-v3` WER（Official Mean / Corpus / Norm） | `2.657%` / `2.575%` *（M2）* | **2.413% / 2.397% / 2.091%** *（M `2.23% / 1.85%`）* | **81.43%** 完全一致（`250/11,943` norm）；全 1,088 文 **`UTMOSv2 3.6357`** · `UTMOST 4.0704 / eMOS 4.3282` |
-| **英語クローン 6 プリセット（`PRE6`）** | `UTMOSv2` / `UTMOST`（`DEV6` 36 · 未知 `VAL12` 72） | `3.4224 / 3.8429` *（DEV6）* | **3.5477 / 3.8733** *（DEV6）* · **3.5315 / 3.8675** *（VAL12）* | `ML/MF/MH/FI/FA/FC` 物理プリセット最適化（18 文 v2 `+0.0686`；`FC 3.498 / 3.973`、`1.07%` WER） |
-| **5 感情 `EMOF0001-Gold`** | `EMO5`（40 文）`UTMOST` / `UTMOSv2` | `3.4132 / 3.3557` | **3.4070 / 3.3593** *（Neutral `3.979 / 3.603`）* | 137.6 KB FP16 FiLM、`0–150%` 強度、Neutral ビット完全一致 |
-| **中国語（`CHCL0003` CJK LoRA）** | ブラインド A/B 対 Plan A（`Nat / Fid / Pron`）· CER · SHEET | Plan A `3.95 / 4.33 / 6.26` | **8–0–0 全勝**（`4.45 / 5.15 / 6.45`）· **1.30% CER** · **4.0607** | Nat +0.50 / Fid +0.82；英語ビット完全一致 |
-| **日本語（`CHCL0003` CJK LoRA）** | ブラインド A/B 対 Plan A（`Nat / Fid / Pron`）· SHEET | Plan A `4.64 / 4.77 / 6.92` | **8–0–0 全勝**（`5.79 / 6.25 / 7.30`）· **4.1090** | Nat +1.15 / Fid +1.48；厳選日本語プリセット 4 種収録 |
-| **CSD 50 曲歌唱（純 FDTD）** | 総合距離（↓） | `0.557` | **0.557** *（音抜け 0）* | 実歌手基準：`0.00`（キャビティバイパス） |
-
-> **主要なエンジニアリング保証**：
-> - **デフォルト 100% ブラウザオフライン（WebGPU + WASM SIMD128）**：発話合成は専用の 48 kHz Web Worker 内で WebGPU コンピュートシェーダー（自動 SIMD128 WASM フォールバック付）により実行され、AudioWorklet は 16–96 kHz 全レートで厳密にゼロアロケーション・グリッチフリーを維持します。
-> - **`CHCL0003` 下での英語ビット完全一致**：`cavity_lang == 0` は CJK LoRA 分岐に一切入らず、`cavity-cjk-lora.chcl.gz` の有無によらず全 5 感情の SHA-256 出力が 100% 一致します。
-> - **48 kHz スタジオ空気感の無劣化保持**：無損失 49-tap Kaiser 48↔24 kHz 分割/統合フィルタにより、較正済み 12–24 kHz FDTD 歯擦音・息成分をそのまま透過させます。
-
-### 2. 音声クローン（87 次元物理声道 + オプション 24 kHz `CHCV8`）
-
-| 評価スイート（厳密に未知文） | Top-1 話者 ID | `WavLM-SV` | `ECAPA2` | 性別精度 | UTMOS | 備考 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **スタジオ 6 話者（TSP 48 kHz、Chassis v8 `bal`）** | **97.2%** *（デフォルト `30.6%`）* | **0.8103** | **0.3230** | **100%** | **3.571** | 約 700 バイトの `.voice.json` |
-| **未知クリーン 12 話者（`wild_fast` v9）** | **50.0% / 41.7%** *（デフォルト `16.7%`）* | **0.7670** | **0.2845** | **100%** | **3.530** | 100% 合成データ学習エンコーダ（実人声学習 0 件） |
-| **実環境劣化 5 条件（マイク EQ / 残響 / ノイズ）** | **40.0%** *（デフォルト `20.0%`）* | **0.7238** | **0.1895** | **100%** | — | WASM での EN → ZH クロスリンガル検証済 |
-
-### 3. エンジン契約とリアルタイム負荷
-
-| 項目 | 実測値 | 検証手段 |
-| :--- | :--- | :--- |
-| **WASM エンジンバイナリ** | **SIMD128 Release**（`chimera.wasm`、`RUSTFLAGS="-C target-feature=+simd128"`） | `bun run wasm` |
-| **オフライン純 Rust アセット** | `prosody-en.chcf.gz`（**11.81 MB**、100% 純物理 `RouteA_v12 + V7z_ZeroText`、`n_text=0`、ボコーダゼロ・WebGPU 不要）+ `sem-en.chsm.gz`（**8.14 MB**）+ `g2p-en.chgp.gz`（**1.03 MB**）+ `cmudict.txt.gz`（**0.87 MB**）= **英語合計 21.8 MB** · `cavity-cjk-lora.chcl.gz`（**7.15 MiB**） | Web Worker 内 Pure Rust / WASM SIMD128（~213 ms 遅延）；0-alloc AudioWorklet |
-| **リアルタイム FDTD CPU 負荷** *（1 コア、128 サンプル）* | **~34–36%**（`os=2`、96 kHz FDTD）/ **~16.8%**（`os=1`） | `cargo run --release --example bench` |
-| **オーディオスレッドのヒープ確保** | **0 bytes** | `cargo test --test core_alloc` & `realtime` |
-| **サンプルレート安定性** | **16 kHz – 96 kHz**（NaN ゼロ、Bluetooth ヘッドセット対応） | `cargo test --test engine the_voice_holds` |
-| **決定論性・ブロック不変性** | ブロックサイズおよび Native / WASM 間で **ビット完全一致** | 全 Cargo workspace + Bun 159 テスト（267,376 アサーション） |
-
-</details>
-
----
-
-<a id="architecture"></a>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-ja-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/architecture-ja-light.svg" />
-  <img alt="Universal Throat エンドツーエンド・アーキテクチャ：フロントエンド、96-192 kHz FDTD 物理コア & WebGPU キャビティ、ブラウザ/DAW/API サーフェス" src="assets/architecture-ja-light.svg" width="100%" />
-</picture>
-
-<br />
-
-<details>
-<summary><strong>ディープダイブ：13 層 CGS 物理スタックとリポジトリ構成</strong></summary>
-
-<br />
-
-### 13 層物理スタックと発話音響キャビティ
-
-CGS 流体力学（$\rho = 1.14\times 10^{-3}\,\text{g/cm}^3$, $c = 35\,000\,\text{cm/s}$, $\mu = 1.86\times 10^{-4}\,\text{P}$）で直接リアルタイム求解。**サンプル再生は一切行わず**、歌唱・ビートボックス・生物・ライブ演奏は 100% 純 FDTD で動作します：
-
-1. **Plan-A Velvet & 動的ジッパー声門**：有声ゲート付きピッチ同期 Birkholz–Titze 縦方向ジッパー閉鎖、48 ms AR(1) 生理的周期ゆらぎ、1.58× LF 加速粘膜閉鎖、凹状開放、180 Hz 以上の輪状甲状筋による声帯薄膜化。
-2. **ピッチ同期声門噴流気息音**：同一ソルバーステップのリアルタイム声門流により変調されるレイノルズ数二乗（$Re^2 - Re_c^2$）空力双極子ノイズ。
-3. **分岐スタガードグリッド FDTD 気道**：各分岐での陰的二次 Borda–Carnot 非線形運動エネルギー損失とビット厳密 FDTD キャッシュ。任意の狭窄比および **16–96 kHz** で無条件安定。
-4. **Ishizaka–Flanagan 軟組織 + 硬口蓋壁**：咽頭・口腔で解剖学的に区画された質量–ばね–ダンパ壁、受動 RLC B2/B3 壁アドミタンス、**受動 RC 粘熱境界層壁損失**（`>2.8 kHz`、DC リークゼロ）。
-5. **650 Hz 非放射咽頭粘膜共振器**：二次組織吸収体（$Q = 0.9$, $R = 18\,000\,\text{dyn}\cdot\text{s/cm}^3$）により 500–1000 Hz 帯の合成的なこもりを除去。
-6. **4 次 Kolmogorov 乱流散逸 + 切歯障害音源**：滑らかな空力カスケードと歯擦音上限キャップによる自然な `/s z ʃ ʒ/` と破裂音。
-7. **解剖学的側腔 & Phase 4–5B 調音**：開放 3.8 kHz 鼻腔、両側**梨状陥凹**、**喉頭蓋谷**（5.0–5.5 kHz 反共振）、**蝶形骨洞**（~1.0 kHz 鼻腔共鳴）と VISC。
-8. **3D 有限頭部バッフル & 遠距離放射**：Flanagan 放射 + Levine–Schwinger 3D 有限頭部バッフル、気管/胸壁放射、13.5 kHz 空気吸収、12 虚像音源による胴体/ブース初期反射。
-9. **発話モード `CHCV0008` 音響キャビティ、`EMOF0001-Gold` & `CHCL0003` CJK LoRA**：48 kHz 発話時、無損失 49-tap Kaiser 48↔24 kHz 分割/統合を経て `S1-V9` + Rectified Flow Matching（`RFM`）+ `Vocos-24k` を WebGPU コンピュートシェーダーで処理。`set_spoken_english(false)` でキャビティを完全バイパスします。
-
-### リポジトリ構成
-
-- `crates/chimera/` — ゼロアロケーション Rust FDTD 物理声道コア、音源、解剖モデル、音声学、純 Rust `CHCF0002`/`ProsodyBrainV6`/`CHSM0001`/`CHGP0001`、`CHCV0008`、`EMOF0001-Gold`、`CHCL0003`
-- `crates/chimera-wasm/` — Speak Web Worker / AudioWorklet 向け WebAssembly SIMD128 C-ABI ブリッジ
-- `crates/chimera-cli/` — ネイティブオフラインレンダラー、バッチレンダリングデーモン、診断・較正ツール
-- `crates/chimera-plugin/` — クロスプラットフォーム CLAP / VST3 / AU DAW プラグイン
-- `web/` — 3 言語（`中文 / EN / 日本語`）React 3D スタジオ（`web/src/`）、48 kHz Speak Web Worker、WebGPU シェーダー、AudioWorklet、同梱辞書・モデルアセット（`web/public/`）、Bun/WASM/UI テスト（`web/tests/`）
-- `docs/` — 多言語ドキュメント（`docs/README_ZH.md`、`docs/README_JA.md`）とビジュアル資産（`docs/assets/`）
-- `tools/api-server/` — OpenAI 互換 FastAPI REST サーバー（Swagger `/docs`）
-- `tools/voice-clone/` — 純物理 87 次元音声クローンパイプライン、ネイティブ 24 kHz `CHCV8` ランタイム、ローカル HTTP サーバー
-- `tools/prosody-server/` — オプションのローカル GPU 神経韻律サーバー（`EN`、`ZH`、`JA`）
-
-</details>
-
----
-
-<a id="v2"></a>
-## v1 → v2 進化
-
-5 年前の **v1** は、ブラックボックスと旧 PyTorch 1.9 環境、そして膨大な重みを通して、外側から声の輪郭をなぞる仕組みでした。  
-現在の **v2** はその骨格をすべて作り直し、本物の喉を手に入れました —— 肺、声帯、舌、さらには鳴禽の双声鳴管までもが、ブラウザの中でリアルタイムに息をします。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/v1-to-v2-ja-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/v1-to-v2-ja-light.svg" />
-  <img alt="Universal Throat v1 (2021) から v2 (2026) への進化比較" src="assets/v1-to-v2-ja-light.svg" width="100%" />
-</picture>
-
-> [!NOTE]
-> **2021 年の旧 PyTorch v1（`MockingBird`）コードが必要な場合**：`v1-legacy` ブランチにそのまま保存されています（`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`）。
 
 ---
 
 <a id="quick-start"></a>
 ## クイックスタート
 
-> **ヒント：** `--depth 1` を付けると履歴データを省略でき、ダウンロード量を約 **420 MB** 削減できます。
+> `--depth 1` を付けると旧履歴をスキップし、約 420 MB 節約できます。
 
-### 1. 30 秒でローカル Rust CLI 発話
+### 1. ネイティブ CLI（30 秒・Rust 不要）
+Linux (`x86_64`)・macOS (`arm64` / `x86_64`)・Windows (`x86_64`) 向けビルド済みバイナリを初回自動取得・SHA-256 検証します：
+
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
-./tools/quickstart.sh                                  # chimera-cli をビルドし quickstart.wav を生成
+./tools/quickstart.sh          # macOS / Linux / Git Bash -> quickstart.wav
+# Windows PowerShell: .\tools\quickstart.ps1
+```
+
+`chimera-cli` や 6 キャラクターパックを直接実行することもできます：
+```bash
+cargo run --release -p chimera-cli -- render text speech "Every sound comes from air and geometry." female --conformer
+cargo run --release -p chimera-cli -- render creature-call wolf howl wolf_howl --bio-cavity
+python3 examples/character_voices/render_scene.py   # 約 400 B の 6 キャラクター音声 + ミックス
 ```
 
 <a id="rest-api"></a>
-### 2. OpenAI 互換ローカル TTS API & Open WebUI（GPU 不要）
-インタラクティブな Swagger UI は `/docs` で利用可能です（詳細は **[Open WebUI ガイド](open-webui.md)**）：
+### 2. OpenAI 互換ローカル TTS API（GPU 不要）
 
 ```bash
-# 方法 A：ローカル起動（tools/api-server/requirements.txt を自動導入）
-./tools/quickstart.sh --serve
-
-# 方法 B：Docker Compose で Open WebUI と一括起動（http://localhost:3000）
+./tools/quickstart.sh --serve  # Swagger UI: http://127.0.0.1:8780/docs
+# または Docker Compose で Open WebUI を起動（http://localhost:3000）：
 docker compose -f tools/docker/docker-compose.openwebui.yml up --build
 ```
 
 ```bash
-# 日本語 TTS（ネイティブ日本語キャビティ & プリセット）
+# 日本語 TTS
 curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   -H "Content-Type: application/json" \
-  -d '{"input":"すべての音は、空気と幾何学から生まれます。","voice":"ja_haruka","emotion":"happy","emotion_intensity":1.0}' \
+  -d '{"input":"すべての音は、空気と幾何学から生まれます。","voice":"ja_haruka"}' \
   --output speech_ja.wav
 
-# 英語 TTS
-curl -X POST http://127.0.0.1:8780/v1/audio/speech \
-  -H "Content-Type: application/json" \
-  -d '{"input":"Every sound comes from air and geometry.","voice":"fa","emotion":"happy","emotion_intensity":1.0}' \
-  --output speech.wav
+# Node 18+ / Bun 依存ゼロ実行例（examples/node-tts/）
+node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --voice nova --output speech.wav
 ```
 
-### 3. NPC 一括音声生成、AI Agent Skill、DAW プラグイン & ローカル 3D Studio
-```bash
-# オフライン並列で複数キャラクターのゲーム NPC 台詞 + 生物 WAV パックを生成
-python3 examples/batch_npc_voices.py
+<a id="integrations"></a>
+### 3. エコシステム連携・ローカル開発
 
-# Claude Code / Cursor / Codex 用オフライン音声 Skill として追加（クローン済みなら `npx skills add .` で即時導入；リモート直導入は ~204 MB のオフラインモデルを含むため約 60–90 秒かかります）
-npx skills add .   # または: npx skills add babysor/UniversalThroat
-
-# クロスプラットフォーム DAW 音源プラグインをビルド（CLAP / VST3 / AU）
-cargo build --profile plugin -p chimera-plugin
-
-# ローカル 3D Studio を起動（Rust wasm32-unknown-unknown と Bun が必要）
-cd web && bun install && bun run dev   # http://127.0.0.1:5317
-bun run test                           # Rust ワークスペース + WASM/UI テスト
-```
-
-> **技術解説 & コミュニティ：** [ニューラルボコーダなし 3D 物理声道 Rust 解説](engineering-no-vocoder-fdtd.md) · [Open WebUI ガイド](open-webui.md) · [67B/700B ショーケース #1044](https://github.com/babysor/UniversalThroat/issues/1044) · [猫声ブラインド実験 #1046](https://github.com/babysor/UniversalThroat/issues/1046) · [第 9 種投票 #1039](https://github.com/babysor/UniversalThroat/issues/1039)
+| 連携 / ターゲット | コマンド・ガイド |
+| :--- | :--- |
+| **ComfyUI カスタムノード** *（VRAM 0 MB・追加 pip 不要）* | `cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniversalThroat.git` · [docs/comfyui.md](comfyui.md) |
+| **Open WebUI &amp; SillyTavern** | [docs/open-webui.md](open-webui.md) · [docs/sillytavern.md](sillytavern.md) · [6 キャラクターパック](../examples/character_voices/README.md) |
+| **AI エージェント音声スキル** *（Claude Code / Cursor / Codex）* | `npx skills add .` *（または `npx skills add babysor/UniversalThroat`）* |
+| **オフライン NPC 一括生成** | `python3 examples/batch_npc_voices.py` |
+| **DAW プラグイン** *（CLAP / VST3 / AU）* | `cargo build --profile plugin -p chimera-plugin` |
+| **ローカル 3D Studio** *（Rust `wasm32` + Bun）* | `cd web && bun install && bun run dev` · `bun run test` |
 
 <details>
-<summary><strong>全 API エンドポイント・音声クローン・オプションのローカル GPU サービス</strong></summary>
+<summary><strong>REST API 全エンドポイントと音声クローン CLI</strong></summary>
 
 <br />
 
-FastAPI サーバー（`tools/api-server/server.py`）は永続的な `chimera render daemon` を自動起動し、`web/public/data/prosody-en.chcf.gz`（`CHCV0008` + `EMOF0001-Gold`）および `web/public/data/cavity-cjk-lora.chcl.gz`（`CHCL0003` CJK LoRA）を自動検出します。
-
 | エンドポイント | 説明 |
 | :--- | :--- |
-| `GET /health` | エンジン、Conformer（`CHCF0010` / `CHCV0008`）、音声クローンバックエンドの状態確認 |
-| `GET /v1/voices` | ベース声道（`male`/`female`/`child`）、5 種の造形プリセット、6 種の英語スタジオクローン（`ml`/`mf`/`mh`/`fi`/`fa`/`fc`）、5 種の中国語プリセット（`zh_*`）、4 種の日本語プリセット（`ja_*`）、カスタムクローン一覧 |
-| `POST /v1/audio/speech` | OpenAI 互換 TTS（`EN`/`ZH`/`JA`/`IPA`、5 感情 + `emotion_intensity`、カスタム `.voice.json`、`wav`/`mp3`/`ogg`/`flac`） |
-| `POST /v1/voices/clone` | 2〜15 秒の音声から 87 次元 `.voice.json` 声道プロファイルを逆算（オプションでネイティブ 24 kHz `CHCV8` 適応）し、再利用可能な `voice_id` を登録 |
-| `POST /v1/audio/sing` | 歌詞 + MIDI `[note, beats]` ペアからの物理歌唱合成 |
-| `POST /v1/audio/beatbox` | プリセットまたは独自パターンによる調音ビートボックス合成 |
-| `POST /v1/audio/creature` | 異種生物合成（`songbird`、`seal`、`alligator`、`elephant`、`wolf`、`cat`、`elk`、`frog`） |
+| `GET /health` | エンジン・Conformer・音声クローン状態の確認 |
+| `GET /v1/voices` | 基本声道、英語 6・中国語 5・日本語 4 プリセット、6 キャラクター、カスタムクローン一覧 |
+| `POST /v1/audio/speech` | OpenAI 互換 TTS（`EN`/`ZH`/`JA`/`IPA`、5 感情、`.voice.json`、`wav`/`mp3`/`ogg`/`flac`） |
+| `POST /v1/voices/clone` | 2〜15 秒音声から約 700 B の `.voice.json` を抽出し `voice_id` を登録 |
+| `POST /v1/audio/sing` | 歌詞 + MIDI `[note, beats]` による物理歌唱合成 |
+| `POST /v1/audio/beatbox` | プリセットまたはステップ記法による純物理ビートボックス |
+| `POST /v1/audio/creature` | 異種生物発声（`songbird`, `seal`, `alligator`, `elephant`, `wolf`, `cat`, `elk`, `frog`） |
 
 ```bash
-# 純物理音声クローン（2〜15 秒の参照音声 -> 700 バイト解剖プロファイル + voice_id）
-curl -X POST http://127.0.0.1:8780/v1/voices/clone \
-  -F "file=@reference.wav" -F "mode=fast" -F "name=my_voice"
-
-# 声道フォルマント・帯域幅・鼻腔漏れ・ピッチ診断
+curl -X POST http://127.0.0.1:8780/v1/voices/clone -F "file=@reference.wav" -F "mode=fast" -F "name=my_voice"
 cargo run --release -p chimera-cli -- diagnose
-
-# リアルタイム CPU 負荷ベンチマーク
 cargo run --release -p chimera --example bench
 ```
-
-- **音声クローン（ブラウザ WebGPU + オプションのローカルサーバー）**：Speak Studio の `+ Clone` は **ブラウザ内の WebGPU で 100% 動作**（`voice-clone.chvc.gz`、INT8 ECAPA2 —— Python サーバー不要）します。`tools/voice-clone/server.py`（`127.0.0.1:8767`）はオプションのネイティブ 24 kHz `CHCV8` 話者適応およびサーバー側 `/v1/voices/clone` API 用として引き続き利用可能です。
-- **オプションのローカル GPU 韻律サーバー（`tools/prosody-server/`）**：中国語（`zh_server.py` :8768）、日本語（`ja_server.py` :8769）、英語 G384（`server.py` :8766）の韻律サーバーを任意で起動可能。デフォルトでは英語・中国語・日本語の読み上げはすべてブラウザ内で 100% オフライン実行されます。
 
 </details>
 
 ---
 
-## 謝辞・ライセンス
+<a id="architecture"></a>
+## アーキテクチャ &amp; ベンチマーク
 
-> **謝辞：** 物理声道シンセシスの着想とオープンソースの礎を築いてくれた **[CHIMERA](https://github.com/jamesondh/chimera-vocal-synth)**（Jameson Hodge 氏）に心より感謝いたします。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-ja-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/architecture-ja-light.svg" />
+  <img alt="Universal Throat システムアーキテクチャ：制御フロントエンド、96-192 kHz FDTD 物理コア + WebGPU 声学腔体、ブラウザ/DAW/API サーフェス" src="assets/architecture-ja-light.svg" width="100%" />
+</picture>
 
-ソースコードは **[MIT License](../LICENSE)** の下で公開されています。著作権保護された音声は一切保存・配布していません。  
-サードパーティ資産ライセンス：[CMUdict](../web/public/data/CMUDICT-LICENSE.txt) · [Mandarin Pinyin](../web/public/data/MANDARIN-PINYIN-LICENSE.txt) · [OpenJTalk Dic](../web/public/data/OPENJTALK-DIC-LICENSE.txt) · [UD NLP](../web/public/data/NLP-UD-LICENSE.txt) · [BodyParts3D CT](../web/public/models/ATTRIBUTION.md) · `web/public/fonts/` · CC0 人体リグメッシュ。
+| 指標 | 結果 | 検証方法 |
+| :--- | :--- | :--- |
+| **純物理 V7 英語（ブラウザ既定）** | ニューラル後処理 `0 B` · **0.42%** held16 WER · **約 12 MB** オンデマンド | `cargo test --release -p chimera --test v7_unified` |
+| **発話品質（`CHCV0008` / Seed-TTS-Eval EN）** | **`UTMOSv2 3.693`**（80 文）· **2.09% norm WER**（1,088 文）· **16–0–0** CJK ブラインド全勝 | 学習時 MOS/UTMOS 損失 `0.00` |
+| **5 秒物理音声クローン（約 700 B `.voice.json`）** | スタジオ **97.2%** Top-1 ID（`0.8103` WavLM-SV、性別 `100%`） | 100% クライアント側 WebGPU / CPU |
+| **リアルタイム・エンジン契約** | オーディオスレッド確保 **0 B** · **16–96 kHz** ゼロ NaN · 1 コア **約 35%**（`96 kHz`） | `core_alloc`, `realtime`, `the_voice_holds` |
+
+👉 技術解説：**[How We Simulated a 3D Physical Vocal Tract in Rust Without a Neural Vocoder](engineering-no-vocoder-fdtd.md)**
+
+<details>
+<summary><strong>詳細ベンチマーク表・13 構造 CGS 物理スタック・リポジトリ構成</strong></summary>
+
+<br />
+
+### 詳細評価（48 kHz 本番 Rust、`0.00` MOS/UTMOS 損失）
+
+| 評価スイート | 指標 | 結果 | 備考 |
+| :--- | :--- | :---: | :--- |
+| **80 文英語（`sentences.tsv`）** | `UTMOSv2`（ALL80 / F40 / M40 / Held） | **3.6928 / 3.7029 / 3.6827 / 3.6472** | `UTMOST 4.1868` · `WER 1.66%` |
+| **40 文未知表現（`expr40`）** | `UTMOSv2` / WER | **3.6390** / **0.62%** | 未知表現テスト |
+| **公式 `Seed-TTS-Eval EN`（1,088 文）** | `whisper-large-v3` Mean / Corpus / Norm WER | **2.413% / 2.397% / 2.091%** | `UTMOSv2 3.6357` · **81.43%** 完全一致 |
+| **スタジオクローン 6 プリセット（`PRE6`）** | `UTMOSv2` / `UTMOST`（`DEV6` · `VAL12`） | **3.5477 / 3.8733** · **3.5315 / 3.8675** | `ML / MF / MH / FI / FA / FC` |
+| **中国語・日本語（`CHCL0003` LoRA）** | ブラインド A/B 対 Plan A · SHEET | ZH **8–0–0**（`1.30%` CER, `4.061`）· JA **8–0–0**（`4.109`） | 英語出力ビット完全一致 |
+| **物理音声クローン（未知文）** | Top-1 ID / `WavLM-SV` / 性別 | スタジオ **97.2% / 0.810** · クリーン **50.0% / 0.767** · 実環境 **40.0% / 0.724** | 性別 `100%` · EN→ZH 検証済 |
+| **CSD 50 曲歌唱（純 FDTD）** | 総合距離（↓） | **0.557** *（欠損音符 0）* | 腔体完全バイパス |
+
+### 13 構造 CGS 物理コア
+CGS 流体力学（$\rho = 1.14\times 10^{-3}\,\text{g/cm}^3$, $c = 35\,000\,\text{cm/s}$, $\mu = 1.86\times 10^{-4}\,\text{P}$）で直接計算：Birkholz–Titze 動的ジッパー声門、$Re^2$ ピッチ同期ジェット吸気雑音、Borda–Carnot 非線形損失付き分岐スタガードグリッド FDTD、Ishizaka–Flanagan 軟組織壁と RC 粘熱損失、650 Hz 咽頭粘膜共鳴器、Kolmogorov 乱流＋切歯摩擦音源、鼻腔、両側梨状陥凹、喉頭蓋谷、蝶形骨洞、3D 有限頭部バッフル放射。
+
+### リポジトリ構成
+- `crates/chimera/` — ヒープ確保ゼロの Rust FDTD 物理声道コア、純物理 V7 Unified、G2P／韻律、8 種生物音響
+- `crates/chimera-wasm/` — Web Worker / AudioWorklet 向け WASM SIMD128 C-ABI ブリッジ
+- `crates/chimera-cli/` — ネイティブ CLI レンダラー・デーモン・音響診断ツール
+- `crates/chimera-plugin/` — クロスプラットフォーム CLAP / VST3 / AU DAW プラグイン
+- `web/` — 3 言語（`EN / 中文 / 日本語`）React 3D Studio、WebGPU シェーダー、オンデマンド `.gz` 資産、テストスイート
+- `tools/` — OpenAI 互換 FastAPI サーバー（`tools/api-server/`）、ComfyUI ノード（`tools/comfyui/`）、Docker Compose（`tools/docker/`）
+- `examples/` — 6 キャラクター `.voice.json` パック、Node/Bun 例、一括 NPC 生成スクリプト
+- `docs/` — 多言語ドキュメント、連携ガイド、技術解説
+
+</details>
+
+---
+
+## コミュニティ・v1 アーカイブ・ライセンス
+
+- **参加する**：**[スタートガイド &amp; ロードマップ (#1045)](https://github.com/babysor/UniversalThroat/issues/1045)** · **[Good First Issues](https://github.com/babysor/UniversalThroat/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[67 B / 700 B ショーケース (#1044)](https://github.com/babysor/UniversalThroat/issues/1044)** · **[第 9 種投票 (#1039)](https://github.com/babysor/UniversalThroat/issues/1039)**
+- **2021 年 PyTorch MockingBird (v1) をお探しの方**：[`v1-legacy`](https://github.com/babysor/UniversalThroat/tree/v1-legacy) ブランチに無改変で保存されています（`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`）。
+- **謝辞**：物理声道合成の原点となった **[CHIMERA](https://github.com/jamesondh/chimera-vocal-synth)**（Jameson Hodge 氏）に深く感謝します。
+- **ライセンス**：ソースコードは **[MIT License](../LICENSE)** で公開されています（著作権保護された音声は一切含まれません）。サードパーティ資産：[CMUdict](../web/public/data/CMUDICT-LICENSE.txt) · [Mandarin Pinyin](../web/public/data/MANDARIN-PINYIN-LICENSE.txt) · [OpenJTalk Dic](../web/public/data/OPENJTALK-DIC-LICENSE.txt) · [UD NLP](../web/public/data/NLP-UD-LICENSE.txt) · [BodyParts3D CT](../web/public/models/ATTRIBUTION.md)。

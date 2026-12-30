@@ -494,13 +494,25 @@ export function CreatureSingStudio() {
       </div>
 
       {pendingDeepLink && !singing && hasNotes && (
-        <button
-          type="button"
-          className="st-sing-deeplink-cta"
-          onClick={() => playMelody()}
-        >
-          {copy.deepLinkReady(activeSingerLabel, activeSongLabel)}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="st-sing-deeplink-cta"
+            style={{ flex: "1 1 auto" }}
+            onClick={() => playMelody()}
+          >
+            {copy.deepLinkReady(activeSingerLabel, activeSongLabel)}
+          </button>
+          <a
+            className="st-chip"
+            href="https://github.com/babysor/UniversalThroat"
+            target="_blank"
+            rel="noreferrer"
+            style={{ textDecoration: "none", whiteSpace: "nowrap" }}
+          >
+            {uiLang === "zh" ? "★ 点 Star" : "★ GitHub"}
+          </a>
+        </div>
       )}
 
       {/* Canine singing style toggle: Pitched-Bark ("Woof!") vs Melodic Howl */}
