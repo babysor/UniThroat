@@ -23,9 +23,12 @@ export const SPEAK_SAMPLE_RATE = 48_000;
 export const SPEAK_CHUNK_SAMPLES = 768;
 /** Minimum buffered samples before AudioWorklet begins emitting PCM (15 ms @ 48 kHz: starts on the first post-latency chunk). */
 export const SPEAK_PREBUFFER_SAMPLES = 720;
-/** Worker backpressure high/low watermarks (1.5 s / 0.75 s @ 48 kHz). */
+/** Worker backpressure high/low watermarks for whole-phrase pre-rendered playback (1.5 s / 0.75 s @ 48 kHz). */
 export const SPEAK_MAX_BUFFERED_SAMPLES = SPEAK_SAMPLE_RATE * 1.5;
 export const SPEAK_LOW_WATER_SAMPLES = SPEAK_SAMPLE_RATE * 0.75;
+/** Tight live-streaming backpressure watermarks (64 ms / 32 ms @ 48 kHz) for real-time M/O/X & slider response. */
+export const SPEAK_LIVE_MAX_BUFFERED_SAMPLES = SPEAK_CHUNK_SAMPLES * 4;
+export const SPEAK_LIVE_LOW_WATER_SAMPLES = SPEAK_CHUNK_SAMPLES * 2;
 /** Pre-allocated AudioWorklet PCM ring buffer capacity (4.0 s @ 48 kHz = 768 KB). */
 export const SPEAK_RING_CAPACITY = SPEAK_SAMPLE_RATE * 4;
 /** Fade-out ramp applied on instant cancellation (64 samples = 1.33 ms @ 48 kHz). */
@@ -88,6 +91,36 @@ export interface SpeakRequestPayload {
   voiceCloneModelUrl?: string;
 }
 
+export interface SpeakLiveControl {
+  /** 0..1 close lips to hum (M gesture: seals lips, opens nasal velum port). */
+  lipClose: number;
+  /** 0..1 round & protrude lips (O gesture). */
+  lipRound: number;
+  /** 0..1 close lips & pinch nose shut (X gesture). */
+  nasalPinch: number;
+  /** Pitch multiplier relative to utterance baseline (0.60..1.60, neutral = 1.0). */
+  f0Mul: number;
+  /** Subglottal pressure / effort multiplier (0.30..1.60, neutral = 1.0). */
+  pressureMul: number;
+  /** Velopharyngeal nasal coupling gate (1.0 = normal, 0.0 = shut). */
+  nasalOpen: number;
+  /** Glottal open-quotient delta (-0.25..+0.25, neutral = 0.0). */
+  oqDelta: number;
+  /** Vocal tract length multiplier (0.80..1.25, neutral = 1.0). */
+  tractScale: number;
+}
+
+export const DEFAULT_SPEAK_LIVE_CONTROL: Readonly<SpeakLiveControl> = {
+  lipClose: 0,
+  lipRound: 0,
+  nasalPinch: 0,
+  f0Mul: 1,
+  pressureMul: 1,
+  nasalOpen: 1,
+  oqDelta: 0,
+  tractScale: 1,
+};
+
 export type ToSpeakWorker =
   | { type: "init"; module: WebAssembly.Module; sampleRate: number }
   | { type: "attachPort"; port: MessagePort }
@@ -97,6 +130,7 @@ export type ToSpeakWorker =
   | { type: "cavityZh"; version: number; bytes: Uint8Array | null }
   | { type: "cavityJa"; version: number; bytes: Uint8Array | null }
   | { type: "v7Weights"; version: number; bytes: Uint8Array | null }
+  | { type: "liveControl"; control: SpeakLiveControl }
   | {
       type: "enrollVoiceClone";
       reqId: number;

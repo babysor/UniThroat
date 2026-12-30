@@ -656,6 +656,63 @@ export function SpeakStudio() {
   const [trans, setTrans] = useState(currentPlan()?.transcription ?? "");
   const [tags, setTags] = useState<string[]>([]);
   const [padVowel, setPadVowel] = useState("ɑ");
+  const [liveHold, setLiveHold] = useState<"M" | "O" | "X" | null>(null);
+  const liveHoldRef = useRef<"M" | "O" | "X" | null>(null);
+
+  const applyLiveHold = (next: "M" | "O" | "X" | null) => {
+    if (liveHoldRef.current === next) return;
+    liveHoldRef.current = next;
+    setLiveHold(next);
+    engine.setSpeakLiveControl({
+      lipClose: next === "M" ? 1 : 0,
+      lipRound: next === "O" ? 1 : 0,
+      nasalPinch: next === "X" ? 1 : 0,
+    });
+  };
+
+  useEffect(() => {
+    if (mode !== "speak") {
+      applyLiveHold(null);
+      return;
+    }
+    const isTypingTarget = (el: EventTarget | null) =>
+      el instanceof HTMLElement && (el.tagName === "TEXTAREA" || el.tagName === "INPUT" || el.tagName === "SELECT" || el.isContentEditable);
+    const keyToGesture = (k: string): "M" | "O" | "X" | null => {
+      const u = k.toUpperCase();
+      return u === "M" || u === "O" || u === "X" ? u : null;
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      if (e.key === "Escape" && speakingNow()) {
+        e.preventDefault();
+        applyLiveHold(null);
+        stopSpeaking();
+        return;
+      }
+      const g = keyToGesture(e.key);
+      if (g && !e.repeat) {
+        e.preventDefault();
+        applyLiveHold(g);
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      const g = keyToGesture(e.key);
+      if (g && liveHoldRef.current === g) {
+        applyLiveHold(null);
+      }
+    };
+    const onBlur = () => applyLiveHold(null);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      applyLiveHold(null);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
 
   useEffect(() => subscribeCustomVoices(() => setCustomPresets(getCustomVoicePresets())), []);
 
@@ -1076,6 +1133,9 @@ export function SpeakStudio() {
     if (ageDraggingRef.current) {
       pendingAgeChildRef.current = nextChild;
       previewBody(nextBody);
+      if (speakingNow()) {
+        engine.setSpeakLiveControl({ tractScale: Math.max(0.8, Math.min(1.25, 1.0 - 0.28 * (nextChild - body.child))) });
+      }
     } else {
       setBody(nextBody);
     }
@@ -2067,6 +2127,49 @@ export function SpeakStudio() {
                 </button>
               </div>
             </div>
+
+            {/* Live mid-speech articulation controls (M / O / X): real-time physical lip & nasal modulation (~32–64 ms) */}
+            {!ipa && studioLang === "en" && (
+              <div className={`st-live-perform${isSpeaking ? " active" : ""}`} role="group" aria-label={t.playable.keysLabel}>
+                <span className="st-live-perform-lbl">
+                  {uiLang === "zh" ? "实时捏声（朗读时按住）" : uiLang === "ja" ? "リアルタイム操作（再生中に長押し）" : "Play Live (hold while speaking)"}
+                </span>
+                <div className="st-live-perform-keys">
+                  {(
+                    [
+                      ["M", t.playable.keyM],
+                      ["O", t.playable.keyO],
+                      ["X", t.playable.keyX],
+                    ] as const
+                  ).map(([k, label]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`st-live-key${liveHold === k ? " held" : ""}`}
+                      aria-pressed={liveHold === k}
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        e.currentTarget.setPointerCapture?.(e.pointerId);
+                        applyLiveHold(k);
+                        if (!speakingNow() && !busy) void speakTextNow();
+                      }}
+                      onPointerUp={() => {
+                        if (liveHoldRef.current === k) applyLiveHold(null);
+                      }}
+                      onPointerCancel={() => {
+                        if (liveHoldRef.current === k) applyLiveHold(null);
+                      }}
+                      onLostPointerCapture={() => {
+                        if (liveHoldRef.current === k) applyLiveHold(null);
+                      }}
+                    >
+                      <kbd>{k}</kbd>
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {dl.active && (
               <div className="st-dl-notice" role="status" aria-live="polite">

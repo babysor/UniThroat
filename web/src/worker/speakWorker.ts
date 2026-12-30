@@ -17,8 +17,11 @@ import { VoiceCloneCpuEngine } from "../webgpu/voiceCloneCpu.ts";
 import { VoiceCloneWebGpuEngine } from "../webgpu/voiceCloneEngine.ts";
 import { maybeGunzip } from "../webgpu/voiceCloneParser.ts";
 import {
+  DEFAULT_SPEAK_LIVE_CONTROL,
   SPEAK_CHUNK_SAMPLES,
   SPEAK_LEAD_S,
+  SPEAK_LIVE_LOW_WATER_SAMPLES,
+  SPEAK_LIVE_MAX_BUFFERED_SAMPLES,
   SPEAK_LOW_WATER_SAMPLES,
   SPEAK_MAX_BUFFERED_SAMPLES,
   SPEAK_PREBUFFER_SAMPLES,
@@ -27,6 +30,7 @@ import {
   type EnrollPcmClipPayload,
   type FromSpeakWorker,
   type SpeakEngineState,
+  type SpeakLiveControl,
   type SpeakRequestPayload,
   type SpeakTeleFrame,
   type ToSpeakWorker,
@@ -102,6 +106,8 @@ interface ActiveJob {
   backend?: "webgpu" | "wasm-cpu" | "v7-pure-fdtd";
   waitingForCredit: boolean;
   bufferedEstimate: number;
+  v7Streaming?: boolean;
+  v7Started?: boolean;
   v7Req?: {
     segments: SpeakRequestPayload["segments"];
     end: number;
@@ -139,6 +145,7 @@ let cachedJaCavityBytes: Uint8Array | null = null;
 let wasmHasCpuJaCavity = false;
 let loadedV7Version = 0;
 let wasmHasV7 = false;
+let liveControl: SpeakLiveControl = { ...DEFAULT_SPEAK_LIVE_CONTROL };
 const v7TextEnc = new TextEncoder();
 let minStreamId = 0;
 let active: ActiveJob | null = null;
@@ -1010,6 +1017,108 @@ function drainTeleForRange(queue: SpeakTeleFrame[], endSample: number): SpeakTel
   return queue.splice(0, take);
 }
 
+function pushV7LiveControl(): void {
+  if (!x || !h || typeof x.engine_set_v7_live_control !== "function") return;
+  x.engine_set_v7_live_control(
+    h,
+    liveControl.lipClose,
+    liveControl.lipRound,
+    liveControl.nasalPinch,
+    liveControl.f0Mul,
+    liveControl.pressureMul,
+    liveControl.nasalOpen,
+    liveControl.oqDelta,
+    liveControl.tractScale,
+  );
+}
+
+function applyLiveControlToStreamingVoice(ctrl: SpeakLiveControl): void {
+  if (!x || !h) return;
+  // For RouteA_v12 / V7z live streaming (HumanVoice): apply lip/velum/tuning overrides directly.
+  const av = values();
+  const close = Math.max(ctrl.lipClose, ctrl.nasalPinch);
+  let hasArtic = false;
+  if (close > 0.05) {
+    av[ARTIC_KEYS.indexOf("lipAp")] = -0.22 * close;
+    hasArtic = true;
+  } else if (ctrl.lipRound > 0.05) {
+    av[ARTIC_KEYS.indexOf("lipWidth")] = 1.0 - 0.65 * ctrl.lipRound;
+    av[ARTIC_KEYS.indexOf("lipProt")] = 0.65 * ctrl.lipRound;
+    hasArtic = true;
+  }
+  if (ctrl.nasalPinch > 0.05) {
+    av[ARTIC_KEYS.indexOf("velum")] = 0.0;
+    hasArtic = true;
+  } else if (ctrl.lipClose > 0.05) {
+    av[ARTIC_KEYS.indexOf("velum")] = 0.85 * ctrl.lipClose;
+    hasArtic = true;
+  }
+  if (hasArtic) x.engine_set_artic(h, 2);
+  const tv = values();
+  let hasTuning = false;
+  const nasalIdx = SPEECH_TUNING_KEYS.indexOf("nasalOpen");
+  if (nasalIdx >= 0) {
+    tv[nasalIdx] = ctrl.nasalPinch > 0.5 ? 0 : ctrl.lipClose > 0.5 ? 1 : ctrl.nasalOpen;
+    hasTuning = true;
+  }
+  if (hasTuning) x.engine_set_speech_tuning(h);
+}
+
+const ARTIC_LIP_AP = ARTIC_KEYS.indexOf("lipAp");
+const ARTIC_LIP_PROT = ARTIC_KEYS.indexOf("lipProt");
+const ARTIC_LIP_WIDTH = ARTIC_KEYS.indexOf("lipWidth");
+const ARTIC_VELUM = ARTIC_KEYS.indexOf("velum");
+
+function patchTeleWithLiveControl(frames: SpeakTeleFrame[], ctrl: SpeakLiveControl): SpeakTeleFrame[] {
+  const close = Math.max(ctrl.lipClose, ctrl.nasalPinch);
+  const activeMod =
+    close > 0.01 ||
+    ctrl.lipRound > 0.01 ||
+    Math.abs(ctrl.f0Mul - 1) > 0.01 ||
+    ctrl.nasalOpen < 0.99;
+  if (!activeMod || frames.length === 0) return frames;
+  return frames.map((fr) => {
+    const artic = fr.t.artic.slice();
+    let velumPort = fr.t.velumPort * ctrl.nasalOpen;
+    if (ctrl.lipRound > 0.01) {
+      if (ARTIC_LIP_WIDTH >= 0) artic[ARTIC_LIP_WIDTH] *= 1 - 0.58 * ctrl.lipRound;
+      if (ARTIC_LIP_PROT >= 0) artic[ARTIC_LIP_PROT] = Math.min(1, artic[ARTIC_LIP_PROT] + 0.65 * ctrl.lipRound);
+    }
+    if (close > 0.01 && ARTIC_LIP_AP >= 0) {
+      artic[ARTIC_LIP_AP] = artic[ARTIC_LIP_AP] * (1 - close) - 0.22 * close;
+    }
+    if (ctrl.lipClose > 0.01 && ctrl.nasalPinch < 0.99) {
+      velumPort = Math.max(velumPort, 0.58 * ctrl.lipClose);
+      if (ARTIC_VELUM >= 0) artic[ARTIC_VELUM] = Math.max(artic[ARTIC_VELUM], 0.85 * ctrl.lipClose);
+    }
+    if (ctrl.nasalPinch > 0.01) {
+      velumPort *= 1 - ctrl.nasalPinch;
+      if (ARTIC_VELUM >= 0) artic[ARTIC_VELUM] *= 1 - ctrl.nasalPinch;
+    }
+    return {
+      ...fr,
+      t: {
+        ...fr.t,
+        artic,
+        velumPort,
+        f0: fr.t.f0 * ctrl.f0Mul,
+      },
+    };
+  });
+}
+
+function highWaterFor(job: ActiveJob): number {
+  return job.renderMode === "stream" || job.v7Streaming
+    ? SPEAK_LIVE_MAX_BUFFERED_SAMPLES
+    : SPEAK_MAX_BUFFERED_SAMPLES;
+}
+
+function lowWaterFor(job: ActiveJob): number {
+  return job.renderMode === "stream" || job.v7Streaming
+    ? SPEAK_LIVE_LOW_WATER_SAMPLES
+    : SPEAK_LOW_WATER_SAMPLES;
+}
+
 function emitStats(job: ActiveJob, done: boolean): void {
   const audioMs = job.rawRendered > 0 ? (job.rawRendered / workerRate) * 1000 : 1;
   postMain({
@@ -1077,16 +1186,23 @@ function startSpeak(req: SpeakRequestPayload): void {
     !req.voiceClonePack &&
     (req.state.cavityLang ?? 0) === 0 &&
     wasmHasV7 &&
-    typeof x.engine_render_v7_phrase === "function";
+    (typeof x.engine_start_v7_stream === "function" || typeof x.engine_render_v7_phrase === "function");
+  const useV7Stream =
+    useV7 &&
+    typeof x.engine_start_v7_stream === "function" &&
+    typeof x.engine_render_v7_chunk === "function" &&
+    typeof x.engine_v7_chunk_ptr === "function";
 
   const latencySamples = useV7 ? 0 : cavityLatency();
   // V7 constructs a fresh HumanVoice at clock=0 with gestures shifted by `lead`, so its
   // telemetry clock and planned word/segment highlights always align to `lead` (not h.engine.clock).
   const effectivePlanOffset = useV7 ? lead : planOffset;
   const mode: "stream" | "phrase" =
-    useV7 || req.voiceClonePack || req.renderMode === "phrase" || (req.renderMode !== "stream" && hasNoncausalCavity())
-      ? "phrase"
-      : "stream";
+    useV7Stream
+      ? "stream"
+      : useV7 || req.voiceClonePack || req.renderMode === "phrase" || (req.renderMode !== "stream" && hasNoncausalCavity())
+        ? "phrase"
+        : "stream";
   const totalSamples = Math.max(1, Math.round(workerRate * (effectivePlanOffset + req.end + tail)));
   const rawTotal = totalSamples + latencySamples;
   const body = bodyNow();
@@ -1127,6 +1243,8 @@ function startSpeak(req: SpeakRequestPayload): void {
     chunkCount: 0,
     waitingForCredit: false,
     bufferedEstimate: 0,
+    v7Streaming: useV7Stream,
+    v7Started: false,
     ...(useV7
       ? {
           v7Req: {
@@ -1378,8 +1496,105 @@ function tick(): void {
       return;
     }
 
-    // Streaming mode (`raw FDTD + CHCV0007` or no cavity).
+    // Streaming mode (`V7 pure-physics live FDTD`, `RouteA_v12 / V7z`, or raw FDTD).
     if (job.waitingForCredit) return;
+    if (job.v7Streaming && job.v7Req && x && h) {
+      const ex = x;
+      if (!job.v7Started) {
+        const v7r = job.v7Req;
+        const tc0 = performance.now();
+        const metaBytes = v7TextEnc.encode(
+          JSON.stringify({
+            segments: v7r.segments,
+            end: v7r.end,
+            srcSpans: v7r.srcSpans,
+            lead: v7r.lead,
+            tail: v7r.tail,
+            isFemale: v7r.isFemale,
+            planF0: v7r.planF0,
+            f0Ratio: v7r.f0Ratio,
+            seed: 1234,
+            teleHop: SPEAK_CHUNK_SAMPLES,
+          }),
+        );
+        const mp = ex.chimera_alloc(metaBytes.length);
+        new Uint8Array(mem(), mp, metaBytes.length).set(metaBytes);
+        const totalOut = ex.engine_start_v7_stream(h, mp, metaBytes.length) >>> 0;
+        ex.chimera_free(mp, metaBytes.length);
+        job.renderCpuMs += performance.now() - tc0;
+        if (totalOut > 0) {
+          job.v7Started = true;
+          job.totalSamples = totalOut;
+          job.rawTotal = totalOut;
+          job.rawRendered = 0;
+          job.backend = "v7-pure-fdtd";
+          pushV7LiveControl();
+          const teleCount = ex.engine_v7_tele_count(h) >>> 0;
+          const nPh = ex.engine_v7_tele_n_ph(h) >>> 0;
+          const nOr = ex.engine_v7_tele_n_or(h) >>> 0;
+          const teleBody: BodyMix = job.body;
+          for (let i = 0; i < teleCount; i++) {
+            const sIdx = ex.engine_v7_tele_sample(h, i) >>> 0;
+            const bPtr = ex.engine_v7_tele_block_ptr(h, i);
+            const bLen = ex.engine_v7_tele_block_len(h, i) >>> 0;
+            const lPtr = ex.engine_v7_tele_labels_ptr(h, i);
+            if (bPtr && bLen >= TELE_HEADER && lPtr) {
+              const block = new Float64Array(mem(), bPtr, bLen);
+              const labels = new Uint8Array(mem(), lPtr, TELE_LABELS);
+              const decoded = decodeTelemetry(block, labels);
+              job.pendingTele.push({
+                sampleIdx: sIdx,
+                t: decoded.t,
+                body: teleBody,
+                nPh: nPh || decoded.nPh,
+                nOr: nOr || decoded.nOr,
+              });
+            }
+          }
+        } else {
+          // Fallback to standard raw FDTD streaming if V7 session start failed.
+          job.v7Streaming = false;
+          job.v7Req = undefined;
+          job.rawRendered = 0;
+          scheduleTick();
+          return;
+        }
+      }
+      const tc0 = performance.now();
+      const got = ex.engine_render_v7_chunk(h, SPEAK_CHUNK_SAMPLES) >>> 0;
+      job.renderCpuMs += performance.now() - tc0;
+      if (got > 0) {
+        const ptr = ex.engine_v7_chunk_ptr(h);
+        const pcm = new Float32Array(mem(), ptr, got).slice();
+        job.rawRendered += got;
+        job.chunkCount++;
+        const chunkEnd = job.emittedSamples + pcm.length;
+        const tele = patchTeleWithLiveControl(drainTeleForRange(job.pendingTele, chunkEnd), liveControl);
+        job.emittedSamples = chunkEnd;
+        job.bufferedEstimate += pcm.length;
+        if (job.firstChunkMs < 0) {
+          job.firstChunkMs = performance.now() - job.startWallMs;
+          emitStats(job, false);
+        } else if (job.chunkCount % STATS_INTERVAL_CHUNKS === 0) {
+          emitStats(job, false);
+        }
+        postWorklet(
+          { type: "speakChunk", streamId: job.streamId, planId: job.planId, pcm, tele },
+          [pcm.buffer],
+        );
+      }
+      if (got < SPEAK_CHUNK_SAMPLES || job.rawRendered >= job.totalSamples) {
+        finishJob(job);
+        return;
+      }
+      if (job.bufferedEstimate >= highWaterFor(job)) {
+        job.waitingForCredit = true;
+        return;
+      }
+      scheduleTick();
+      return;
+    }
+
     const { pcm, done } = renderOneChunk(job);
     if (pcm) {
       emitChunk(job, pcm);
@@ -1388,7 +1603,7 @@ function tick(): void {
       finishJob(job);
       return;
     }
-    if (job.bufferedEstimate >= SPEAK_MAX_BUFFERED_SAMPLES) {
+    if (job.bufferedEstimate >= highWaterFor(job)) {
       job.waitingForCredit = true;
       return;
     }
@@ -1408,7 +1623,7 @@ function handleWorkletMsg(msg: WorkletToWorker): void {
   if (msg.type === "credit") {
     if (!active || msg.streamId !== active.streamId) return;
     active.bufferedEstimate = msg.bufferedSamples;
-    if (active.waitingForCredit && active.bufferedEstimate < SPEAK_LOW_WATER_SAMPLES) {
+    if (active.waitingForCredit && active.bufferedEstimate < lowWaterFor(active)) {
       active.waitingForCredit = false;
       scheduleTick();
     }
@@ -1576,6 +1791,15 @@ self.onmessage = (e: MessageEvent<ToSpeakWorker>) => {
           wasmHasV7 = ok;
           if (ok) loadedV7Version = m.version;
           postMain({ type: "v7Loaded", version: m.version, ok });
+        }
+        break;
+      }
+      case "liveControl": {
+        liveControl = { ...m.control };
+        if (active?.v7Streaming) {
+          pushV7LiveControl();
+        } else if (active && active.renderMode === "stream") {
+          applyLiveControlToStreamingVoice(liveControl);
         }
         break;
       }

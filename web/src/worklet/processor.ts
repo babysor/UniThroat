@@ -505,7 +505,7 @@ class ChimeraProcessor extends AudioWorkletProcessor {
           const frame = this.popSpeakTele(this.speakRing.playedSamples);
           if (frame) this.emitSpeakTele(frame, rms);
         }
-        if (this.speakPort && ++this.speakCreditBlocks >= 18) {
+        if (this.speakPort && ++this.speakCreditBlocks >= 6) {
           this.speakCreditBlocks = 0;
           this.speakPort.postMessage({
             type: "credit",

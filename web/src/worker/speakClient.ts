@@ -8,6 +8,7 @@ import {
   SPEAK_SAMPLE_RATE,
   type EnrollPcmClipPayload,
   type FromSpeakWorker,
+  type SpeakLiveControl,
   type SpeakRequestPayload,
   type ToSpeakWorker,
   type VoiceClonePackPayload,
@@ -154,6 +155,10 @@ export class SpeakClient {
         transfers,
       );
     });
+  }
+
+  setLiveControl(control: SpeakLiveControl): void {
+    this.worker.postMessage({ type: "liveControl", control: { ...control } } satisfies ToSpeakWorker);
   }
 
   speak(req: SpeakRequestPayload): void {

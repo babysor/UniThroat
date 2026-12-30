@@ -642,7 +642,6 @@ impl Tract {
     }
 
     pub fn tick(&mut self, t: usize, input: &Inputs<'_>) -> Result<(R, R), &'static str> {
-        let c = input.fixed;
         let hop = input.hop;
         let f = t / hop;
         let native = hop == 128;
@@ -655,7 +654,32 @@ impl Tract {
                 (t % hop) as R / hop as R,
             )
         };
-        let (a, b) = (&input.ctrl[lo], &input.ctrl[hi]);
+        self.tick_at(
+            t,
+            input.fixed,
+            input.glot_params,
+            &input.ctrl[lo],
+            &input.ctrl[hi],
+            r,
+            &input.spec[t / 128],
+            &input.white[t],
+            native,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn tick_at(
+        &mut self,
+        t: usize,
+        c: &Fixed,
+        glot_params: &[R; 25],
+        a: &[R; CTRL],
+        b: &[R; CTRL],
+        r: R,
+        spec: &[R; SPEC],
+        white: &[R; 5],
+        native: bool,
+    ) -> Result<(R, R), &'static str> {
         let mut frame = [0.; 23];
         if native {
             frame.copy_from_slice(&b[113..]);
@@ -667,15 +691,15 @@ impl Tract {
         }
         let ag = self
             .fold
-            .step(&frame, input.glot_params, self.p[SUB] - self.p[0]);
+            .step(&frame, glot_params, self.p[SUB] - self.p[0]);
         if !(ag >= 0. && ag.is_finite()) {
             return Err("invalid fold aperture");
         }
         let injection = self.source.inject(
             t,
             c,
-            &input.spec[t / 128],
-            &input.white[t],
+            spec,
+            white,
             ag,
             &self.p,
             &self.u,
@@ -683,7 +707,7 @@ impl Tract {
         );
         self.geom.interpolate(c, a, b, r, ag);
         self.motion.update(c, &self.geom, t);
-        let start = if native && f == 0 { 0. } else { a[112] };
+        let start = if native && t < 128 { 0. } else { a[112] };
         self.momentum(c, start + (b[112] - start) * r, &injection);
         let q = self.pressure_step(c)?;
         if !q.is_finite() {

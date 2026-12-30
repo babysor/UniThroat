@@ -783,6 +783,170 @@ impl V7UnifiedModel {
         Ok(u36::radiate_and_propagate_48k_f64(&q, self.prop[sex], self.spoken_level[sex]))
     }
 
+    /// Prepare a stateful streaming `V7LiveSession` that renders 48 kHz PCM chunk-by-chunk
+    /// (e.g. 768 samples = 16 ms) while allowing real-time mid-syllable physical overrides
+    /// (`M` close lips to hum, `O` round lips, `X` pinch nose, live F0 / lung pressure / nasal /
+    /// open-quotient / tract-length modulation) with bit-identical parity when overrides are neutral.
+    #[allow(clippy::too_many_arguments)]
+    pub fn prepare_live_session<F>(
+        &self,
+        gestures: &[Gesture],
+        segments: &[PlannedSegment],
+        end: f64,
+        src_spans: &[[f64; 5]],
+        lead: f64,
+        tail: f64,
+        is_female: bool,
+        plan_f0_hz: f64,
+        user_f0_ratio: f32,
+        seed: u32,
+        tele_hop_samples: usize,
+        mut on_tele: F,
+    ) -> Result<V7LiveSession, String>
+    where
+        F: FnMut(usize, &mut HumanVoice),
+    {
+        let sex = if is_female { 1usize } else { 0usize };
+        let base_f0 = self.base_f0[sex] as f64;
+        let mix = if is_female { BodyMix::FEMALE } else { BodyMix::MALE };
+
+        let shifted_gestures: Vec<Gesture> = if lead.abs() > 1e-12 {
+            gestures
+                .iter()
+                .map(|g| {
+                    let mut c = g.clone();
+                    c.t0 += lead;
+                    c.t1 += lead;
+                    c
+                })
+                .collect()
+        } else {
+            gestures.to_vec()
+        };
+        let shifted_segments: Vec<PlannedSegment> = if lead.abs() > 1e-12 {
+            segments
+                .iter()
+                .map(|s| {
+                    let mut c = s.clone();
+                    c.t0 += lead;
+                    c.t1 += lead;
+                    c
+                })
+                .collect()
+        } else {
+            segments.to_vec()
+        };
+        let shifted_end = end + lead;
+
+        let eff_plan_f0 = if plan_f0_hz.is_finite() && plan_f0_hz > 40.0 {
+            plan_f0_hz
+        } else {
+            estimate_plan_base_f0(&shifted_gestures, is_female)
+        };
+        let rebased_gestures = rebase_gesture_f0(&shifted_gestures, eff_plan_f0, base_f0);
+        let plan30 = extract_plan_features_from_parts(
+            &rebased_gestures,
+            &shifted_segments,
+            shifted_end,
+            tail,
+            mix,
+            base_f0,
+        );
+
+        let fs_out = 48_000.0;
+        let total_48k = math::js_round(fs_out * (shifted_end + tail)).max(2.0) as usize;
+        let mut voice = HumanVoice::new(fs_out, mix.body(), oversample_for(fs_out));
+        voice.set_cavity_enabled(false);
+        voice.set_source(&SourcePatch::f0(base_f0));
+        voice.set_spoken_english(true);
+        let (prof, v2) = self.route_a_profile(is_female);
+        voice.apply_voice_profile(prof);
+        voice.set_v2_tuning(v2);
+        voice.schedule(&rebased_gestures);
+        if !src_spans.is_empty() {
+            let shifted_src: Vec<[f64; 5]> = src_spans
+                .iter()
+                .map(|sp| [sp[0] + lead, sp[1] + lead, sp[2], sp[3], sp[4]])
+                .collect();
+            voice.set_src_spans(&shifted_src);
+        }
+
+        let mut trace = PhysicsTrace::default();
+        let mut scratch = vec![0.0f32; 128];
+        let mut rendered = 0usize;
+        let mut next_tele = 0usize;
+        while rendered < total_48k {
+            let n = (total_48k - rendered).min(128);
+            voice.render_with_physics_trace(&mut scratch[..n], &mut trace);
+            if tele_hop_samples > 0 && rendered >= next_tele {
+                on_tele(rendered, &mut voice);
+                next_tele += tele_hop_samples;
+            }
+            rendered += n;
+        }
+
+        let mut bp = prepare_base_phys_v5(
+            &trace,
+            &plan30,
+            shifted_end,
+            src_spans,
+            lead,
+            is_female,
+            &self.body0[sex],
+            &self.glot0[sex],
+            self.nasal_coupling[sex],
+            self.effort_sharp[sex],
+        )?;
+        let f0_mult = self.f0_scale[sex] * user_f0_ratio.clamp(0.70, 1.40);
+        for row in &mut bp.f0 {
+            *row *= f0_mult;
+        }
+
+        let f_len = bp.frames();
+        if f_len == 0 || plan30.is_empty() {
+            return Err("V7 empty frame sequence".into());
+        }
+        let ticks_96k = total_48k * 2;
+        if f_len != ticks_96k.div_ceil(HOP_96K) {
+            return Err(format!(
+                "V7 inconsistent 200 Hz frames {f_len} vs ticks_96k {ticks_96k}"
+            ));
+        }
+
+        let u = self.forward_brain(&plan30, &bp, sex);
+        let (ctrl, spec) = self.build_physical_controls(&u, &bp, ticks_96k, sex);
+
+        let mut rng = Rng::new(if seed == 0 { 42 } else { seed });
+        let mut noise = vec![[0.0f32; 5]; ticks_96k];
+        for row in &mut noise {
+            for ch in row.iter_mut() {
+                *ch = (rng.next() * 2.0 - 1.0) as f32;
+            }
+        }
+        let body = &self.body[sex];
+        let fixed = u36::Fixed::from_body(body, is_female);
+        let white = u36::filter_white(&noise, &spec, self.noise_scale, body[43], body[41]);
+
+        let tract = u36::StreamTract::new(&fixed);
+        let radiator = u36::StreamRadiator::new(self.prop[sex], self.spoken_level[sex]);
+        let k2 = body[2] * body[2];
+
+        Ok(V7LiveSession {
+            ctrl,
+            spec,
+            white,
+            fixed,
+            glot_params: self.glot[sex],
+            k2,
+            tract,
+            radiator,
+            sample_pos: 0,
+            total_48k,
+            target: V7LiveControl::default(),
+            smooth: V7LiveControl::default(),
+        })
+    }
+
     /// Predict `[f_len, 152]` motor residuals `u` (`no_text_int8` exact forward pass).
     pub fn forward_brain(
         &self,
@@ -2173,6 +2337,288 @@ pub fn prepare_base_phys_v5(
         a_min: amin_200,
         sheen_ctrl: sheen_200,
     })
+}
+
+/// Real-time mid-syllable physical overrides applied during streaming [`V7LiveSession`] playback.
+#[derive(Clone, Copy, Debug)]
+pub struct V7LiveControl {
+    /// 0..1 close lips to hum (M gesture: seals lips 32..35, opens velum port `av`).
+    pub lip_close: f32,
+    /// 0..1 round & protrude lips (O gesture: narrows lip exit & lengthens oral tube).
+    pub lip_round: f32,
+    /// 0..1 close lips & pinch nose shut (X gesture: seals both oral & nasal exits).
+    pub nasal_pinch: f32,
+    /// Continuous pitch multiplier relative to planned pitch (0.60..1.60, neutral = 1.0).
+    pub f0_mul: f32,
+    /// Continuous lung pressure / effort multiplier (0.30..1.60, neutral = 1.0).
+    pub pressure_mul: f32,
+    /// Nasal coupling gate (1.0 = normal, 0.0 = velum forced shut).
+    pub nasal_open: f32,
+    /// Glottal open-quotient delta (-0.25..+0.25, neutral = 0.0).
+    pub oq_delta: f32,
+    /// Tract length scale multiplier (0.80..1.25, neutral = 1.0).
+    pub tract_scale: f32,
+}
+
+impl Default for V7LiveControl {
+    fn default() -> Self {
+        Self {
+            lip_close: 0.0,
+            lip_round: 0.0,
+            nasal_pinch: 0.0,
+            f0_mul: 1.0,
+            pressure_mul: 1.0,
+            nasal_open: 1.0,
+            oq_delta: 0.0,
+            tract_scale: 1.0,
+        }
+    }
+}
+
+impl V7LiveControl {
+    #[inline]
+    fn sanitized(self) -> Self {
+        let finite = |v: f32, def: f32| if v.is_finite() { v } else { def };
+        Self {
+            lip_close: finite(self.lip_close, 0.0).clamp(0.0, 1.0),
+            lip_round: finite(self.lip_round, 0.0).clamp(0.0, 1.0),
+            nasal_pinch: finite(self.nasal_pinch, 0.0).clamp(0.0, 1.0),
+            f0_mul: finite(self.f0_mul, 1.0).clamp(0.60, 1.60),
+            pressure_mul: finite(self.pressure_mul, 1.0).clamp(0.30, 1.60),
+            nasal_open: finite(self.nasal_open, 1.0).clamp(0.0, 1.0),
+            oq_delta: finite(self.oq_delta, 0.0).clamp(-0.25, 0.25),
+            tract_scale: finite(self.tract_scale, 1.0).clamp(0.80, 1.25),
+        }
+    }
+
+    #[inline]
+    fn is_neutral(&self) -> bool {
+        self.lip_close < 1e-4
+            && self.lip_round < 1e-4
+            && self.nasal_pinch < 1e-4
+            && (self.f0_mul - 1.0).abs() < 1e-4
+            && (self.pressure_mul - 1.0).abs() < 1e-4
+            && (self.nasal_open - 1.0).abs() < 1e-4
+            && self.oq_delta.abs() < 1e-4
+            && (self.tract_scale - 1.0).abs() < 1e-4
+    }
+
+    #[inline]
+    fn approach(&mut self, target: &Self, alpha: f32) {
+        self.lip_close += (target.lip_close - self.lip_close) * alpha;
+        self.lip_round += (target.lip_round - self.lip_round) * alpha;
+        self.nasal_pinch += (target.nasal_pinch - self.nasal_pinch) * alpha;
+        self.f0_mul += (target.f0_mul - self.f0_mul) * alpha;
+        self.pressure_mul += (target.pressure_mul - self.pressure_mul) * alpha;
+        self.nasal_open += (target.nasal_open - self.nasal_open) * alpha;
+        self.oq_delta += (target.oq_delta - self.oq_delta) * alpha;
+        self.tract_scale += (target.tract_scale - self.tract_scale) * alpha;
+    }
+
+    #[inline]
+    fn apply_to_ctrl(&self, base: &[f32; CTRL], k2: f32) -> [f32; CTRL] {
+        let mut row = *base;
+        if self.is_neutral() {
+            return row;
+        }
+        // 1. Tract length morph + O-gesture lip protrusion
+        let len_s = self.tract_scale;
+        row[108] = (row[108] * len_s).max(0.5);
+        row[109] = (row[109] * len_s * (1.0 + 0.14 * self.lip_round)).max(0.5);
+
+        // 2. O-gesture lip rounding (narrows oral exit cells 32..36 without sealing them)
+        if self.lip_round > 1e-4 {
+            let r = self.lip_round;
+            let floor_a = 0.24 * k2;
+            let weights = [0.25f32, 0.55, 0.85, 1.0];
+            for (k, &w) in weights.iter().enumerate() {
+                let idx = 32 + k;
+                let s = 1.0 - 0.72 * r * w;
+                row[idx] = (row[idx] * s).max(floor_a.min(row[idx]));
+                row[72 + idx] = (row[72 + idx] * s).max(floor_a.min(row[72 + idx]));
+                row[36 + idx] = (row[36 + idx] * (1.0 - 0.35 * r * w)).max(0.02);
+            }
+        }
+
+        // 3. M / X lip closure (seals anterior oral cells 32..35 cleanly into bilabial closure)
+        let close = self.lip_close.max(self.nasal_pinch);
+        if close > 1e-4 {
+            let open_keep = (1.0 - close).max(0.0);
+            let seal = open_keep * open_keep;
+            // Cells 33..35 reach 0 (< CLOSED = 0.0002) once close >= ~0.97, muting lip radiation smoothly
+            let weights = [0.45f32, 0.85, 1.0, 1.0];
+            for (k, &w) in weights.iter().enumerate() {
+                let idx = 32 + k;
+                let factor = 1.0 - w * (1.0 - seal);
+                row[idx] *= factor;
+                row[72 + idx] *= factor;
+                row[36 + idx] = (row[36 + idx] * (0.35 + 0.65 * factor)).max(0.02);
+            }
+            if close > 0.85 {
+                row[35] = 0.0;
+                row[72 + 35] = 0.0;
+                row[34] = 0.0;
+                row[72 + 34] = 0.0;
+            }
+        }
+
+        // 4. Velopharyngeal / nasal port `av` (index 110):
+        //    - `nasal_open` scales baseline nasal coupling (0 = shut, 1 = normal)
+        //    - `M` (`lip_close`) opens nasal port to hum cleanly through the nose
+        //    - `X` (`nasal_pinch`) seals the nasal port completely
+        let mut av = row[110] * self.nasal_open;
+        if self.lip_close > 1e-4 && self.nasal_pinch < 0.99 {
+            let hum_av = 0.65 * k2;
+            av = av.max(hum_av * self.lip_close);
+        }
+        if self.nasal_pinch > 1e-4 {
+            let keep = (1.0 - self.nasal_pinch).max(0.0);
+            av *= keep * keep;
+            if self.nasal_pinch > 0.85 {
+                av = 0.0;
+            }
+        }
+        row[110] = av;
+
+        // 5. Subglottal pressure, F0 & open quotient
+        row[112] = (row[112] * self.pressure_mul).max(0.0);
+        row[117] = (row[117] * self.pressure_mul).max(0.0);
+        row[113] = (row[113] * self.f0_mul).clamp(50.0, 440.0);
+        row[114] = (row[114] + self.oq_delta).clamp(0.25, 0.92);
+        row
+    }
+}
+
+/// Stateful streaming 36-cell closed-loop FDTD playback session with live mid-syllable control.
+pub struct V7LiveSession {
+    ctrl: Vec<[f32; CTRL]>,
+    spec: Vec<[f32; SPEC]>,
+    white: Vec<[f32; 5]>,
+    fixed: u36::Fixed,
+    glot_params: [f32; 25],
+    k2: f32,
+    tract: u36::StreamTract,
+    radiator: u36::StreamRadiator,
+    sample_pos: usize,
+    total_48k: usize,
+    target: V7LiveControl,
+    smooth: V7LiveControl,
+}
+
+impl V7LiveSession {
+    pub fn total_samples(&self) -> usize {
+        self.total_48k
+    }
+
+    pub fn rendered_samples(&self) -> usize {
+        self.sample_pos
+    }
+
+    pub fn remaining_samples(&self) -> usize {
+        self.total_48k.saturating_sub(self.sample_pos)
+    }
+
+    pub fn set_live_control(&mut self, ctrl: V7LiveControl) {
+        self.target = ctrl.sanitized();
+    }
+
+    /// Render up to `out.len()` 48 kHz samples into `out`, applying smoothed live physical overrides.
+    pub fn render_chunk(&mut self, out: &mut [f32]) -> Result<usize, String> {
+        let count = out.len().min(self.remaining_samples());
+        if count == 0 {
+            return Ok(0);
+        }
+        // Per-sample smoothing at 48 kHz (~14 ms time constant: silky, click-free M/O/X & slider transitions).
+        let alpha = 1.0 - f32_exp(-1.0 / (0.014 * 48_000.0));
+        let ctrl_last = self.ctrl.len().saturating_sub(1);
+        for slot in out.iter_mut().take(count) {
+            if !self.smooth.is_neutral() || !self.target.is_neutral() {
+                self.smooth.approach(&self.target, alpha);
+            }
+            let t0 = self.sample_pos * 2;
+            let t1 = t0 + 1;
+
+            let f0 = t0 / HOP_96K;
+            let hi0 = (f0 + 1).min(ctrl_last);
+            let r0 = (t0 % HOP_96K) as f32 / HOP_96K as f32;
+
+            let f1 = t1 / HOP_96K;
+            let hi1 = (f1 + 1).min(ctrl_last);
+            let r1 = (t1 % HOP_96K) as f32 / HOP_96K as f32;
+
+            let (q0, q1) = if self.smooth.is_neutral() {
+                let (q0, _) = self
+                    .tract
+                    .tick_at(
+                        t0,
+                        &self.fixed,
+                        &self.glot_params,
+                        &self.ctrl[f0],
+                        &self.ctrl[hi0],
+                        r0,
+                        &self.spec[t0 / 128],
+                        &self.white[t0],
+                    )
+                    .map_err(|e| format!("unified36 stream tick: {e}"))?;
+                let (q1, _) = self
+                    .tract
+                    .tick_at(
+                        t1,
+                        &self.fixed,
+                        &self.glot_params,
+                        &self.ctrl[f1],
+                        &self.ctrl[hi1],
+                        r1,
+                        &self.spec[t1 / 128],
+                        &self.white[t1],
+                    )
+                    .map_err(|e| format!("unified36 stream tick: {e}"))?;
+                (q0, q1)
+            } else {
+                let a0 = self.smooth.apply_to_ctrl(&self.ctrl[f0], self.k2);
+                let b0 = self.smooth.apply_to_ctrl(&self.ctrl[hi0], self.k2);
+                let (q0, _) = self
+                    .tract
+                    .tick_at(
+                        t0,
+                        &self.fixed,
+                        &self.glot_params,
+                        &a0,
+                        &b0,
+                        r0,
+                        &self.spec[t0 / 128],
+                        &self.white[t0],
+                    )
+                    .map_err(|e| format!("unified36 stream tick: {e}"))?;
+                let (a1, b1) = if f1 == f0 && hi1 == hi0 {
+                    (a0, b0)
+                } else {
+                    (
+                        self.smooth.apply_to_ctrl(&self.ctrl[f1], self.k2),
+                        self.smooth.apply_to_ctrl(&self.ctrl[hi1], self.k2),
+                    )
+                };
+                let (q1, _) = self
+                    .tract
+                    .tick_at(
+                        t1,
+                        &self.fixed,
+                        &self.glot_params,
+                        &a1,
+                        &b1,
+                        r1,
+                        &self.spec[t1 / 128],
+                        &self.white[t1],
+                    )
+                    .map_err(|e| format!("unified36 stream tick: {e}"))?;
+                (q0, q1)
+            };
+
+            *slot = self.radiator.step_pair(q0, q1);
+            self.sample_pos += 1;
+        }
+        Ok(count)
+    }
 }
 
 /// Convenience helper for CLI / tests: synthesize an already-planned `Plan`.

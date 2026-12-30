@@ -137,6 +137,8 @@ pub struct Handle {
     chcv8_gpu: Option<chimera::voice::cavity::Chcv8GpuSession>,
     /// Optional pure-physics `CHV70001` V7 Unified motor planner (loaded in Speak Web Worker).
     v7_unified: Option<std::sync::Arc<chimera::voice::v7_planner::V7UnifiedModel>>,
+    /// Active streaming V7 Unified session (chunked 48 kHz FDTD with live physical control).
+    v7_session: Option<chimera::voice::v7_planner::V7LiveSession>,
     /// Most recent V7 Unified phrase PCM + telemetry snapshots (Speak Web Worker only).
     v7_pcm: Vec<f32>,
     v7_tele_samples: Vec<usize>,
@@ -161,6 +163,7 @@ pub extern "C" fn engine_new(sample_rate: f64) -> *mut Handle {
         ctele_block: Vec::new(),
         chcv8_gpu: None,
         v7_unified: None,
+        v7_session: None,
         v7_pcm: Vec::new(),
         v7_tele_samples: Vec::new(),
         v7_tele_blocks: Vec::new(),
@@ -1266,6 +1269,7 @@ pub unsafe extern "C" fn engine_set_v7_weights(h: *mut Handle, ptr: *const u8, l
     let h = handle!(h);
     if ptr.is_null() || len == 0 {
         h.v7_unified = None;
+        h.v7_session = None;
         h.v7_pcm.clear();
         h.v7_tele_samples.clear();
         h.v7_tele_blocks.clear();
@@ -1437,4 +1441,164 @@ pub unsafe extern "C" fn engine_v7_tele_n_ph(h: *mut Handle) -> usize {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_v7_tele_n_or(h: *mut Handle) -> usize {
     handle!(h).v7_tele_n_or
+}
+
+/// Prepare a stateful streaming pure-physics V7 Unified session (`V7LiveSession`) for the most
+/// recently scheduled gesture list (`h.gestures`). Populates telemetry snapshots (`engine_v7_tele_*`)
+/// and returns total 48 kHz sample count (0 on failure). Audio is rendered incrementally via
+/// [`engine_render_v7_chunk`] with real-time overrides from [`engine_set_v7_live_control`].
+///
+/// # Safety
+/// `h` must be a live handle and `meta_ptr[..meta_len]` readable UTF-8 JSON.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_start_v7_stream(
+    h: *mut Handle,
+    meta_ptr: *const u8,
+    meta_len: usize,
+) -> usize {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct V7Meta {
+        segments: Vec<chimera::phonetics::PlannedSegment>,
+        end: f64,
+        #[serde(default)]
+        src_spans: Vec<[f64; 5]>,
+        lead: f64,
+        tail: f64,
+        is_female: bool,
+        plan_f0: f64,
+        f0_ratio: f32,
+        seed: u32,
+        tele_hop: usize,
+    }
+    let h = handle!(h);
+    h.v7_session = None;
+    h.v7_pcm.clear();
+    h.v7_tele_samples.clear();
+    h.v7_tele_blocks.clear();
+    h.v7_tele_labels.clear();
+    h.v7_tele_n_ph = 0;
+    h.v7_tele_n_or = 0;
+    let Some(model) = h.v7_unified.clone() else {
+        return 0;
+    };
+    if meta_ptr.is_null() || meta_len == 0 {
+        return 0;
+    }
+    let bytes = unsafe { core::slice::from_raw_parts(meta_ptr, meta_len) };
+    let Ok(meta) = serde_json::from_slice::<V7Meta>(bytes) else {
+        return 0;
+    };
+    let mut tele = VoiceTelemetry::default();
+    let mut tele_samples = Vec::new();
+    let mut tele_blocks = Vec::new();
+    let mut tele_labels = Vec::new();
+    let mut n_ph = 0usize;
+    let mut n_or = 0usize;
+    let res = model.prepare_live_session(
+        &h.gestures,
+        &meta.segments,
+        meta.end,
+        &meta.src_spans,
+        meta.lead,
+        meta.tail,
+        meta.is_female,
+        meta.plan_f0,
+        meta.f0_ratio,
+        meta.seed,
+        meta.tele_hop,
+        |sample_idx, voice| {
+            voice.telemetry(&mut tele);
+            if n_ph == 0 {
+                n_ph = voice.airway.n_ph;
+                n_or = voice.airway.n_or;
+            }
+            let mut blk = Vec::with_capacity(TELE_HEADER + 256);
+            let mut lbl = vec![0u8; TELE_LABELS];
+            tele.write_flat(&mut blk, &mut lbl);
+            tele_samples.push(sample_idx);
+            tele_blocks.push(blk);
+            tele_labels.push(lbl);
+        },
+    );
+    match res {
+        Ok(session) => {
+            let total = session.total_samples();
+            h.v7_session = Some(session);
+            h.v7_tele_samples = tele_samples;
+            h.v7_tele_blocks = tele_blocks;
+            h.v7_tele_labels = tele_labels;
+            h.v7_tele_n_ph = n_ph;
+            h.v7_tele_n_or = n_or;
+            total
+        }
+        Err(_) => 0,
+    }
+}
+
+/// Update live mid-syllable physical overrides on the active streaming V7 Unified session.
+///
+/// # Safety
+/// `h` must be a live handle.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn engine_set_v7_live_control(
+    h: *mut Handle,
+    lip_close: f32,
+    lip_round: f32,
+    nasal_pinch: f32,
+    f0_mul: f32,
+    pressure_mul: f32,
+    nasal_open: f32,
+    oq_delta: f32,
+    tract_scale: f32,
+) {
+    let h = handle!(h);
+    if let Some(session) = h.v7_session.as_mut() {
+        session.set_live_control(chimera::voice::v7_planner::V7LiveControl {
+            lip_close,
+            lip_round,
+            nasal_pinch,
+            f0_mul,
+            pressure_mul,
+            nasal_open,
+            oq_delta,
+            tract_scale,
+        });
+    }
+}
+
+/// Render up to `n` (≤ MAX_RENDER) 48 kHz samples from the active streaming V7 Unified session
+/// into `h.out`. Returns the actual number of samples rendered (0 when finished or inactive).
+///
+/// # Safety
+/// `h` must be a live handle.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_render_v7_chunk(h: *mut Handle, n: usize) -> usize {
+    let h = handle!(h);
+    let Some(session) = h.v7_session.as_mut() else {
+        return 0;
+    };
+    let n = n.min(MAX_RENDER);
+    match session.render_chunk(&mut h.out[..n]) {
+        Ok(k) => {
+            if k == 0 || session.remaining_samples() == 0 {
+                h.v7_session = None;
+            }
+            k
+        }
+        Err(_) => {
+            h.v7_session = None;
+            0
+        }
+    }
+}
+
+/// Output buffer pointer populated by [`engine_render_v7_chunk`].
+///
+/// # Safety
+/// `h` must be a live handle.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_v7_chunk_ptr(h: *mut Handle) -> *const f32 {
+    handle!(h).out.as_ptr()
 }

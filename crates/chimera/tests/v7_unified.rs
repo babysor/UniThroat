@@ -150,3 +150,72 @@ fn chv7_unified_parses_and_synthesizes_male_and_female_cleanly() {
         println!("held16 pure-Rust total: dur={tot_dur:.2}s render={tot_dt:.2}s RTF={:.3}x", tot_dt / tot_dur);
     }
 }
+
+#[test]
+fn v7_live_stream_parity_and_realtime_occlusion() {
+    use chimera::voice::v7_planner::V7LiveControl;
+    let model = V7UnifiedModel::from_bytes(&load_gz("web/public/data/v7-unified-en.chv7.gz")).expect("load v7");
+    let pros = ConformerModel::from_bytes(&load_gz("web/public/data/prosody-en-phys.chcf.gz")).expect("prosody");
+    let dict = String::from_utf8(load_gz("web/public/data/cmudict.txt.gz")).expect("cmudict");
+    let mut g2p = EnglishG2P::new();
+    g2p.load_dict(&dict);
+
+    let plan = plan_en(&g2p, &pros, "Hello. Can you hear me?", true, 205.0);
+    let batch = model
+        .synthesize_plan(&plan.gestures, &plan.segments, plan.end, &plan.src_spans, 0.03, 0.30, true, 205.0, 1.0, 1234, 0, |_, _| {})
+        .expect("batch");
+
+    // 1. Neutral streaming V7LiveSession must match batch output with near bit-exact parity.
+    let mut session = model
+        .prepare_live_session(&plan.gestures, &plan.segments, plan.end, &plan.src_spans, 0.03, 0.30, true, 205.0, 1.0, 1234, 768, |_, _| {})
+        .expect("stream");
+    assert_eq!(session.total_samples(), batch.len());
+    let mut streamed = Vec::with_capacity(batch.len());
+    let mut buf = vec![0.0f32; 768];
+    loop {
+        let n = session.render_chunk(&mut buf).expect("chunk");
+        if n == 0 {
+            break;
+        }
+        streamed.extend_from_slice(&buf[..n]);
+    }
+    assert_eq!(streamed.len(), batch.len());
+    let max_diff = batch
+        .iter()
+        .zip(&streamed)
+        .fold(0.0f32, |m, (&a, &b)| m.max((a - b).abs()));
+    println!("v7 live stream vs batch max_abs_diff = {max_diff:.3e}");
+    assert!(max_diff < 1e-5, "streaming parity drift: {max_diff}");
+
+    // 2. Real-time mid-utterance X (close lips + pinch nose) must attenuate active speech cleanly
+    //    while keeping pre-gesture PCM bit-identical and finite.
+    let mut occ = model
+        .prepare_live_session(&plan.gestures, &plan.segments, plan.end, &plan.src_spans, 0.03, 0.30, true, 205.0, 1.0, 1234, 0, |_, _| {})
+        .expect("occ");
+    let mut occ_pcm = Vec::with_capacity(batch.len());
+    let mut pos = 0usize;
+    let x_start = 16_000usize; // ~0.33s into utterance
+    let x_end = 40_000usize;   // ~0.83s
+    while occ.remaining_samples() > 0 {
+        if pos >= x_start && pos < x_end {
+            occ.set_live_control(V7LiveControl { nasal_pinch: 1.0, ..V7LiveControl::default() });
+        } else {
+            occ.set_live_control(V7LiveControl::default());
+        }
+        let n = occ.render_chunk(&mut buf).expect("occ chunk");
+        occ_pcm.extend_from_slice(&buf[..n]);
+        pos += n;
+    }
+    assert!(occ_pcm.iter().all(|x| x.is_finite()));
+    let pre_diff = batch[..x_start]
+        .iter()
+        .zip(&occ_pcm[..x_start])
+        .fold(0.0f32, |m, (&a, &b)| m.max((a - b).abs()));
+    assert!(pre_diff < 1e-5, "pre-gesture audio changed: {pre_diff}");
+    let rms = |s: &[f32]| (s.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>() / s.len() as f64).sqrt();
+    let base_rms = rms(&batch[x_start + 2400..x_end]);
+    let occ_rms = rms(&occ_pcm[x_start + 2400..x_end]);
+    let drop_db = 20.0 * (base_rms / occ_rms.max(1e-9)).log10();
+    println!("v7 live X occlusion: base_rms={base_rms:.4} occ_rms={occ_rms:.4} drop={drop_db:.1} dB");
+    assert!(drop_db > 10.0, "expected strong acoustic attenuation on live X occlusion, got {drop_db:.1} dB");
+}

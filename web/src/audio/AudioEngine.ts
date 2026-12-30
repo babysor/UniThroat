@@ -14,9 +14,11 @@ import type { HumanArtic } from "../wasm/types.ts";
 import type { VoiceSource, SpeechTuning, VoiceProfile } from "../wasm/types.ts";
 import { SpeakClient } from "../worker/speakClient.ts";
 import {
+  DEFAULT_SPEAK_LIVE_CONTROL,
   SPEAK_SAMPLE_RATE,
   type EnrollPcmClipPayload,
   type FromSpeakWorker,
+  type SpeakLiveControl,
   type SpeakStats,
   type VoiceClonePackPayload,
 } from "../worker/speakProtocol.ts";
@@ -118,6 +120,10 @@ export class AudioEngine {
   private cachedUseV7 = false;
   private cachedV7PlanF0 = 110;
   private cachedV7F0Ratio = 1.0;
+  private speakLiveControl: SpeakLiveControl = { ...DEFAULT_SPEAK_LIVE_CONTROL };
+  private speakBaseF0 = 110;
+  private speakBaseOq = 0;
+  private speakBaseChild = 0;
   error: string | null = null;
 
   /** The human voice's clock now (s), extrapolated from the latest telemetry; null if none. */
@@ -525,6 +531,19 @@ export class AudioEngine {
     if (this.v7WeightsSent) {
       this.speakClient.setV7Weights(this.v7Version, this.v7WeightsSent);
     }
+    // Capture utterance baseline so real-time F0 / OQ / nasal / age sliders modulate cleanly mid-sentence.
+    this.speakBaseF0 = Math.max(50, this.cachedV7PlanF0 || this.cachedSource.f0 || 110);
+    this.speakBaseOq = this.cachedSpeechTuning?.oqOffset ?? 0;
+    this.speakBaseChild = this.cachedBody.child ?? 0;
+    this.speakLiveControl = {
+      ...this.speakLiveControl,
+      f0Mul: 1,
+      pressureMul: 1,
+      nasalOpen: this.cachedSpeechTuning?.nasalOpen ?? 1,
+      oqDelta: 0,
+      tractScale: 1,
+    };
+    this.speakClient.setLiveControl(this.speakLiveControl);
     this.speakClient.speak({
       streamId,
       planId: id,
@@ -770,9 +789,33 @@ export class AudioEngine {
     else if (this.master && this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02);
   }
 
+  /** Update real-time mid-syllable M / O / X gestures or vocal sliders during active Speak streaming (~32–64 ms latency). */
+  setSpeakLiveControl(patch: Partial<SpeakLiveControl>): void {
+    this.speakLiveControl = { ...this.speakLiveControl, ...patch };
+    if (!inPlugin && this.speakClient) {
+      this.speakClient.setLiveControl(this.speakLiveControl);
+    }
+  }
+
+  /** Reset live M / O / X gestures and dynamic slider deltas back to neutral. */
+  resetSpeakLiveControl(): void {
+    this.speakLiveControl = {
+      ...DEFAULT_SPEAK_LIVE_CONTROL,
+      nasalOpen: this.cachedSpeechTuning?.nasalOpen ?? 1,
+    };
+    if (!inPlugin && this.speakClient) {
+      this.speakClient.setLiveControl(this.speakLiveControl);
+    }
+  }
+
   setBody(body: BodyMix): void {
     this.cachedBody = { female: body.female, child: body.child };
     this.send({ type: "body", body });
+    if (this.speakActiveStreamId > 0 && this.speakClient) {
+      const childDelta = (body.child ?? 0) - this.speakBaseChild;
+      const tractScale = Math.max(0.80, Math.min(1.25, 1.0 - 0.28 * childDelta));
+      this.setSpeakLiveControl({ tractScale });
+    }
   }
 
   gate(level: number): void {
@@ -784,6 +827,20 @@ export class AudioEngine {
   setArtic(values: Partial<HumanArtic>, tipFree?: boolean): void {
     this.cachedArtic = { ...this.cachedArtic, ...values };
     if (tipFree !== undefined) this.cachedTipFree = tipFree;
+    if (this.speakActiveStreamId > 0 && this.speakClient) {
+      const patch: Partial<SpeakLiveControl> = {};
+      if (typeof values.lipAp === "number") {
+        // Dragging 3D lip handle shut modulates lip closure live mid-sentence
+        patch.lipClose = Math.max(0, Math.min(1, (-values.lipAp) / 0.25));
+      }
+      if (typeof values.lipWidth === "number") {
+        patch.lipRound = Math.max(0, Math.min(1, (0.85 - values.lipWidth) / 0.65));
+      }
+      if (typeof values.velum === "number") {
+        patch.nasalOpen = values.velum <= 0.05 ? 0 : 1;
+      }
+      if (Object.keys(patch).length > 0) this.setSpeakLiveControl(patch);
+    }
     if (inPlugin) return this.send({ type: "artic", values, tipFree });
     this.pendingArtic = { ...(this.pendingArtic ?? {}), ...values };
     if (tipFree !== undefined) this.pendingTipFree = tipFree;
@@ -792,6 +849,16 @@ export class AudioEngine {
 
   setSource(values: Partial<VoiceSource>): void {
     this.cachedSource = { ...this.cachedSource, ...values };
+    if (this.speakActiveStreamId > 0 && this.speakClient) {
+      const patch: Partial<SpeakLiveControl> = {};
+      if (typeof values.f0 === "number" && Number.isFinite(values.f0) && this.speakBaseF0 > 40) {
+        patch.f0Mul = Math.max(0.60, Math.min(1.60, values.f0 / this.speakBaseF0));
+      }
+      if (typeof values.pressure === "number" && Number.isFinite(values.pressure)) {
+        patch.pressureMul = Math.max(0.30, Math.min(1.60, values.pressure));
+      }
+      if (Object.keys(patch).length > 0) this.setSpeakLiveControl(patch);
+    }
     if (inPlugin) return this.send({ type: "source", values });
     this.pendingSource = { ...(this.pendingSource ?? {}), ...values };
     this.scheduleFlush();
@@ -955,6 +1022,16 @@ export class AudioEngine {
   setSpeechTuning(values: Partial<SpeechTuning>): void {
     if (inPlugin) return;
     this.cachedSpeechTuning = { ...(this.cachedSpeechTuning ?? {}), ...values };
+    if (this.speakActiveStreamId > 0 && this.speakClient) {
+      const patch: Partial<SpeakLiveControl> = {};
+      if (typeof values.nasalOpen === "number" && Number.isFinite(values.nasalOpen)) {
+        patch.nasalOpen = values.nasalOpen >= 0.5 ? 1 : 0;
+      }
+      if (typeof values.oqOffset === "number" && Number.isFinite(values.oqOffset)) {
+        patch.oqDelta = Math.max(-0.25, Math.min(0.25, values.oqOffset - this.speakBaseOq));
+      }
+      if (Object.keys(patch).length > 0) this.setSpeakLiveControl(patch);
+    }
     this.flushPending();
     this.send({ type: "speechTuning", values });
   }
