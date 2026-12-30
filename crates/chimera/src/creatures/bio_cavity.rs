@@ -1,14 +1,14 @@
-//! Pure-Rust Streaming 8-Species Bio-Cavity (`CHBC0001`).
+//! Pure-Rust Streaming 8-Species Bio-Cavity (`CHBC0002`..`CHBC0004`).
 //!
 //! Transforms CHIMERA's real-time FDTD animal vocal-tract waveform (`x48` @ 48 kHz) into rich,
 //! photorealistic biological acoustics while preserving 100% of live FDTD pitch, mouth opening,
 //! breath pressure, keyboard notes, and mode controls:
 //!   1. Lossless 49-tap Kaiser 48 <-> 24 kHz split/merge (preserves 12-24 kHz natural air).
-//!   2. Centered 1024/256 periodic-Hann STFT + 96-bin Bio-Mel (`15 Hz .. 11,800 Hz`, covering
+//!   2. Centered 1024/256 periodic-Hann STFT + Bio-Mel (`15 Hz .. 11,800 Hz`, covering
 //!      infrasonic elephant/alligator rumbles through songbird syrinx & cat hiss).
 //!   3. Row-wise INT8 (`QLinearI8`, WASM-SIMD128 + x86_64 SSE2) streaming backbone:
-//!      `in_proj(114 -> 256)` + `LN` + `GRU(256)` + `6 x ConvNeXt(256, 512, k=5, LA=2)` +
-//!      `LN` + `Vocos iSTFT head(256 -> 1026)`.
+//!      `in_proj` + `LN` + `GRU` + `ConvNeXt` blocks (with per-species & optional `CHBC0004`
+//!      precomputed individual-reference FiLM) + `LN` + hybrid-phase Vocos iSTFT head (`1539`).
 //!   4. Balanced 4-quantum AudioWorklet spread (`hop24 = 0, 64, 128, 192`) keeping every 128-sample
 //!      quantum well under 0.6 ms in Chrome V8 WASM-SIMD128.
 //!
@@ -22,9 +22,15 @@ use crate::creatures::types::CreatureDef;
 use crate::math::{PI, cos, exp, js_round, ln, sin, sqrt, tanh};
 use std::sync::Arc;
 
-pub const BIO_CAVITY_MAGIC: &[u8; 8] = b"CHBC0001";
 pub const BIO_CAVITY_MAGIC_V2: &[u8; 8] = b"CHBC0002";
 pub const BIO_CAVITY_MAGIC_V3: &[u8; 8] = b"CHBC0003";
+pub const BIO_CAVITY_MAGIC_V4: &[u8; 8] = b"CHBC0004";
+
+/// Dimension of the individual animal reference timbre embedding (`ref_emb[32]`) in `CHBC0004`.
+/// `[0..24]` = 24-band biological log-spaced active-frame LTAS (`50 Hz .. 11.5 kHz`, zero-mean / 14 dB),
+/// `[24..31]` = centroid, spectral flatness/grit, HF tilt, onset flux, low/mid/high band energies,
+/// `[31]` = `ref_active` flag (`1.0` when cloning, `0.0` when uncloned -> exact `CHBC0003` identity).
+pub const BIO_REF_EMB_DIM: usize = 32;
 
 const N_FFT_24: usize = 1024;
 const HOP_24: usize = 256;
@@ -35,7 +41,7 @@ const N_CTRL: usize = 10;
 const KAISER_TAPS: usize = 49;
 const KAISER_HALF: usize = 24;
 
-/// Map creature `id` to its species one-hot slot (`0..8`) in `CHBC0001`.
+/// Map creature `id` to its species one-hot slot (`0..8`) in `CHBC0002`..`CHBC0004`.
 pub fn species_index(id: &str) -> Option<usize> {
     match id {
         "songbird" => Some(0),
@@ -98,7 +104,7 @@ impl<'a> Reader<'a> {
     }
     fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
         if self.pos + n > self.data.len() {
-            return Err(format!("CHBC0001 truncated at {} (need {n}, len {})", self.pos, self.data.len()));
+            return Err(format!("CHBC truncated at {} (need {n}, len {})", self.pos, self.data.len()));
         }
         let s = &self.data[self.pos..self.pos + n];
         self.pos += n;
@@ -166,7 +172,7 @@ impl QLinearI8 {
         let rows = r.u32()? as usize;
         let cols = r.u32()? as usize;
         if rows != exp_rows || cols != exp_cols {
-            return Err(format!("CHBC0001 mat shape mismatch: got ({rows},{cols}), want ({exp_rows},{exp_cols})"));
+            return Err(format!("CHBC mat shape mismatch: got ({rows},{cols}), want ({exp_rows},{exp_cols})"));
         }
         let scales = r.f32_vec(rows)?;
         let raw_q = r.take(rows * cols)?;
@@ -423,7 +429,8 @@ impl ConvNeXtBlockState {
     fn step(
         &mut self,
         w: &ConvNeXtBlockW,
-        species_idx: usize,
+        eff_gamma: Option<&[f32]>,
+        eff_beta: Option<&[f32]>,
         x: &mut [f32],
         xq: &mut [i16],
         dw_out: &mut [f32],
@@ -462,36 +469,36 @@ impl ConvNeXtBlockState {
 
         let res_slot = (cur + rl - w.la) % rl;
         let res = &self.ring[res_slot * d..(res_slot + 1) * d];
-        if w.sp_gamma.is_empty() {
-            for c in 0..d {
-                x[c] = res[c] + w.gamma[c] * pw2_out[c];
-            }
-        } else {
-            let off = species_idx * d;
-            let sg = &w.sp_gamma[off..off + d];
-            let sb = &w.sp_beta[off..off + d];
+        if let (Some(sg), Some(sb)) = (eff_gamma, eff_beta) {
             for c in 0..d {
                 let v = res[c] + w.gamma[c] * pw2_out[c];
                 x[c] = (1.0 + sg[c]) * v + sb[c];
+            }
+        } else {
+            for c in 0..d {
+                x[c] = res[c] + w.gamma[c] * pw2_out[c];
             }
         }
         true
     }
 }
 
-/// Immutable, `Arc`-shareable `CHBC0001` / `CHBC0002` 8-species Bio-Cavity weights.
-/// `CHBC0002` adds dynamic `n_mels` (e.g. 160-bin high-res Bio-Mel) and a hybrid phase-coherent
-/// Vocos head (`N_BINS_24 * 3`: `log_mag`, `ph_vocos`, `ph_mix_logit`) blending learned MPD+MRD
-/// phase with delay-aligned FDTD harmonic phase for zero-sizzle whistles, kittens, and voiced barks.
+/// Immutable, `Arc`-shareable `CHBC0002`..`CHBC0004` 8-species Bio-Cavity weights.
+/// Uses dynamic `n_mels` (e.g. 160-bin high-res Bio-Mel) and a hybrid phase-coherent Vocos head
+/// (`N_BINS_24 * 3`: `log_mag`, `ph_vocos`, `ph_mix_logit`) blending learned MPD+MRD phase with
+/// delay-aligned FDTD harmonic phase for zero-sizzle whistles, kittens, and voiced barks.
+/// `CHBC0003` adds per-species FiLM & low-rank head adapters; `CHBC0004` adds precomputed
+/// 32-dim individual animal reference timbre conditioning (`set_ref_emb`).
 #[derive(Clone, Debug)]
 pub struct BioCavityWeights {
     pub version: u32,
     pub n_mels: usize,
-    pub hybrid_phase: bool,
     pub d_model: usize,
     pub d_hidden: usize,
     pub total_la_frames: usize,
     pub adapter_rank: usize,
+    pub ref_dim: usize,
+    pub ref_hidden: usize,
     mel_fb: Vec<f32>,
     mel_ranges: Vec<(usize, usize)>,
     in_proj: QLinearI8,
@@ -503,17 +510,22 @@ pub struct BioCavityWeights {
     head: QLinearI8,
     sp_head_down: Vec<QLinearI8>,
     sp_head_up: Vec<QLinearI8>,
+    // CHBC0004 optional individual animal reference timbre conditioning (zero per-frame overhead!)
+    ref_fc1: Option<QLinearI8>,
+    ref_film_gamma: Vec<QLinearI8>,
+    ref_film_beta: Vec<QLinearI8>,
+    ref_head_out: Option<QLinearI8>,
 }
 
 impl BioCavityWeights {
     pub fn from_bytes(data: &[u8]) -> Result<Arc<Self>, String> {
         let mut r = Reader::new(data);
         let magic = r.take(8)?;
-        let (hybrid_phase, is_v3) = if magic == BIO_CAVITY_MAGIC {
+        let (is_v3, is_v4) = if magic == BIO_CAVITY_MAGIC_V2 {
             (false, false)
-        } else if magic == BIO_CAVITY_MAGIC_V2 {
-            (true, false)
         } else if magic == BIO_CAVITY_MAGIC_V3 {
+            (true, false)
+        } else if magic == BIO_CAVITY_MAGIC_V4 {
             (true, true)
         } else {
             return Err(format!("bad BioCavity magic: {:?}", magic));
@@ -530,9 +542,15 @@ impl BioCavityWeights {
         let n_blocks = r.u32()? as usize;
         let k_size = r.u32()? as usize;
         let adapter_rank = if is_v3 { r.u32()? as usize } else { 0 };
-        let ok_ver = (!hybrid_phase && version == 1 && n_mels == 96)
-            || (hybrid_phase && !is_v3 && version == 2 && (64..=256).contains(&n_mels))
-            || (is_v3 && version == 3 && (64..=256).contains(&n_mels) && (1..=128).contains(&adapter_rank));
+        let (ref_dim, ref_hidden) = if is_v4 { (r.u32()? as usize, r.u32()? as usize) } else { (0, 0) };
+        let ok_ver = (!is_v3 && version == 2 && (64..=256).contains(&n_mels))
+            || (is_v3 && !is_v4 && version == 3 && (64..=256).contains(&n_mels) && (1..=128).contains(&adapter_rank))
+            || (is_v4
+                && version == 4
+                && (64..=256).contains(&n_mels)
+                && (1..=128).contains(&adapter_rank)
+                && ref_dim == BIO_REF_EMB_DIM
+                && (16..=512).contains(&ref_hidden));
         if !ok_ver || sr != 24000 || n_fft != N_FFT_24 || hop != HOP_24 || n_species != N_SPECIES || n_ctrl != N_CTRL {
             return Err(format!("unsupported CHBC header: v={version} sr={sr} fft={n_fft} hop={hop} mels={n_mels}"));
         }
@@ -594,7 +612,7 @@ impl BioCavityWeights {
             });
         }
         let final_norm = LayerNorm::parse(&mut r, d_model)?;
-        let head_rows = if hybrid_phase { N_BINS_24 * 3 } else { N_BINS_24 * 2 };
+        let head_rows = N_BINS_24 * 3;
         let head = QLinearI8::parse(&mut r, head_rows, d_model)?;
 
         let mut sp_head_down = Vec::new();
@@ -612,14 +630,30 @@ impl BioCavityWeights {
             }
         }
 
+        let mut ref_fc1 = None;
+        let mut ref_film_gamma = Vec::new();
+        let mut ref_film_beta = Vec::new();
+        let mut ref_head_out = None;
+        if is_v4 {
+            ref_fc1 = Some(QLinearI8::parse(&mut r, ref_hidden, ref_dim)?);
+            ref_film_gamma.reserve(n_blocks);
+            ref_film_beta.reserve(n_blocks);
+            for _ in 0..n_blocks {
+                ref_film_gamma.push(QLinearI8::parse(&mut r, d_model, ref_hidden)?);
+                ref_film_beta.push(QLinearI8::parse(&mut r, d_model, ref_hidden)?);
+            }
+            ref_head_out = Some(QLinearI8::parse(&mut r, head_rows, ref_hidden)?);
+        }
+
         Ok(Arc::new(Self {
             version,
             n_mels,
-            hybrid_phase,
             d_model,
             d_hidden,
             total_la_frames,
             adapter_rank,
+            ref_dim,
+            ref_hidden,
             mel_fb,
             mel_ranges,
             in_proj,
@@ -631,6 +665,10 @@ impl BioCavityWeights {
             head,
             sp_head_down,
             sp_head_up,
+            ref_fc1,
+            ref_film_gamma,
+            ref_film_beta,
+            ref_head_out,
         }))
     }
 }
@@ -665,7 +703,7 @@ fn build_kaiser49() -> [f64; KAISER_TAPS] {
     h
 }
 
-/// Zero-allocation per-voice streaming `CHBC0001` state.
+/// Zero-allocation per-voice streaming Bio-Cavity state.
 pub struct BioCavityState {
     w: Arc<BioCavityWeights>,
     species_idx: usize,
@@ -709,6 +747,14 @@ pub struct BioCavityState {
     head_out: Vec<f32>,
     adapter_mid: Vec<f32>,
     adapter_delta: Vec<f32>,
+    // Precomputed per-block effective FiLM (sp + ref) & head residual for CHBC0003/CHBC0004
+    eff_sp_gamma: Vec<Vec<f32>>,
+    eff_sp_beta: Vec<Vec<f32>>,
+    ref_head_delta: Vec<f32>,
+    ref_mid: Vec<f32>,
+    ref_tmp: Vec<f32>,
+    has_eff_film: bool,
+    ref_active: bool,
     q_scratch: Vec<i16>,
     // Silence-safe envelope follower so idle output decays to exact 0.0
     in_env: f64,
@@ -722,11 +768,28 @@ impl BioCavityState {
         let h_dim = w.d_hidden;
         let n_mels = w.n_mels;
         let in_ch = n_mels + N_SPECIES + N_CTRL;
-        let q_len = in_ch.max(d).max(h_dim).max(w.adapter_rank);
-        let head_rows = if w.hybrid_phase { N_BINS_24 * 3 } else { N_BINS_24 * 2 };
+        let q_len = in_ch.max(d).max(h_dim).max(w.adapter_rank).max(w.ref_hidden).max(BIO_REF_EMB_DIM);
+        let head_rows = N_BINS_24 * 3;
         let adapter_mid = vec![0.0; w.adapter_rank];
         let adapter_delta = vec![0.0; if w.adapter_rank > 0 { head_rows } else { 0 }];
-        let in_u_ring_len = if w.hybrid_phase { w.total_la_frames + 2 } else { 1 };
+        let sp = species_idx.min(N_SPECIES - 1);
+        let has_eff_film = !w.blocks.is_empty() && !w.blocks[0].sp_gamma.is_empty();
+        let mut eff_sp_gamma = Vec::with_capacity(w.blocks.len());
+        let mut eff_sp_beta = Vec::with_capacity(w.blocks.len());
+        for blk in &w.blocks {
+            if !blk.sp_gamma.is_empty() {
+                let off = sp * d;
+                eff_sp_gamma.push(blk.sp_gamma[off..off + d].to_vec());
+                eff_sp_beta.push(blk.sp_beta[off..off + d].to_vec());
+            } else {
+                eff_sp_gamma.push(Vec::new());
+                eff_sp_beta.push(Vec::new());
+            }
+        }
+        let ref_head_delta = vec![0.0; if w.ref_head_out.is_some() { head_rows } else { 0 }];
+        let ref_mid = vec![0.0; w.ref_hidden];
+        let ref_tmp = vec![0.0; if w.ref_hidden > 0 { d } else { 0 }];
+        let in_u_ring_len = w.total_la_frames + 2;
         let mut hann24 = [0.0f64; N_FFT_24];
         for i in 0..N_FFT_24 {
             hann24[i] = 0.5 * (1.0 - cos((2.0 * PI * i as f64) / N_FFT_24 as f64));
@@ -774,6 +837,13 @@ impl BioCavityState {
             head_out: vec![0.0; head_rows],
             adapter_mid,
             adapter_delta,
+            eff_sp_gamma,
+            eff_sp_beta,
+            ref_head_delta,
+            ref_mid,
+            ref_tmp,
+            has_eff_film,
+            ref_active: false,
             q_scratch: vec![0; q_len],
             in_env: 0.0,
             out_gate: 0.0,
@@ -783,6 +853,47 @@ impl BioCavityState {
 
     pub fn latency_samples_48k(&self) -> usize {
         self.hi_delay.len()
+    }
+
+    /// Update the optional `CHBC0004` 32-dim individual animal reference timbre embedding.
+    /// Precomputes all per-block FiLM offsets and head residual ONCE (zero per-frame CPU cost and
+    /// zero heap allocation!). Passing `None` or `emb[31] <= 0.0` restores exact `CHBC0003` identity.
+    pub fn set_ref_emb(&mut self, emb: Option<&[f32; BIO_REF_EMB_DIM]>) {
+        let d = self.w.d_model;
+        let sp = self.species_idx;
+        for (bi, blk) in self.w.blocks.iter().enumerate() {
+            if !blk.sp_gamma.is_empty() {
+                let off = sp * d;
+                self.eff_sp_gamma[bi].copy_from_slice(&blk.sp_gamma[off..off + d]);
+                self.eff_sp_beta[bi].copy_from_slice(&blk.sp_beta[off..off + d]);
+            }
+        }
+        self.ref_head_delta.fill(0.0);
+        self.ref_active = false;
+
+        let Some(e) = emb else { return };
+        if e[BIO_REF_EMB_DIM - 1] <= 1e-4 {
+            return;
+        }
+        let (Some(fc1), Some(head_out)) = (self.w.ref_fc1.as_ref(), self.w.ref_head_out.as_ref()) else {
+            return;
+        };
+        fc1.apply(e, &mut self.q_scratch, &mut self.ref_mid);
+        for v in self.ref_mid.iter_mut() {
+            *v = gelu_tanh_f32(*v);
+        }
+        for bi in 0..self.w.blocks.len() {
+            self.w.ref_film_gamma[bi].apply(&self.ref_mid, &mut self.q_scratch, &mut self.ref_tmp);
+            for c in 0..d {
+                self.eff_sp_gamma[bi][c] += self.ref_tmp[c];
+            }
+            self.w.ref_film_beta[bi].apply(&self.ref_mid, &mut self.q_scratch, &mut self.ref_tmp);
+            for c in 0..d {
+                self.eff_sp_beta[bi][c] += self.ref_tmp[c];
+            }
+        }
+        head_out.apply(&self.ref_mid, &mut self.q_scratch, &mut self.ref_head_delta);
+        self.ref_active = true;
     }
 
     pub fn reset(&mut self) {
@@ -813,12 +924,33 @@ impl BioCavityState {
     /// Process one 48 kHz FDTD sample with live normalized controls `ctrl[..10]`.
     #[inline]
     pub fn process_sample(&mut self, x48: f64, ctrl: &[f32; N_CTRL]) -> f64 {
-        // Track input activity for exact silence gating (eliminates idle hiss & passes denormal tests!)
+        // Track input activity for exact silence gating (eliminates idle hiss & inter-bark buzz).
+        // Cloned voices (`ref_active`) use a threshold strictly above FDTD thermal floor (~2e-4)
+        // with a smooth ~21 ms decay so silent gaps hit exact 0.0 without cutting soft vocal tails;
+        // uncloned presets/singing (`!ref_active`) keep exact CHBC0003 identity.
         let ax = x48.abs();
-        let a_env = if ax > self.in_env { 0.008 } else { 0.00018 };
+        let a_env = if ax > self.in_env {
+            0.008
+        } else if self.ref_active {
+            0.0008
+        } else {
+            0.00018
+        };
         self.in_env += a_env * (ax - self.in_env);
-        let target_g = if self.in_env > 1.5e-4 || ctrl[0] > 0.01 { 1.0 } else { 0.0 };
-        let a_g = if target_g > self.out_gate { 0.015 } else { 0.00035 };
+        let target_g = if self.ref_active {
+            if self.in_env > 6.0e-4 || ctrl[0] > 0.03 { 1.0 } else { 0.0 }
+        } else if self.in_env > 1.5e-4 || ctrl[0] > 0.01 {
+            1.0
+        } else {
+            0.0
+        };
+        let a_g = if target_g > self.out_gate {
+            0.015
+        } else if self.ref_active {
+            0.0010
+        } else {
+            0.00035
+        };
         self.out_gate += a_g * (target_g - self.out_gate);
         if self.out_gate < 1e-6 && target_g == 0.0 {
             self.out_gate = 0.0;
@@ -900,29 +1032,24 @@ impl BioCavityState {
     }
 
     fn run_part0(&mut self, b1: usize) -> bool {
-        // 1. Centered 1024-pt periodic-Hann STFT magnitude (+ unit phasor ring for CHBC0002)
+        // 1. Centered 1024-pt periodic-Hann STFT magnitude + unit phasor ring for hybrid phase
         for i in 0..N_FFT_24 {
             let idx = (self.in24_pos + i) % N_FFT_24;
             self.fft24_re[i] = self.in24_ring[idx] * self.hann24[i];
         }
         self.fft24_im.fill(0.0);
         self.fft24.transform(&mut self.fft24_re, &mut self.fft24_im);
-        let hybrid = self.w.hybrid_phase;
         let ph_base = self.in_u_pos * N_BINS_24;
         for b in 0..N_BINS_24 {
             let re = self.fft24_re[b];
             let im = self.fft24_im[b];
             let mag = sqrt(re * re + im * im);
             self.mag24[b] = mag as f32;
-            if hybrid {
-                let inv = 1.0 / (mag + 1e-8);
-                self.in_u_re[ph_base + b] = (re * inv) as f32;
-                self.in_u_im[ph_base + b] = (im * inv) as f32;
-            }
+            let inv = 1.0 / (mag + 1e-8);
+            self.in_u_re[ph_base + b] = (re * inv) as f32;
+            self.in_u_im[ph_base + b] = (im * inv) as f32;
         }
-        if hybrid {
-            self.in_u_pos = (self.in_u_pos + 1) % self.in_u_ring_len;
-        }
+        self.in_u_pos = (self.in_u_pos + 1) % self.in_u_ring_len;
 
         // 2. Bio-Mel (15-11800 Hz) + 8 species one-hot + 10 normalized controls
         let w = &self.w;
@@ -964,11 +1091,18 @@ impl BioCavityState {
 
     fn run_blocks(&mut self, start: usize, end: usize) -> bool {
         let end = end.min(self.w.blocks.len());
+        let use_film = self.has_eff_film;
         for bi in start..end {
             let blk = &self.w.blocks[bi];
+            let (eg, eb) = if use_film {
+                (Some(self.eff_sp_gamma[bi].as_slice()), Some(self.eff_sp_beta[bi].as_slice()))
+            } else {
+                (None, None)
+            };
             if !self.blocks[bi].step(
                 blk,
-                self.species_idx,
+                eg,
+                eb,
                 &mut self.h,
                 &mut self.q_scratch,
                 &mut self.dw_out,
@@ -997,30 +1131,29 @@ impl BioCavityState {
                 self.head_out[i] += self.adapter_delta[i];
             }
         }
+        if self.ref_active {
+            // Smooth activity fade on the static head offset: zero inter-bark buzz without cutting soft tails
+            let ref_w = (self.in_env / 0.0015).clamp(0.0, 1.0) as f32;
+            if ref_w > 1e-4 {
+                for i in 0..self.head_out.len() {
+                    self.head_out[i] += ref_w * self.ref_head_delta[i];
+                }
+            }
+        }
 
-        if w.hybrid_phase {
-            let rl = self.in_u_ring_len;
-            let slot = (self.in_u_pos + rl - 1 - w.total_la_frames) % rl;
-            let base = slot * N_BINS_24;
-            for b in 0..N_BINS_24 {
-                let lm = self.head_out[b].clamp(-12.0, 4.5) as f64;
-                let ph = self.head_out[N_BINS_24 + b] as f64;
-                let mix = sigmoid_f32(self.head_out[N_BINS_24 * 2 + b]) as f64;
-                let mag = exp(lm).min(95.0);
-                let bre = (1.0 - mix) * cos(ph) + mix * (self.in_u_re[base + b] as f64);
-                let bim = (1.0 - mix) * sin(ph) + mix * (self.in_u_im[base + b] as f64);
-                let inv = 1.0 / sqrt(bre * bre + bim * bim + 1e-12);
-                self.fft24_re[b] = mag * bre * inv;
-                self.fft24_im[b] = if b == 0 || b == N_BINS_24 - 1 { 0.0 } else { -(mag * bim * inv) };
-            }
-        } else {
-            for b in 0..N_BINS_24 {
-                let lm = self.head_out[b].clamp(-12.0, 4.5) as f64;
-                let ph = self.head_out[N_BINS_24 + b] as f64;
-                let mag = exp(lm).min(95.0);
-                self.fft24_re[b] = mag * cos(ph);
-                self.fft24_im[b] = if b == 0 || b == N_BINS_24 - 1 { 0.0 } else { -(mag * sin(ph)) };
-            }
+        let rl = self.in_u_ring_len;
+        let slot = (self.in_u_pos + rl - 1 - w.total_la_frames) % rl;
+        let base = slot * N_BINS_24;
+        for b in 0..N_BINS_24 {
+            let lm = self.head_out[b].clamp(-12.0, 4.5) as f64;
+            let ph = self.head_out[N_BINS_24 + b] as f64;
+            let mix = sigmoid_f32(self.head_out[N_BINS_24 * 2 + b]) as f64;
+            let mag = exp(lm).min(95.0);
+            let bre = (1.0 - mix) * cos(ph) + mix * (self.in_u_re[base + b] as f64);
+            let bim = (1.0 - mix) * sin(ph) + mix * (self.in_u_im[base + b] as f64);
+            let inv = 1.0 / sqrt(bre * bre + bim * bim + 1e-12);
+            self.fft24_re[b] = mag * bre * inv;
+            self.fft24_im[b] = if b == 0 || b == N_BINS_24 - 1 { 0.0 } else { -(mag * bim * inv) };
         }
         for b in N_BINS_24..N_FFT_24 {
             let m = N_FFT_24 - b;

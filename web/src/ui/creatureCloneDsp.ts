@@ -25,6 +25,17 @@ export function isCloneSpecies(id: string): id is CloneSpeciesId {
 
 export const CREATURE_EQ_BANDS_HZ = [120, 350, 900, 2200, 4800, 8500] as const;
 
+/** Twelve finer log-spaced biological acoustic bands (Hz, mirrors Rust `CREATURE_FINE_EQ_BANDS_HZ`). */
+export const CREATURE_FINE_EQ_BANDS_HZ = [
+  75, 120, 190, 300, 470, 740, 1160, 1820, 2850, 4450, 6800, 9600,
+] as const;
+
+export const CREATURE_FINE_EQ_EDGES_HZ = [
+  55, 95, 150, 240, 380, 595, 930, 1455, 2280, 3560, 5500, 8100, 11500,
+] as const;
+
+export const BIO_REF_EMB_DIM = 32;
+
 export interface ExtractedAnimalClone {
   speciesId: CloneSpeciesId;
   body: CreatureBodyProfile;
@@ -42,6 +53,7 @@ export interface ExtractedAnimalClone {
     detectedRegime: string;
     matchedBreedId: string;
     matchedBreedConfidence: number;
+    refLtas12: number[];
   };
 }
 
@@ -51,8 +63,6 @@ interface SpeciesRef {
   nominalPitch: number;
   nominalCentroid: number;
   nominalRough: number;
-  /** Nominal relative 6-band LTAS profile (dB, zero-mean) at CREATURE_EQ_BANDS_HZ */
-  nominalLtas: [number, number, number, number, number, number];
   /** Primary & secondary editable parameter keys for the visual curve editor */
   primaryParam: string;
   secondaryParam: string;
@@ -62,15 +72,13 @@ interface SpeciesRef {
 }
 
 const SPECIES_REFS: Record<CloneSpeciesId, SpeciesRef> = {
-  // Calibrated directly against 48 kHz WASM + CHBC0002-v7 Hybrid-Phase Bio-Cavity canonical renders
-  // (eliminating phantom bass cuts / treble boosts on cloned real dogs, cats, and songbirds).
+  // Minimal physical allometry anchors (individual spectral coloration is owned by CHBC0004 refEmb).
   wolf: {
     f0Min: 50,
     f0Max: 1800,
     nominalPitch: 467,
     nominalCentroid: 1120,
     nominalRough: 0.30,
-    nominalLtas: [-5.50, 27.00, 20.35, 1.00, -17.00, -25.85],
     primaryParam: "mouth",
     secondaryParam: "rough",
     pressureLo: 7.5,
@@ -82,7 +90,6 @@ const SPECIES_REFS: Record<CloneSpeciesId, SpeciesRef> = {
     nominalPitch: 648,
     nominalCentroid: 1858,
     nominalRough: 0.28,
-    nominalLtas: [-20.80, 11.70, 16.27, 12.91, -5.64, -14.44],
     primaryParam: "mouth",
     secondaryParam: "vowel",
     pressureLo: 5.5,
@@ -94,18 +101,12 @@ const SPECIES_REFS: Record<CloneSpeciesId, SpeciesRef> = {
     nominalPitch: 3006,
     nominalCentroid: 3780,
     nominalRough: 0.32,
-    nominalLtas: [-30.99, -27.10, 0.35, 35.87, 19.50, 2.36],
     primaryParam: "gape",
     secondaryParam: "drive",
     pressureLo: 0.45,
     pressureHi: 1.35,
   },
 };
-
-// Canine bark regime has substantially warmer sub-600 Hz chest body than long melodic howls.
-const WOLF_BARK_NOMINAL_LTAS: [number, number, number, number, number, number] = [
-  12.05, 19.71, 15.25, 0.81, -17.53, -30.29,
-];
 
 export function speciesTimelineMeta(speciesId: CloneSpeciesId): {
   f0Min: number;
@@ -132,6 +133,8 @@ export function defaultCreatureBody(): CreatureBodyProfile {
     nasalBias: 0.0,
     softness: 0.0,
     eqGainsDb: [0, 0, 0, 0, 0, 0],
+    fineEqDb: new Array(12).fill(0),
+    refEmb: new Array(BIO_REF_EMB_DIM).fill(0),
   };
 }
 
@@ -206,13 +209,18 @@ function fftRadix2(re: Float32Array, im: Float32Array): void {
   }
 }
 
+interface PitchCand {
+  hz: number;
+  voicing: number;
+  score: number;
+}
+
 /**
- * YIN + Harmonic-Sum hybrid pitch detector for mammals (`wolf`/Dog 60..1800 Hz, `cat` 170..1850 Hz).
- * Cross-checks candidate YIN minima (including octave/subharmonic multiples) against the frame's
- * harmonic spectrum so rough dog barks do not drop to f0/3 ventricular rattle and cat meows do not
- * lock onto the 2nd harmonic formant.
+ * Extract top-K YIN + Harmonic-Comb F0 candidates for one mammal frame (`wolf`/`cat`),
+ * explicitly including 2x-lag subharmonics so rough canine barks never lose their true fundamental
+ * before sequence-level Viterbi decoding.
  */
-function detectPitchYin(
+function extractPitchCandsYin(
   buf: Float32Array,
   offset: number,
   winSize: number,
@@ -221,11 +229,11 @@ function detectPitchYin(
   fMax: number,
   mag?: Float32Array,
   nFft = 1024,
-): { hz: number; voicing: number } {
+): PitchCand[] {
   const maxLag = Math.min(winSize >> 1, Math.floor(fs / fMin));
   const minLag = Math.max(2, Math.floor(fs / fMax));
   if (maxLag <= minLag + 2 || offset + winSize > buf.length) {
-    return { hz: 0, voicing: 0 };
+    return [{ hz: 0, voicing: 0, score: -1 }];
   }
   const cmnd = new Float32Array(maxLag + 1);
   const half = winSize >> 1;
@@ -241,8 +249,7 @@ function detectPitchYin(
     cmnd[tau] = running > 1e-12 ? (s * tau) / running : 1;
   }
 
-  // Collect local minima of CMND inside [minLag, maxLag] (up to 0.58 so rough barks still register true low F0!)
-  const cands: Array<{ tau: number; val: number }> = [];
+  const rawTaus: number[] = [];
   let globTau = minLag;
   let globVal = 1.0;
   for (let tau = minLag; tau <= maxLag; tau++) {
@@ -251,14 +258,30 @@ function detectPitchYin(
       globVal = v;
       globTau = tau;
     }
-    if (tau > minLag && tau < maxLag && v <= cmnd[tau - 1] && v < cmnd[tau + 1] && v < 0.58) {
-      cands.push({ tau, val: v });
+    if (tau > minLag && tau < maxLag && v <= cmnd[tau - 1] && v < cmnd[tau + 1] && v < 0.62) {
+      rawTaus.push(tau);
     }
   }
-  if (cands.length === 0) cands.push({ tau: globTau, val: globVal });
+  if (rawTaus.length === 0) rawTaus.push(globTau);
 
-  // Score candidates combining YIN periodicity (1 - cmnd) with spectral fundamental+harmonic support
-  // (plus missing-fundamental comb support at f/2 so rough canine barks never lock onto F1 ~420 Hz!).
+  // Also ensure 2x-lag subharmonics of strong high candidates are in the Viterbi lattice
+  const seen = new Set<number>(rawTaus);
+  for (const tau of [...rawTaus]) {
+    const t2 = tau * 2;
+    if (t2 <= maxLag && cmnd[t2] < 0.72) {
+      // Snap to nearest local minimum within ±2 lags
+      let best = t2;
+      for (let d = -2; d <= 2; d++) {
+        const q = t2 + d;
+        if (q >= minLag && q <= maxLag && cmnd[q] < cmnd[best]) best = q;
+      }
+      if (!seen.has(best)) {
+        seen.add(best);
+        rawTaus.push(best);
+      }
+    }
+  }
+
   const binHz = fs / nFft;
   const maxBin = mag ? mag.length - 1 : 0;
   const specAt = (hz: number): number => {
@@ -268,11 +291,6 @@ function detectPitchYin(
     return Math.max(mag[Math.max(1, b - 1)], mag[b], mag[Math.min(maxBin, b + 1)]);
   };
 
-  let bestTau = globTau;
-  let bestVal = globVal;
-  let bestScore = -1e9;
-
-  // Normalize spectral peak in [fMin, min(fMax*2, 4500)]
   let specPeak = 1e-8;
   if (mag) {
     const b0 = Math.max(1, Math.floor(fMin / binHz));
@@ -280,51 +298,124 @@ function detectPitchYin(
     for (let b = b0; b <= b1; b++) if (mag[b] > specPeak) specPeak = mag[b];
   }
 
-  for (const c of cands) {
-    const hz = fs / c.tau;
-    const yinScore = 1.0 - c.val;
+  const out: PitchCand[] = [];
+  for (const tau of rawTaus) {
+    let tauRef = tau;
+    if (tau > minLag && tau < maxLag) {
+      const y0 = cmnd[tau - 1];
+      const y1 = cmnd[tau];
+      const y2 = cmnd[tau + 1];
+      const denom = y0 - 2 * y1 + y2;
+      if (Math.abs(denom) > 1e-9) tauRef = tau + clamp((0.5 * (y0 - y2)) / denom, -0.5, 0.5);
+    }
+    const hz = fs / Math.max(1, tauRef);
+    const val = cmnd[tau];
+    const yinScore = 1.0 - val;
     let harmScore = 0;
     if (mag) {
       const e1 = specAt(hz) / specPeak;
       const e2 = specAt(hz * 2) / specPeak;
       const e3 = specAt(hz * 3) / specPeak;
       const e4 = specAt(hz * 4) / specPeak;
-      // Check half-frequency f0/2 fundamental AND odd harmonics (1.5*hz, 2.5*hz) which ONLY exist if true F0 is hz/2!
       const eHalf = hz * 0.5 >= fMin ? specAt(hz * 0.5) / specPeak : 0;
       const eOdd1 = hz * 0.5 >= fMin ? specAt(hz * 1.5) / specPeak : 0;
       const eOdd2 = hz * 0.5 >= fMin ? specAt(hz * 2.5) / specPeak : 0;
       const oddSupport = 0.5 * (eOdd1 + eOdd2);
-      const tau2 = c.tau * 2;
+      const tau2 = tau * 2;
       const yinAt2 = tau2 <= maxLag ? cmnd[tau2] : 1.0;
-      const octavePenalty =
-        (eHalf > 0.14 && (eHalf > e1 * 0.22 || yinAt2 < c.val + 0.15)) ||
-        (oddSupport > 0.24 && yinAt2 < c.val + 0.18)
-          ? 0.62 * Math.max(eHalf, oddSupport, 0.45)
+      const halfHit =
+        (eHalf > 0.09 && (eHalf > e1 * 0.16 || yinAt2 < val + 0.24)) ||
+        (oddSupport > 0.16 && yinAt2 < val + 0.26);
+      const eThird = hz / 3 >= fMin && hz > 450 ? specAt(hz / 3) / specPeak : 0;
+      const eTwoThird = hz / 3 >= fMin && hz > 450 ? specAt((hz * 2) / 3) / specPeak : 0;
+      const tau3 = tau * 3;
+      const yinAt3 = tau3 <= maxLag ? cmnd[tau3] : 1.0;
+      const thirdHit = hz > 450 && (eThird > 0.08 || eTwoThird > 0.18) && yinAt3 < val + 0.28;
+      const octavePenalty = halfHit
+        ? 0.72 * Math.max(eHalf, oddSupport, 0.50)
+        : thirdHit
+          ? 0.64 * Math.max(eThird, eTwoThird, 0.45)
           : 0;
-      harmScore = 0.48 * e1 + 0.28 * e2 + 0.15 * e3 + 0.09 * e4 - octavePenalty;
+      harmScore = 0.46 * e1 + 0.28 * e2 + 0.16 * e3 + 0.10 * e4 - octavePenalty;
     }
-    const score = yinScore * 1.15 + harmScore * 0.85;
-    if (score > bestScore) {
-      bestScore = score;
-      bestTau = c.tau;
-      bestVal = c.val;
-    }
+    out.push({ hz, voicing: clamp(yinScore, 0, 1), score: yinScore * 1.15 + harmScore * 0.85 });
   }
+  out.sort((a, b) => b.score - a.score);
+  return out.slice(0, 6);
+}
 
-  if (bestTau <= minLag || bestTau >= maxLag) {
-    const hz = bestTau > 0 ? fs / bestTau : 0;
-    return { hz, voicing: clamp(1 - bestVal, 0, 1) };
+/**
+ * First-principles sequence-level Viterbi F0 decoder across each voiced burst:
+ *   argmax_{f_{1:T}} [ sum_t E_t(f_t) - lambda * sum_t |log2(f_t / f_{t-1})| ]
+ * Eliminates 5ms octave ping-pong (528 <-> 263 Hz) inside dog barks and pitch warble on cat meows
+ * while permitting clean resets across silent gaps between separate barks.
+ */
+function decodePitchViterbi(
+  candFrames: PitchCand[][],
+  rms: Float32Array,
+  maxRms: number,
+  fPitchOut: Float32Array,
+  fVoicingOut: Float32Array,
+  lambda = 1.35,
+): void {
+  const n = candFrames.length;
+  const active = new Uint8Array(n);
+  for (let i = 0; i < n; i++) active[i] = rms[i] > maxRms * 0.10 ? 1 : 0;
+
+  let i = 0;
+  while (i < n) {
+    if (!active[i]) {
+      const top = candFrames[i][0];
+      fPitchOut[i] = top ? top.hz : 0;
+      fVoicingOut[i] = top ? top.voicing : 0;
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < n && active[j]) j++;
+    const len = j - i;
+    const dp: number[][] = new Array(len);
+    const back: number[][] = new Array(len);
+    for (let t = 0; t < len; t++) {
+      const cs = candFrames[i + t];
+      dp[t] = new Array(cs.length).fill(-1e9);
+      back[t] = new Array(cs.length).fill(0);
+      if (t === 0) {
+        for (let k = 0; k < cs.length; k++) dp[0][k] = cs[k].score;
+      } else {
+        const prev = candFrames[i + t - 1];
+        for (let k = 0; k < cs.length; k++) {
+          const lf = Math.log2(Math.max(20, cs[k].hz));
+          let bestVal = -1e9;
+          let bestP = 0;
+          for (let p = 0; p < prev.length; p++) {
+            const plf = Math.log2(Math.max(20, prev[p].hz));
+            const jump = Math.abs(lf - plf);
+            // Smooth glide up to ~2.5 semitones costs little; octave jumps pay full lambda penalty
+            const pen = lambda * jump * (jump > 0.35 ? 1.45 : 0.75);
+            const v = dp[t - 1][p] + cs[k].score - pen;
+            if (v > bestVal) {
+              bestVal = v;
+              bestP = p;
+            }
+          }
+          dp[t][k] = bestVal;
+          back[t][k] = bestP;
+        }
+      }
+    }
+    let bestK = 0;
+    for (let k = 1; k < dp[len - 1].length; k++) {
+      if (dp[len - 1][k] > dp[len - 1][bestK]) bestK = k;
+    }
+    for (let t = len - 1; t >= 0; t--) {
+      const c = candFrames[i + t][bestK];
+      fPitchOut[i + t] = c.hz;
+      fVoicingOut[i + t] = c.voicing;
+      bestK = back[t][bestK];
+    }
+    i = j;
   }
-  const y0 = cmnd[bestTau - 1];
-  const y1 = cmnd[bestTau];
-  const y2 = cmnd[bestTau + 1];
-  const denom = y0 - 2 * y1 + y2;
-  const shift = Math.abs(denom) > 1e-9 ? clamp((0.5 * (y0 - y2)) / denom, -0.5, 0.5) : 0;
-  const tauRefined = bestTau + shift;
-  return {
-    hz: fs / Math.max(1, tauRefined),
-    voicing: clamp(1 - bestVal, 0, 1),
-  };
 }
 
 /** Spectral-peak pitch tracker for high-frequency songbird syrinx calls (900..8800 Hz). */
@@ -477,6 +568,8 @@ function simplifyFrames(frames: DenseFrame[], logF0Min: number, logF0Span: numbe
     const fa = frames[a];
     const fb = frames[b];
     const fi = frames[i];
+    // Never waste keyframes on silent interior room-noise jitter
+    if (fi.gate < 0.02 && fa.gate < 0.02 && fb.gate < 0.02) return 0;
     const span = Math.max(1e-6, fb.t - fa.t);
     const u = (fi.t - fa.t) / span;
     const dGate = Math.abs(fi.gate - (fa.gate + (fb.gate - fa.gate) * u)) * 1.65;
@@ -577,7 +670,7 @@ export function extractAnimalClone(
     if (r > maxRms) maxRms = r;
   }
 
-  const vadThresh = maxRms * 0.045;
+  const vadThresh = maxRms * 0.025;
   let firstActive = 0;
   let lastActive = nRawFrames - 1;
   while (firstActive < nRawFrames - 1 && rawRms[firstActive] < vadThresh) firstActive++;
@@ -591,6 +684,10 @@ export function extractAnimalClone(
   const trimEnd = Math.min(xFull.length, Math.max(trimStart + nFft, Math.min((lastActive + padFrames + 1) * hop, trimStart + maxSamples)));
   const x = xFull.subarray(trimStart, trimEnd);
   const duration = Math.max(0.12, x.length / fs);
+
+  // Extract 32-dim CHBC0004 reference timbre embedding & 12-band active-frame LTAS directly from trimmed 24 kHz audio
+  const refEmb = extractRefTimbreEmb(x);
+  const refLtas12 = computeFineLtas12(x);
 
   // Build Hann window + frame analysis
   const hann = new Float32Array(nFft);
@@ -610,18 +707,8 @@ export function extractAnimalClone(
   const fFlux = new Float32Array(nFrames);
   const fVowelRatio = new Float32Array(nFrames);
   const prevMag = new Float32Array((nFft >> 1) + 1);
-
-  const ltasPower = new Float64Array(6);
-  let ltasWeightSum = 0;
+  const pitchCandFrames: PitchCand[][] = speciesId === "songbird" ? [] : new Array(nFrames);
   const binHz = fs / nFft;
-  const bandEdges = [
-    [60, 220],
-    [220, 580],
-    [580, 1450],
-    [1450, 3300],
-    [3300, 6400],
-    [6400, 11200],
-  ];
 
   let frameMaxRms = 1e-6;
   for (let fi = 0; fi < nFrames; fi++) {
@@ -675,23 +762,13 @@ export function extractAnimalClone(
       fVoicing[fi] = sp.voicing;
       fBiphonic[fi] = sp.biphonic;
     } else {
-      const yp = detectPitchYin(x, s0, Math.min(nFft, x.length - s0), fs, ref.f0Min, ref.f0Max, mag, nFft);
-      fPitch[fi] = yp.hz;
-      fVoicing[fi] = yp.voicing;
+      pitchCandFrames[fi] = extractPitchCandsYin(x, s0, Math.min(nFft, x.length - s0), fs, ref.f0Min, ref.f0Max, mag, nFft);
     }
+  }
 
-    // Accumulate energy-weighted 6-band LTAS
-    const w = rms * rms;
-    if (w > 1e-8) {
-      ltasWeightSum += w;
-      for (let bi = 0; bi < 6; bi++) {
-        const bLo = Math.max(1, Math.floor(bandEdges[bi][0] / binHz));
-        const bHi = Math.min(half, Math.ceil(bandEdges[bi][1] / binHz));
-        let bp = 0;
-        for (let b = bLo; b <= bHi; b++) bp += mag[b] * mag[b];
-        ltasPower[bi] += w * (bp / Math.max(1, bHi - bLo + 1));
-      }
-    }
+  // Sequence-level Viterbi F0 decoding across voiced events on mammals (eliminates mid-bark octave ping-pong!)
+  if (speciesId !== "songbird") {
+    decodePitchViterbi(pitchCandFrames, fRms, frameMaxRms, fPitch, fVoicing);
   }
 
   // Smooth pitch contour (3-frame median) + harmonic de-glitching around medianF0
@@ -773,137 +850,89 @@ export function extractAnimalClone(
     }
   }
 
-  // ── 1. Estimate Static CreatureBodyProfile (with breed-level anatomy & glottal cues) ────
-  // Widened to cover toy dogs (0.40) through giant breeds (1.48) and kittens through Maine Coons.
-  const ltasDb = [0, 0, 0, 0, 0, 0];
-  if (ltasWeightSum > 0) {
-    let avgDb = 0;
-    for (let bi = 0; bi < 6; bi++) {
-      ltasDb[bi] = 10 * Math.log10(ltasPower[bi] / ltasWeightSum + 1e-12);
-      avgDb += ltasDb[bi];
-    }
-    avgDb /= 6;
-    for (let bi = 0; bi < 6; bi++) ltasDb[bi] -= avgDb;
+  // ── 1. First-Principles Physical Anatomy & Reference Timbre Profile ───────────────────
+  // Individual spectral coloration is owned by CHBC0004 `refEmb[32]` (plus optional clean
+  // closed-loop residual `fineEqDb`), retiring all hardcoded `nominalLtas` / open-loop EQ hacks!
+  // Segment active vocal bursts (RMS > 14% peak, bridging <55 ms micro-dips, keeping >=35 ms)
+  // so multi-bark dog recordings (>1.25s) are ALWAYS recognized as barks rather than wolf howls.
+  const frameSec = hop / fs;
+  const gapMergeFrames = Math.max(1, Math.round(0.055 / frameSec));
+  const minBurstFrames = Math.max(1, Math.round(0.035 / frameSec));
+  const burstDursSec: number[] = [];
+  const activeFluxes: number[] = [];
+  for (let fi = 0; fi < nFrames; fi++) {
+    if (fRms[fi] > frameMaxRms * 0.14) activeFluxes.push(fFlux[fi]);
   }
-  // On canines, barks/growls naturally sit lower (~255 Hz) with warmer chest LTAS than long melodic howls (~465 Hz).
-  const isCanineBark = speciesId === "wolf" && (duration < 1.25 || meanRough > 0.34);
-  const effNominalLtas = isCanineBark ? WOLF_BARK_NOMINAL_LTAS : ref.nominalLtas;
+  activeFluxes.sort((a, b) => a - b);
+  const p90Flux = activeFluxes.length > 0 ? activeFluxes[Math.floor(activeFluxes.length * 0.9)] : 0;
+  for (let fi = 0; fi < nFrames; ) {
+    if (fRms[fi] > frameMaxRms * 0.14) {
+      let fj = fi + 1;
+      while (fj < nFrames) {
+        if (fRms[fj] > frameMaxRms * 0.14) {
+          fj++;
+          continue;
+        }
+        let bridged = false;
+        for (let k = 1; k <= gapMergeFrames && fj + k < nFrames; k++) {
+          if (fRms[fj + k] > frameMaxRms * 0.14) {
+            fj += k;
+            bridged = true;
+            break;
+          }
+        }
+        if (!bridged) break;
+      }
+      if (fj - fi >= minBurstFrames) {
+        burstDursSec.push((fj - fi) * frameSec);
+      }
+      fi = fj;
+    } else {
+      fi++;
+    }
+  }
+  const sortedBursts = [...burstDursSec].sort((a, b) => a - b);
+  const maxBurstSec = sortedBursts.length > 0 ? sortedBursts[sortedBursts.length - 1] : duration;
+  const medBurstSec = sortedBursts.length > 0 ? sortedBursts[sortedBursts.length >> 1] : duration;
+
+  const isCanineBark =
+    speciesId === "wolf" &&
+    (burstDursSec.length >= 2 || maxBurstSec < 0.58 || medBurstSec < 0.48 || p90Flux > 0.24 || meanRough > 0.34);
   const effNominalCent = isCanineBark ? 1050 : ref.nominalCentroid;
-
-  // Orthogonal decomposition: extract smooth 1.8 kHz high-shelf tilt first, then bounded 6-band residual EQ.
-  // Ignore sub-F0 ambient room rumble bands (songbird: bands 0-1 <580 Hz; cat: band 0 <220 Hz, and
-  // band 1 <580 Hz smoothly faded out for high-F0 soprano cats >680 Hz whose fundamental sits above 580 Hz)
-  // so empty sub-F0 noise floor never pegs brightnessDb/softness into either a hollow flute or metallic screech!
-  const catB1W = speciesId === "cat" ? clamp((820 - medianF0) / 140, 0, 1) : 1;
-  const rawDiff = ltasDb.map((v, bi) => {
-    if (speciesId === "songbird" && bi < 2) return 0;
-    if (speciesId === "cat" && bi === 0) return 0;
-    if (speciesId === "cat" && bi === 1) return (v - effNominalLtas[bi]) * catB1W;
-    return v - effNominalLtas[bi];
-  });
-  const hiMean =
-    speciesId === "cat"
-      ? (rawDiff[3] + rawDiff[4]) / 2
-      : (rawDiff[3] + rawDiff[4] + rawDiff[5]) / 3;
-  const loMean =
-    speciesId === "songbird"
-      ? rawDiff[2]
-      : speciesId === "cat"
-        ? (rawDiff[1] * catB1W + rawDiff[2]) / (1 + catB1W)
-        : (rawDiff[0] + rawDiff[1] + rawDiff[2]) / 3;
-  const tiltDiff = hiMean - loMean;
-
-  // Combine spectral centroid ratio with in-band formant LTAS balance (down-weighting sub-F0 band[0]
-  // when F0 > 280 Hz so pure-FDTD vs Bio-Cavity sub-220 Hz floor never biases body size, while keeping
-  // full band[0] sensitivity for deep giant breeds like Mastiffs whose F0 sits inside 60–220 Hz).
-  const centRatio = effNominalCent / Math.max(200, medianCentroid);
-  const subBandW = medianF0 < 280 ? 1.0 : 0.25;
-  const lowEndShift =
-    speciesId === "cat"
-      ? (rawDiff[1] + 0.5 * rawDiff[2] - rawDiff[3] - 0.5 * rawDiff[4]) * 0.010
-      : speciesId === "wolf"
-        ? (rawDiff[0] * subBandW + rawDiff[1] + 0.4 * rawDiff[2] - rawDiff[3]) * 0.014
-        : (rawDiff[0] * subBandW + rawDiff[1] - rawDiff[3] - rawDiff[4]) * 0.012;
   const effNominalPitch =
     speciesId === "wolf" ? (isCanineBark ? 255 : 465) : ref.nominalPitch;
+
+  // Clean physical allometry: scale airway tract length from centroid & pitch register only
+  const centRatio = effNominalCent / Math.max(200, medianCentroid);
   const pitchScale = roundN(clamp(medianF0 / effNominalPitch, 0.45, 2.15), 3);
-  // Gently anchor tractScale with pitch-consistent allometry so a normal adult cat with warm centroid
-  // (e.g. EU Shorthair 818 Hz / 1250 Hz) is not mis-scaled into a 1.32x giant Maine Coon.
-  const centExp = speciesId === "wolf" ? 0.88 : 0.62;
-  const centTract = Math.pow(centRatio, centExp) * Math.exp(clamp(lowEndShift, -0.26, 0.26));
-  const pitchTract = Math.pow(effNominalPitch / Math.max(80, medianF0), speciesId === "wolf" ? 0.85 : 0.42);
+  const centTract = Math.pow(centRatio, speciesId === "wolf" ? 1.12 : 0.62);
+  const pitchTract = Math.pow(effNominalPitch / Math.max(80, medianF0), speciesId === "wolf" ? 0.90 : 0.42);
   const rawTract =
     speciesId === "cat"
       ? 0.58 * centTract + 0.42 * pitchTract
       : speciesId === "wolf"
-        ? 0.75 * centTract + 0.25 * pitchTract
+        ? 0.68 * centTract + 0.32 * pitchTract
         : centTract;
   const tractScale = roundN(
     speciesId === "cat" ? clamp(rawTract, 0.60, 1.32) : clamp(rawTract, 0.42, 1.44),
     3,
   );
-
-  // Muzzle ratio (short-snout brachycephalic vs long-snout): mid-upper F2/F3 vs pharyngeal F1 contrast
-  const f2VsF1 =
-    speciesId === "cat"
-      ? rawDiff[3] - rawDiff[1] * 0.75
-      : rawDiff[2] + 0.5 * rawDiff[3] - (rawDiff[0] + rawDiff[1]) * 0.55;
-  const muzzleRatio =
-    speciesId === "songbird"
-      ? 1.0
-      : roundN(clamp(1.0 - f2VsF1 * 0.014, 0.65, 1.25), 3);
-
-  // Nasal resonance bias (Siamese reedy 0.9–3.3 kHz prominence & Shiba/Husky nasal whine)
-  const nasalProminence = (rawDiff[2] + rawDiff[3]) * 0.5 - rawDiff[1] * 0.6;
-  const nasalBias =
-    speciesId === "songbird"
-      ? 0.0
-      : roundN(clamp(nasalProminence * 0.014, -0.20, 0.48), 3);
-
-  // Vocal-fold softness (steep HF harmonic rolloff -> velvety Ragdoll/British Shorthair; rich HF -> reedy Siamese/Shepherd;
-  // on cats, compare in-band harmonics [1,2] vs [3,4] ignoring 8.5 kHz mic rolloff so real cats never collapse into a pure flute;
-  // on songbirds, strong positive softness keeps tonal chirps pure, liquid, and free of metallic hiss!)
-  const hfRoll =
-    speciesId === "cat"
-      ? (rawDiff[1] * catB1W + rawDiff[2]) / (1 + catB1W) - (rawDiff[3] + rawDiff[4]) * 0.5
-      : (rawDiff[1] + rawDiff[2]) * 0.5 - (rawDiff[4] + rawDiff[5]) * 0.5;
   const softness =
     speciesId === "songbird"
       ? roundN(clamp(0.36 * voicedRatio - 0.14 * (meanRough - 0.25), -0.10, 0.40), 3)
-      : speciesId === "cat"
-        ? roundN(clamp(hfRoll * 0.014, -0.14, 0.22), 3)
-        : roundN(clamp(hfRoll * 0.016, -0.32, 0.38), 3);
-
-  const brightLo = speciesId === "cat" ? -3.0 : -4.5;
-  const brightHi = speciesId === "cat" ? 2.4 : 4.5;
-  const brightnessDb = roundN(clamp(tiltDiff * 0.28, brightLo, brightHi), 2);
-  // Approximate zero-mean shelf response across the 6 bands (120, 350, 900, 2200, 4800, 8500 Hz)
-  const shelfShape = [-0.45, -0.40, -0.20, 0.15, 0.42, 0.48];
-  const eqGainsDb: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
-  for (let bi = 0; bi < 6; bi++) {
-    if (speciesId === "cat" && bi === 0) {
-      eqGainsDb[bi] = 0;
-      continue;
-    }
-    const residual = rawDiff[bi] - brightnessDb * shelfShape[bi];
-    const scale = speciesId === "cat" && bi === 5 ? 0.22 : 0.46;
-    const hiCap = speciesId === "cat" && bi === 4 ? 2.0 : 4.0;
-    eqGainsDb[bi] = roundN(clamp(residual * scale, -4.0, hiCap), 2);
-  }
-  const roughnessBias = roundN(
-    speciesId === "cat" ? 0 : clamp((meanRough - ref.nominalRough) * 0.40, -0.22, 0.24),
-    3,
-  );
+      : 0.0;
 
   const body: CreatureBodyProfile = {
     tractScale,
-    muzzleRatio,
+    muzzleRatio: 1.0,
     pitchScale,
-    brightnessDb,
-    roughnessBias,
-    nasalBias,
+    brightnessDb: 0.0,
+    roughnessBias: 0.0,
+    nasalBias: 0.0,
     softness,
-    eqGainsDb,
+    eqGainsDb: [0, 0, 0, 0, 0, 0],
+    fineEqDb: new Array(12).fill(0),
+    refEmb,
   };
   const matched = matchClosestBreed(speciesId, body);
 
@@ -999,11 +1028,13 @@ export function extractAnimalClone(
     }
   }
 
+  const maxKeys =
+    speciesId === "songbird" ? 34 : Math.min(72, Math.max(44, Math.round(duration * 26)));
   const simplified = simplifyFrames(
     dense,
     Math.log(ref.f0Min),
     Math.log(ref.f0Max / ref.f0Min),
-    speciesId === "songbird" ? 34 : 44,
+    maxKeys,
   );
 
   const keys: CallKey[] = simplified.map((f, idx) => {
@@ -1058,7 +1089,7 @@ export function extractAnimalClone(
     : isCatPurr
       ? "purr"
       : speciesId === "wolf"
-        ? meanRough > 0.45
+        ? isCanineBark || meanRough > 0.45
           ? "bark/growl"
           : "howl/whine"
         : speciesId === "songbird"
@@ -1084,6 +1115,293 @@ export function extractAnimalClone(
       detectedRegime,
       matchedBreedId: matched.breed.id,
       matchedBreedConfidence: matched.confidence,
+      refLtas12,
     },
+  };
+}
+
+/**
+ * Compute the 12-band log-spaced active-frame LTAS (dB, zero-mean) on 24 kHz mono PCM,
+ * matching Rust `compute_fine_ltas12` for closed-loop browser timbre matching.
+ */
+export function computeFineLtas12(pcm24: Float32Array): number[] {
+  const nFft = 1024;
+  const hop = 240;
+  const fs = 24000;
+  const half = nFft >> 1;
+  const binHz = fs / nFft;
+  if (pcm24.length < 256) return new Array(12).fill(0);
+
+  const nFrames = pcm24.length >= nFft ? Math.floor((pcm24.length - nFft) / hop) + 1 : 1;
+  const hann = new Float32Array(nFft);
+  for (let i = 0; i < nFft; i++) hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (nFft - 1)));
+
+  const rmsArr = new Float32Array(nFrames);
+  let maxRms = 0;
+  for (let fi = 0; fi < nFrames; fi++) {
+    const s0 = fi * hop;
+    let e = 0;
+    for (let k = 0; k < nFft; k++) {
+      const v = s0 + k < pcm24.length ? pcm24[s0 + k] : 0;
+      e += v * v;
+    }
+    const r = Math.sqrt(e / nFft);
+    rmsArr[fi] = r;
+    if (r > maxRms) maxRms = r;
+  }
+  if (maxRms <= 1e-6) return new Array(12).fill(0);
+
+  const thresh = maxRms * 0.14;
+  const re = new Float32Array(nFft);
+  const im = new Float32Array(nFft);
+  const power = new Float64Array(12);
+  let wSum = 0;
+  for (let fi = 0; fi < nFrames; fi++) {
+    if (rmsArr[fi] < thresh) continue;
+    const s0 = fi * hop;
+    for (let k = 0; k < nFft; k++) {
+      re[k] = (s0 + k < pcm24.length ? pcm24[s0 + k] : 0) * hann[k];
+      im[k] = 0;
+    }
+    fftRadix2(re, im);
+    const w = rmsArr[fi] * rmsArr[fi];
+    wSum += w;
+    for (let bi = 0; bi < 12; bi++) {
+      const bLo = clamp(Math.floor(CREATURE_FINE_EQ_EDGES_HZ[bi] / binHz), 1, half);
+      const bHi = clamp(Math.ceil(CREATURE_FINE_EQ_EDGES_HZ[bi + 1] / binHz), bLo, half);
+      let bp = 0;
+      for (let b = bLo; b <= bHi; b++) bp += re[b] * re[b] + im[b] * im[b];
+      power[bi] += w * (bp / Math.max(1, bHi - bLo + 1));
+    }
+  }
+  if (wSum <= 1e-12) return new Array(12).fill(0);
+  const db = new Array<number>(12);
+  let avg = 0;
+  for (let bi = 0; bi < 12; bi++) {
+    db[bi] = 10 * Math.log10(power[bi] / wSum + 1e-12);
+    avg += db[bi];
+  }
+  avg /= 12;
+  for (let bi = 0; bi < 12; bi++) db[bi] = roundN(db[bi] - avg, 2);
+  return db;
+}
+
+/**
+ * Extract the exact 32-dim biological Reference Timbre Embedding (`CHBC0004`) from 24 kHz mono PCM,
+ * matching Python `train_bio_cavity_v10_chbc4.py::extract_ref_timbre_emb_np`.
+ */
+export function extractRefTimbreEmb(pcm24: Float32Array): number[] {
+  const out = new Array<number>(BIO_REF_EMB_DIM).fill(0);
+  if (pcm24.length < 256) return out;
+  const x = new Float32Array(pcm24.length);
+  let mean = 0;
+  for (let i = 0; i < pcm24.length; i++) mean += pcm24[i];
+  mean /= pcm24.length;
+  let pk = 0;
+  for (let i = 0; i < pcm24.length; i++) {
+    const v = pcm24[i] - mean;
+    x[i] = v;
+    const av = Math.abs(v);
+    if (av > pk) pk = av;
+  }
+  if (pk > 1e-6) {
+    const inv = 0.92 / pk;
+    for (let i = 0; i < x.length; i++) x[i] *= inv;
+  }
+
+  const nFft = 1024;
+  const hop = 240;
+  const fs = 24000;
+  const half = nFft >> 1;
+  const binHz = fs / nFft;
+  const nFrames = x.length >= nFft ? Math.floor((x.length - nFft) / hop) + 1 : 1;
+  const hann = new Float32Array(nFft);
+  for (let i = 0; i < nFft; i++) hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (nFft - 1)));
+
+  const rmsArr = new Float32Array(nFrames);
+  const mags: Float32Array[] = new Array(nFrames);
+  const re = new Float32Array(nFft);
+  const im = new Float32Array(nFft);
+  let maxRms = 0;
+  for (let fi = 0; fi < nFrames; fi++) {
+    const s0 = fi * hop;
+    let e = 0;
+    for (let k = 0; k < nFft; k++) {
+      const v = s0 + k < x.length ? x[s0 + k] : 0;
+      e += v * v;
+      re[k] = v * hann[k];
+      im[k] = 0;
+    }
+    const r = Math.sqrt(e / nFft + 1e-16);
+    rmsArr[fi] = r;
+    if (r > maxRms) maxRms = r;
+    fftRadix2(re, im);
+    const mag = new Float32Array(half + 1);
+    for (let b = 0; b <= half; b++) mag[b] = Math.hypot(re[b], im[b]);
+    mags[fi] = mag;
+  }
+  if (maxRms <= 1e-6) return out;
+
+  const thresh = maxRms * 0.14;
+  const activeIdx: number[] = [];
+  for (let fi = 0; fi < nFrames; fi++) {
+    if (rmsArr[fi] > thresh) activeIdx.push(fi);
+  }
+  if (activeIdx.length === 0) {
+    const sorted = Array.from(rmsArr).sort((a, b) => a - b);
+    const p75 = sorted[Math.floor(sorted.length * 0.75)] ?? 0;
+    for (let fi = 0; fi < nFrames; fi++) if (rmsArr[fi] >= p75) activeIdx.push(fi);
+  }
+
+  // 24 log-spaced edges from 50 Hz to 11500 Hz
+  const edges24 = new Float64Array(25);
+  const ratio = 11500.0 / 50.0;
+  for (let k = 0; k <= 24; k++) edges24[k] = 50.0 * Math.pow(ratio, k / 24);
+
+  const ltasPow = new Float64Array(24);
+  let wSum = 0;
+  let centSum = 0;
+  let flatSum = 0;
+  const actFlux: number[] = [];
+
+  for (const fi of activeIdx) {
+    const mag = mags[fi];
+    const w = rmsArr[fi] * rmsArr[fi];
+    wSum += w;
+    for (let k = 0; k < 24; k++) {
+      const bLo = clamp(Math.floor(edges24[k] / binHz), 1, half);
+      const bHi = clamp(Math.ceil(edges24[k + 1] / binHz), bLo, half);
+      let bp = 0;
+      for (let b = bLo; b <= bHi; b++) bp += mag[b] * mag[b];
+      ltasPow[k] += w * (bp / Math.max(1, bHi - bLo + 1));
+    }
+    let sumM = 1e-9;
+    let sumFM = 0;
+    let sumLog = 0;
+    for (let b = 1; b <= half; b++) {
+      const m = mag[b];
+      sumM += m;
+      sumFM += b * binHz * m;
+      sumLog += Math.log(m + 1e-9);
+    }
+    centSum += w * (sumFM / sumM);
+    const geom = Math.exp(sumLog / half);
+    const arith = sumM / half;
+    flatSum += w * clamp(geom / (arith + 1e-9), 0, 1);
+
+    let fl = 0;
+    if (fi > 0) {
+      const prev = mags[fi - 1];
+      let dmSum = 0;
+      for (let b = 1; b <= half; b++) {
+        const dm = mag[b] - prev[b];
+        if (dm > 0) dmSum += dm;
+      }
+      fl = clamp(dmSum / sumM, 0, 1.5);
+    }
+    actFlux.push(fl);
+  }
+  wSum += 1e-12;
+  const db = new Float64Array(24);
+  let avg = 0;
+  for (let k = 0; k < 24; k++) {
+    db[k] = 10 * Math.log10(ltasPow[k] / wSum + 1e-12);
+    avg += db[k];
+  }
+  avg /= 24;
+  const z = new Float64Array(24);
+  for (let k = 0; k < 24; k++) z[k] = db[k] - avg;
+
+  const meanRange = (a: number, b: number) => {
+    let s = 0;
+    for (let k = a; k < b; k++) s += z[k];
+    return s / Math.max(1, b - a);
+  };
+  actFlux.sort((a, b) => a - b);
+  const p90Flux = actFlux.length > 0 ? actFlux[Math.min(actFlux.length - 1, Math.floor(actFlux.length * 0.9))] : 0;
+  const meanCent = centSum / wSum;
+  const meanFlat = flatSum / wSum;
+
+  for (let k = 0; k < 24; k++) out[k] = roundN(clamp(z[k] / 14.0, -2.5, 2.5), 4);
+  out[24] = roundN(clamp(Math.log(Math.max(120, meanCent) / 1000.0) / 1.5, -2.0, 2.0), 4);
+  out[25] = roundN(clamp((meanFlat - 0.08) / 0.12, -2.0, 2.5), 4);
+  out[26] = roundN(clamp((meanRange(14, 24) - meanRange(2, 14)) / 12.0, -2.5, 2.5), 4);
+  out[27] = roundN(clamp((p90Flux - 0.20) / 0.25, -1.5, 2.5), 4);
+  out[28] = roundN(clamp(meanRange(0, 9) / 12.0, -2.5, 2.5), 4);
+  out[29] = roundN(clamp(meanRange(12, 18) / 12.0, -2.5, 2.5), 4);
+  out[30] = roundN(clamp(meanRange(18, 23) / 12.0, -2.5, 2.5), 4);
+  out[31] = 1.0;
+  return out;
+}
+
+/**
+ * Closed-loop browser analysis-by-synthesis refinement: given the real recording's 12-band LTAS
+ * and the actual synthesized preview's 12-band LTAS (after FDTD + CHBC0004 Bio-Cavity), compute
+ * smooth, bounded, sub-F0-safe residual `fineEqDb` gains so the cloned voice closely matches the
+ * uploaded animal's timbre while staying 100% live-playable and keyframe-editable!
+ */
+export function refineBodyFineEq(
+  body: CreatureBodyProfile,
+  refLtas12: number[],
+  synthLtas12: number[],
+  speciesId: CloneSpeciesId,
+  medianF0Hz: number,
+): CreatureBodyProfile {
+  if (refLtas12.length !== 12 || synthLtas12.length !== 12) return body;
+  const activeMask = new Array<boolean>(12).fill(true);
+  const rawDelta = new Array<number>(12).fill(0);
+  const f0Cut = speciesId === "wolf" ? 65 : Math.max(120, medianF0Hz * 0.65);
+  const refPeak = Math.max(...refLtas12);
+  const synthPeak = Math.max(...synthLtas12);
+
+  for (let k = 0; k < 12; k++) {
+    const fc = CREATURE_FINE_EQ_BANDS_HZ[k];
+    // Exclude strictly sub-F0 bands AND dead noise-floor bands (>30 dB below vocal peak, e.g. 8 kHz narrowband recordings)
+    // so dead bands NEVER shift the zero-mean and overdrive vocal bands into the output limiter!
+    const deadBand = refLtas12[k] < refPeak - 30 && synthLtas12[k] < synthPeak - 30;
+    if (fc < f0Cut || deadBand) {
+      activeMask[k] = false;
+      rawDelta[k] = 0;
+    } else {
+      rawDelta[k] = clamp(refLtas12[k] - synthLtas12[k], -12, 12);
+    }
+  }
+  let actSum = 0;
+  let actCnt = 0;
+  for (let k = 0; k < 12; k++) {
+    if (activeMask[k]) {
+      actSum += rawDelta[k];
+      actCnt++;
+    }
+  }
+  const actMean = actCnt > 0 ? actSum / actCnt : 0;
+  for (let k = 0; k < 12; k++) {
+    if (activeMask[k]) rawDelta[k] -= actMean;
+  }
+
+  const prevFine = body.fineEqDb && body.fineEqDb.length === 12 ? body.fineEqDb : new Array(12).fill(0);
+  const nextFine = new Array<number>(12).fill(0);
+  let finSum = 0;
+  for (let k = 0; k < 12; k++) {
+    if (!activeMask[k]) {
+      nextFine[k] = 0;
+      continue;
+    }
+    const l = k > 0 && activeMask[k - 1] ? rawDelta[k - 1] : rawDelta[k];
+    const r = k < 11 && activeMask[k + 1] ? rawDelta[k + 1] : rawDelta[k];
+    const sm = 0.18 * l + 0.64 * rawDelta[k] + 0.18 * r;
+    // Keep high-frequency vocoder bands gently bounded so EQ shapes vocal resonance without amplifying hiss
+    const maxGain = k >= 10 ? 2.5 : k === 9 ? 3.2 : 4.5;
+    nextFine[k] = clamp(prevFine[k] + sm * 0.55, -maxGain, maxGain);
+    finSum += nextFine[k];
+  }
+  // Strictly zero-mean across energized vocal bands -> 0.0 dB net headroom shift (zero limiter clipping!)
+  const finMean = actCnt > 0 ? finSum / actCnt : 0;
+  for (let k = 0; k < 12; k++) {
+    nextFine[k] = activeMask[k] ? roundN(clamp(nextFine[k] - finMean, -6.0, 6.0), 2) : 0;
+  }
+  return {
+    ...body,
+    fineEqDb: nextFine,
   };
 }

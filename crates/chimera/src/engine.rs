@@ -261,6 +261,14 @@ impl Engine {
         }
     }
 
+    pub fn bio_cavity_weights_cloned(&self) -> Option<Arc<BioCavityWeights>> {
+        self.bio_cavity_weights.clone()
+    }
+
+    pub fn bio_cavity_enabled(&self) -> bool {
+        self.bio_cavity_enabled
+    }
+
     /// Play a creature instead of the human voice (`None`: back to the human), starting from
     /// these settings (param index, value). Returns its definition. Allocates (a new airway).
     pub fn set_creature(&mut self, def: Option<&'static CreatureDef>, initial: &[(usize, f64)]) -> Option<&'static CreatureDef> {

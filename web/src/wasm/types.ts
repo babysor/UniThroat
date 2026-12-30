@@ -561,6 +561,10 @@ export interface CreatureBodyProfile {
   softness?: number;
   /** Bounded 6-band minimum-phase EQ gains in dB (-5..+5 at 120, 350, 900, 2200, 4800, 8500 Hz). */
   eqGainsDb: [number, number, number, number, number, number];
+  /** Optional 12-band closed-loop residual biological EQ gains in dB (75..9600 Hz). */
+  fineEqDb?: number[];
+  /** Optional 32-dim CHBC0004 individual animal reference timbre embedding (`[31]=1` when active). */
+  refEmb?: number[];
 }
 
 /** A creature: the engine's definition joined with its drawing data (src/ui/creatureVisuals.ts). */

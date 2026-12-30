@@ -337,6 +337,25 @@ class ChimeraProcessor extends AudioWorkletProcessor {
         });
         break;
       }
+      case "previewCreatureLtas12": {
+        if (typeof x.engine_preview_creature_ltas12 !== "function") {
+          this.post({ type: "creatureLtas12", reqId: m.reqId, ltas12: new Array(12).fill(0) });
+          break;
+        }
+        try {
+          const res = this.engineJson<{ ltas12: number[] }>("engine_preview_creature_ltas12", {
+            speciesId: m.speciesId,
+            body: m.body,
+            keys: m.keys,
+            pitchRef: m.pitchRef,
+            duration: m.duration,
+          });
+          this.post({ type: "creatureLtas12", reqId: m.reqId, ltas12: res.ltas12 ?? new Array(12).fill(0) });
+        } catch {
+          this.post({ type: "creatureLtas12", reqId: m.reqId, ltas12: new Array(12).fill(0) });
+        }
+        break;
+      }
       case "creatureSong": {
         if (!this.creature || typeof x.engine_play_creature_song !== "function") break;
         this.engineJson("engine_play_creature_song", {

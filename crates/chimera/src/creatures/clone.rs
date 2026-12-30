@@ -7,13 +7,21 @@
 //! - Unconditionally stable across 16–96 kHz sample rates (bands near/above Nyquist auto-bypass).
 //! - Default profile is an exact identity no-op (bit-identical to uncloned creatures).
 
+use super::bio_cavity::BIO_REF_EMB_DIM;
 use crate::airway::network::tiny;
-use crate::math::{PI, cos, js_max, js_min, pow, sin, sqrt};
+use crate::analysis::fft::Fft;
+use crate::math::{PI, cos, js_max, js_min, ln, pow, sin, sqrt};
 use serde::{Deserialize, Serialize};
 
 /// Six log-spaced biological acoustic bands (Hz) spanning large canine/mammal chest warmth through
 /// feline hiss & songbird syrinx sheen.
 pub const CREATURE_EQ_BANDS_HZ: [f64; 6] = [120.0, 350.0, 900.0, 2200.0, 4800.0, 8500.0];
+
+/// Twelve finer log-spaced biological acoustic bands (Hz, 75 Hz .. 9.6 kHz) for closed-loop
+/// zero-shot individual animal timbre matching (`fine_eq_db`, exact bypass when all 0.0).
+pub const CREATURE_FINE_EQ_BANDS_HZ: [f64; 12] = [
+    75.0, 120.0, 190.0, 300.0, 470.0, 740.0, 1160.0, 1820.0, 2850.0, 4450.0, 6800.0, 9600.0,
+];
 
 const BRIGHTNESS_SHELF_HZ: f64 = 1800.0;
 
@@ -41,6 +49,11 @@ pub struct CreatureBodyProfile {
     pub softness: f64,
     /// Bounded 6-band minimum-phase EQ gains in dB (`-5..+5` per band).
     pub eq_gains_db: [f64; 6],
+    /// Optional 12-band closed-loop residual timbre EQ gains in dB (`-9..+9`, default all 0 = bypass).
+    pub fine_eq_db: [f64; 12],
+    /// Optional 32-dim individual animal reference timbre embedding for `CHBC0004` conditioning
+    /// (`ref_emb[31] == 0.0` = uncloned exact `CHBC0003` identity).
+    pub ref_emb: [f32; BIO_REF_EMB_DIM],
 }
 
 impl Default for CreatureBodyProfile {
@@ -54,6 +67,8 @@ impl Default for CreatureBodyProfile {
             nasal_bias: 0.0,
             softness: 0.0,
             eq_gains_db: [0.0; 6],
+            fine_eq_db: [0.0; 12],
+            ref_emb: [0.0; BIO_REF_EMB_DIM],
         }
     }
 }
@@ -64,6 +79,15 @@ impl CreatureBodyProfile {
         for i in 0..6 {
             eq[i] = finite_clamp(self.eq_gains_db[i], -5.0, 5.0, 0.0);
         }
+        let mut fine = [0.0; 12];
+        for i in 0..12 {
+            fine[i] = finite_clamp(self.fine_eq_db[i], -9.0, 9.0, 0.0);
+        }
+        let mut emb = [0.0f32; BIO_REF_EMB_DIM];
+        for i in 0..BIO_REF_EMB_DIM {
+            let v = self.ref_emb[i];
+            emb[i] = if v.is_finite() { v.clamp(-3.0, 3.0) } else { 0.0 };
+        }
         Self {
             tract_scale: finite_clamp(self.tract_scale, 0.36, 1.65, 1.0),
             muzzle_ratio: finite_clamp(self.muzzle_ratio, 0.58, 1.30, 1.0),
@@ -73,6 +97,8 @@ impl CreatureBodyProfile {
             nasal_bias: finite_clamp(self.nasal_bias, -0.40, 0.60, 0.0),
             softness: finite_clamp(self.softness, -0.40, 0.45, 0.0),
             eq_gains_db: eq,
+            fine_eq_db: fine,
+            ref_emb: emb,
         }
     }
 
@@ -85,6 +111,8 @@ impl CreatureBodyProfile {
             && self.nasal_bias.abs() <= 1e-6
             && self.softness.abs() <= 1e-6
             && self.eq_gains_db.iter().all(|g| g.abs() <= 1e-3)
+            && self.fine_eq_db.iter().all(|g| g.abs() <= 1e-3)
+            && self.ref_emb[BIO_REF_EMB_DIM - 1].abs() <= 1e-4
     }
 }
 
@@ -201,11 +229,12 @@ impl Biquad {
     }
 }
 
-/// Zero-allocation cascaded minimum-phase timbre filter (6 peaking bands + 1 high shelf).
+/// Zero-allocation cascaded minimum-phase timbre filter (6 coarse + 12 fine peaking bands + 1 high shelf).
 #[derive(Clone, Debug)]
 pub struct CreatureTimbreFilter {
     fs: f64,
     bands: [Biquad; 6],
+    fine_bands: [Biquad; 12],
     shelf: Biquad,
     active: bool,
 }
@@ -215,6 +244,7 @@ impl CreatureTimbreFilter {
         Self {
             fs,
             bands: [Biquad::default(); 6],
+            fine_bands: [Biquad::default(); 12],
             shelf: Biquad::default(),
             active: false,
         }
@@ -225,6 +255,11 @@ impl CreatureTimbreFilter {
         for i in 0..6 {
             self.bands[i].set_peaking(self.fs, CREATURE_EQ_BANDS_HZ[i], 1.35, p.eq_gains_db[i]);
             any |= self.bands[i].active;
+        }
+        for i in 0..12 {
+            // Q=2.0 cleanly separates 12 log-spaced bands (~0.65 octave spacing) without ringing
+            self.fine_bands[i].set_peaking(self.fs, CREATURE_FINE_EQ_BANDS_HZ[i], 2.0, p.fine_eq_db[i]);
+            any |= self.fine_bands[i].active;
         }
         self.shelf.set_high_shelf(self.fs, BRIGHTNESS_SHELF_HZ, 0.75, p.brightness_db);
         any |= self.shelf.active;
@@ -244,6 +279,9 @@ impl CreatureTimbreFilter {
         for b in &mut self.bands {
             x = b.process(x);
         }
+        for b in &mut self.fine_bands {
+            x = b.process(x);
+        }
         self.shelf.process(x)
     }
 
@@ -254,6 +292,109 @@ impl CreatureTimbreFilter {
         for b in &mut self.bands {
             b.flush_tiny();
         }
+        for b in &mut self.fine_bands {
+            b.flush_tiny();
+        }
         self.shelf.flush_tiny();
     }
+}
+
+/// Exact 12-band log-spaced band edges (`55 Hz .. 11,500 Hz`) centered around
+/// [`CREATURE_FINE_EQ_BANDS_HZ`] for closed-loop active-frame timbre matching.
+pub const CREATURE_FINE_EQ_EDGES_HZ: [f64; 13] = [
+    55.0, 95.0, 150.0, 240.0, 380.0, 595.0, 930.0, 1455.0, 2280.0, 3560.0, 5500.0, 8100.0, 11500.0,
+];
+
+/// Compute the energy-weighted 12-band active-frame LTAS (dB, zero-mean) of a mono PCM buffer
+/// at `sample_rate` (used by closed-loop zero-shot animal cloning in WASM, non-real-time).
+pub fn compute_fine_ltas12(pcm: &[f32], sample_rate: f64) -> [f64; 12] {
+    if pcm.len() < 256 || !sample_rate.is_finite() || sample_rate < 8000.0 {
+        return [0.0; 12];
+    }
+    // Decimate 2x when >= 44.1 kHz to match the 24 kHz biological analysis grid (1024-pt / 240-hop)
+    let (buf, fs): (Vec<f64>, f64) = if sample_rate >= 44000.0 {
+        let n = pcm.len() / 2;
+        let mut v = Vec::with_capacity(n);
+        for i in 0..n {
+            v.push(0.5 * (pcm[2 * i] as f64 + pcm[2 * i + 1] as f64));
+        }
+        (v, sample_rate * 0.5)
+    } else {
+        (pcm.iter().map(|&s| s as f64).collect(), sample_rate)
+    };
+
+    let n_fft = 1024usize;
+    let hop = 240usize;
+    let half = n_fft / 2;
+    let bin_hz = fs / (n_fft as f64);
+    let n_frames = if buf.len() >= n_fft { (buf.len() - n_fft) / hop + 1 } else { 1 };
+
+    let mut hann = [0.0f64; 1024];
+    for i in 0..n_fft {
+        hann[i] = 0.5 * (1.0 - cos((2.0 * PI * i as f64) / ((n_fft - 1) as f64)));
+    }
+    let mut rms = vec![0.0f64; n_frames];
+    let mut max_rms = 0.0f64;
+    for fi in 0..n_frames {
+        let s0 = fi * hop;
+        let mut e = 0.0;
+        for k in 0..n_fft {
+            let v = if s0 + k < buf.len() { buf[s0 + k] } else { 0.0 };
+            e += v * v;
+        }
+        let r = sqrt(e / (n_fft as f64));
+        rms[fi] = r;
+        if r > max_rms {
+            max_rms = r;
+        }
+    }
+    if max_rms <= 1e-6 {
+        return [0.0; 12];
+    }
+
+    let thresh = max_rms * 0.14;
+    let fft = Fft::new(n_fft);
+    let mut re = [0.0f64; 1024];
+    let mut im = [0.0f64; 1024];
+    let mut power = [0.0f64; 12];
+    let mut w_sum = 0.0f64;
+
+    for fi in 0..n_frames {
+        if rms[fi] < thresh {
+            continue;
+        }
+        let s0 = fi * hop;
+        for k in 0..n_fft {
+            let v = if s0 + k < buf.len() { buf[s0 + k] } else { 0.0 };
+            re[k] = v * hann[k];
+            im[k] = 0.0;
+        }
+        fft.transform(&mut re, &mut im);
+        let w = rms[fi] * rms[fi];
+        w_sum += w;
+        for bi in 0..12 {
+            let b_lo = ((CREATURE_FINE_EQ_EDGES_HZ[bi] / bin_hz).floor() as usize).clamp(1, half);
+            let b_hi = ((CREATURE_FINE_EQ_EDGES_HZ[bi + 1] / bin_hz).ceil() as usize).clamp(b_lo, half);
+            let mut bp = 0.0;
+            for b in b_lo..=b_hi {
+                bp += re[b] * re[b] + im[b] * im[b];
+            }
+            power[bi] += w * (bp / ((b_hi - b_lo + 1) as f64));
+        }
+    }
+    if w_sum <= 1e-12 {
+        return [0.0; 12];
+    }
+    let inv_ln10 = 10.0 / ln(10.0);
+    let mut db = [0.0f64; 12];
+    let mut avg = 0.0;
+    for bi in 0..12 {
+        db[bi] = inv_ln10 * ln(power[bi] / w_sum + 1e-12);
+        avg += db[bi];
+    }
+    avg /= 12.0;
+    for bi in 0..12 {
+        db[bi] -= avg;
+    }
+    db
 }

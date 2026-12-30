@@ -376,8 +376,19 @@ export class AudioEngine {
     }
   }
 
+  private pendingLtas = new Map<number, (ltas12: number[]) => void>();
+  private nextLtasReqId = 1;
+
   /** A message from the engine: the worklet's, or the plugin's as the page's poll decodes it. */
   receive(m: FromWorklet): void {
+    if (m.type === "creatureLtas12") {
+      const cb = this.pendingLtas.get(m.reqId);
+      if (cb) {
+        this.pendingLtas.delete(m.reqId);
+        cb(m.ltas12);
+      }
+      return;
+    }
     if (m.type === "telemetry") {
       if (m.streamId !== undefined) {
         if (m.streamId < this.speakStreamId) return;
@@ -582,6 +593,38 @@ export class AudioEngine {
   /** Play a dynamic/cloned custom call on the active creature with optional pitch transposition. */
   playCustomCall(call: { id?: string; keys: CallKey[]; pitchRef?: number }, pitch?: number, amp?: number): void {
     this.send({ type: "customCall", id: call.id, keys: call.keys, pitchRef: call.pitchRef, pitch, amp });
+  }
+
+  /**
+   * Offline closed-loop 12-band LTAS preview on a scratch WASM CreatureVoice (sharing the loaded
+   * CHBC0004 Bio-Cavity weights via Arc::clone, ~35 ms, never disturbs live playback).
+   */
+  async previewCreatureLtas12(
+    speciesId: string,
+    body: CreatureBodyProfile,
+    call: { keys: CallKey[]; pitchRef?: number; duration?: number },
+  ): Promise<number[] | null> {
+    if (!this.node || inPlugin) return null;
+    await this.ensureBioCavityLoaded();
+    const reqId = this.nextLtasReqId++;
+    return new Promise((resolve) => {
+      const timer = window.setTimeout(() => {
+        if (this.pendingLtas.delete(reqId)) resolve(null);
+      }, 1800);
+      this.pendingLtas.set(reqId, (ltas12) => {
+        window.clearTimeout(timer);
+        resolve(ltas12);
+      });
+      this.send({
+        type: "previewCreatureLtas12",
+        reqId,
+        speciesId,
+        body,
+        keys: call.keys,
+        pitchRef: call.pitchRef,
+        duration: call.duration,
+      });
+    });
   }
 
   /** Sing a melody (`[midi, beats][]`) on the active creature. */

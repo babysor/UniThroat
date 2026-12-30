@@ -50,6 +50,15 @@ export type ToWorklet =
   | { type: "call"; id: string; pitch?: number; amp?: number }
   | { type: "creatureBody"; profile: CreatureBodyProfile | null }
   | { type: "customCall"; id?: string; keys: CallKey[]; pitchRef?: number; pitch?: number; amp?: number }
+  | {
+      type: "previewCreatureLtas12";
+      reqId: number;
+      speciesId: string;
+      body: CreatureBodyProfile;
+      keys: CallKey[];
+      pitchRef?: number;
+      duration?: number;
+    }
   | { type: "creatureSong"; notes: [number, number][]; bpm: number; key?: number; style?: number }
   | { type: "stopCall" }
   /** beatbox sequencer: any subset of its state */
@@ -104,4 +113,5 @@ export type FromWorklet =
   | PlannedMessage
   | GestureAckMessage
   | { type: "speakStreamEnded"; streamId: number; planId: number; playedSamples: number }
+  | { type: "creatureLtas12"; reqId: number; ltas12: number[] }
   | { type: "error"; message: string };

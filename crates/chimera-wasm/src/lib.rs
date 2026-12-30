@@ -1146,6 +1146,65 @@ pub unsafe extern "C" fn engine_play_custom_call(h: *mut Handle, ptr: *const u8,
     api::set_result(Ok(serde_json::json!({ "ok": ok })))
 }
 
+/// Offline closed-loop preview: render a candidate cloned creature body + custom call on a scratch
+/// `CreatureVoice` (sharing the engine's loaded `CHBC0002..CHBC0004` Bio-Cavity weights via `Arc::clone`)
+/// and return its 12-band active-frame LTAS (`{"ltas12":[...12 dB values...]}`) without disturbing
+/// the live audio voice.
+///
+/// # Safety
+/// `h` must be a live handle; `ptr..ptr+len` readable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_preview_creature_ltas12(h: *mut Handle, ptr: *const u8, len: usize) -> u32 {
+    let h = handle!(h);
+    let bytes = unsafe { core::slice::from_raw_parts(ptr, len) };
+    let req: serde_json::Value = match serde_json::from_slice(bytes) {
+        Ok(v) => v,
+        Err(e) => return api::set_result(Err(format!("bad preview ltas12 request: {e}"))),
+    };
+    let species_id = req.get("speciesId").and_then(|v| v.as_str()).unwrap_or("");
+    let Some(def) = chimera::creatures::creature_by_id(species_id) else {
+        return api::set_result(Err(format!("unknown creature: {species_id}")));
+    };
+    let body: chimera::creatures::CreatureBodyProfile = match req.get("body") {
+        Some(v) => match serde_json::from_value(v.clone()) {
+            Ok(b) => b,
+            Err(e) => return api::set_result(Err(format!("bad body: {e}"))),
+        },
+        None => chimera::creatures::CreatureBodyProfile::default(),
+    };
+    let raw_keys: Vec<chimera::creatures::CustomCallKey> = match req.get("keys") {
+        Some(v) => match serde_json::from_value(v.clone()) {
+            Ok(k) => k,
+            Err(e) => return api::set_result(Err(format!("bad keys: {e}"))),
+        },
+        None => return api::set_result(Err("missing keys".into())),
+    };
+    let plan = chimera::creatures::CallPlan::from_custom_keys(&raw_keys, &def.params, &def.events);
+    if plan.keys.is_empty() {
+        let z = [0.0f64; 12];
+        return api::set_result(Ok(serde_json::json!({ "ltas12": z })));
+    }
+    let pitch_ref = req.get("pitchRef").and_then(|v| v.as_f64()).filter(|v| v.is_finite());
+    let dur = req.get("duration").and_then(|v| v.as_f64()).unwrap_or(1.0).clamp(0.20, 2.20);
+
+    let fs = 48000.0;
+    let mut voice = chimera::creatures::CreatureVoice::new(def, fs, &[]);
+    voice.set_bio_cavity_enabled(h.engine.bio_cavity_enabled());
+    if let Some(w) = h.engine.bio_cavity_weights_cloned() {
+        voice.set_bio_cavity_weights(Some(w));
+    }
+    voice.set_body_profile(body);
+    voice.play_custom_call(plan, pitch_ref, None, 1.0);
+
+    let total_samples = ((dur + 0.28) * fs) as usize;
+    let mut pcm = vec![0.0f32; total_samples];
+    for chunk in pcm.chunks_mut(128) {
+        voice.render(chunk);
+    }
+    let ltas12 = chimera::creatures::clone::compute_fine_ltas12(&pcm, fs);
+    api::set_result(Ok(serde_json::json!({ "ltas12": ltas12 })))
+}
+
 /// # Safety
 /// `h` must be a live handle.
 #[unsafe(no_mangle)]

@@ -245,13 +245,15 @@ impl CreatureVoice {
         v
     }
 
-    /// Attach or clear optional `CHBC0001` 8-species streaming Bio-Cavity weights (active at 48 kHz).
+    /// Attach or clear optional `CHBC0001`..`CHBC0004` 8-species streaming Bio-Cavity weights (active at 48 kHz).
     pub fn set_bio_cavity_weights(&mut self, w: Option<Arc<BioCavityWeights>>) {
         if let Some(weights) = w
             && (self.fs_out - 48000.0).abs() <= 100.0
             && let Some(sp) = species_index(self.def.id)
         {
-            self.bio_cavity = Some(BioCavityState::new(weights, sp));
+            let mut st = BioCavityState::new(weights, sp);
+            st.set_ref_emb(Some(&self.body_profile.ref_emb));
+            self.bio_cavity = Some(st);
         } else {
             self.bio_cavity = None;
         }
@@ -317,6 +319,9 @@ impl CreatureVoice {
     pub fn set_body_profile(&mut self, profile: CreatureBodyProfile) {
         self.body_profile = profile.clamped();
         self.timbre_filter.configure(&self.body_profile);
+        if let Some(bc) = self.bio_cavity.as_mut() {
+            bc.set_ref_emb(Some(&self.body_profile.ref_emb));
+        }
         let target_s = self.body_profile.tract_scale;
         let target_mr = self.body_profile.muzzle_ratio;
         let supports_scaled = matches!(self.def.id, "wolf" | "cat");

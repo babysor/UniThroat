@@ -95,14 +95,14 @@ fn warm_creature_voice_with_bio_cavity_does_not_allocate() {
     use std::io::Read;
     use std::path::Path;
 
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/public/data/bio-cavity.chbc.gz");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../public/data/bio-cavity.chbc.gz");
     if !path.is_file() {
         return;
     }
     let gz = std::fs::read(&path).expect("read bio-cavity.chbc.gz");
     let mut raw = Vec::new();
     GzDecoder::new(&gz[..]).read_to_end(&mut raw).expect("gunzip bio-cavity");
-    let weights = BioCavityWeights::from_bytes(&raw).expect("parse CHBC0001/CHBC0002");
+    let weights = BioCavityWeights::from_bytes(&raw).expect("parse CHBC0001");
 
     chimera::creatures::init();
     for def in CREATURES.iter() {
@@ -131,6 +131,7 @@ fn all_creatures_sing_zero_alloc_pitch_tracked_and_block_invariant() {
     use chimera::creatures::{CreatureNote, CreatureSongOpts, SONG_CALL_ID};
 
     chimera::creatures::init();
+    // Ascending arpeggio + sustained note + rest + high note
     let melody = [
         CreatureNote { midi: 60.0, beats: 0.75 },
         CreatureNote { midi: 64.0, beats: 0.75 },
@@ -148,6 +149,7 @@ fn all_creatures_sing_zero_alloc_pitch_tracked_and_block_invariant() {
         };
         let p_idx = def.param_index(pitch_key).unwrap();
 
+        // 1. Render at 48 kHz with zero allocations once the song is started
         let mut v = CreatureVoice::new(def, 48000.0, &[]);
         let mut tel = v.new_telemetry();
         let mut buf = vec![0.0f32; 48000 * 3];
@@ -155,6 +157,7 @@ fn all_creatures_sing_zero_alloc_pitch_tracked_and_block_invariant() {
         assert_eq!(v.active_call(), Some(SONG_CALL_ID));
 
         let before = allocs();
+        // Sample pitch parameter midway through C4 (t≈0.25s), E4 (t≈0.62s), G4 (t≈1.10s), C5 (t≈2.05s)
         let mut pitch_at = [0.0f64; 4];
         let probe_times = [0.25, 0.62, 1.10, 2.05];
         let mut next_probe = 0usize;
@@ -171,19 +174,25 @@ fn all_creatures_sing_zero_alloc_pitch_tracked_and_block_invariant() {
                 next_probe += 1;
             }
         }
+        // Song finishes cleanly within 3s and restores performer state without allocating
         v.telemetry(&mut tel);
         assert_eq!(tel.call, None, "{} song did not finish", def.id);
         assert_eq!(allocs() - before, 0, "{} singing allocated during render/telemetry", def.id);
+
+        // Verify ascending melody pitches tracked monotonically upward
         assert!(
             pitch_at[1] > pitch_at[0] * 1.15 && pitch_at[2] > pitch_at[1] * 1.10 && pitch_at[3] > pitch_at[2] * 1.20,
             "{}: expected ascending pitches, got {:?}",
             def.id,
             pitch_at
         );
+
+        // Verify finite, audible waveform
         assert!(buf.iter().all(|x| x.is_finite()), "{} produced non-finite singing samples", def.id);
         let rms = (buf.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>() / buf.len() as f64).sqrt();
         assert!(rms > 0.005, "{} singing too quiet (rms={rms})", def.id);
 
+        // 2. Block-size invariance (128 vs 37)
         let mut v_alt = CreatureVoice::new(def, 48000.0, &[]);
         v_alt.play_song(&melody, opts);
         let mut buf_alt = vec![0.0f32; 48000];
@@ -192,6 +201,7 @@ fn all_creatures_sing_zero_alloc_pitch_tracked_and_block_invariant() {
         }
         assert_eq!(&buf[..buf_alt.len()], &buf_alt[..], "{} singing depended on block size", def.id);
 
+        // 3. Stability at 16 kHz (Bluetooth headset) & 96 kHz
         for fs in [16000.0, 96000.0] {
             let mut v_fs = CreatureVoice::new(def, fs, &[]);
             v_fs.play_song(&melody[..2], opts);
@@ -227,6 +237,8 @@ fn creature_body_profile_and_custom_call_contract() {
     }
 
     // 2. Non-default profile holds across 16, 48, 96 kHz with zero audio-thread allocation and block-size invariance
+    let mut ref_emb = [0.0f32; 32];
+    ref_emb[31] = 1.0;
     let profile = CreatureBodyProfile {
         tract_scale: 0.62,
         muzzle_ratio: 0.82,
@@ -236,6 +248,8 @@ fn creature_body_profile_and_custom_call_contract() {
         nasal_bias: 0.12,
         softness: -0.10,
         eq_gains_db: [-2.0, 1.5, 2.5, -1.0, 2.0, 1.0],
+        fine_eq_db: [0.0, -1.5, 1.0, 2.0, -0.5, 1.5, 0.0, -1.0, 2.5, 1.5, 0.5, -1.0],
+        ref_emb,
     };
     for id in ["wolf", "cat", "songbird"] {
         let def = creature_by_id(id).unwrap();
@@ -296,15 +310,16 @@ fn creature_body_profile_and_custom_call_contract() {
         assert_eq!(b1, b2, "{id}: block-size invariance failed with body profile + custom call");
     }
 
-    // 3. Extreme mainstream dog & cat breed geometries hold across 16/48/96 kHz
+    // 3. Extreme mainstream dog & cat breed geometries (Chihuahua 0.44x, Bulldog flat-face 0.66x,
+    //    Mastiff 1.34x, Kitten 0.62x, British Shorthair 0.72x, Siamese, Maine Coon 1.32x) hold across 16/48/96 kHz
     let breed_extremes: [(&str, CreatureBodyProfile); 7] = [
-        ("wolf", CreatureBodyProfile { tract_scale: 0.44, muzzle_ratio: 0.78, pitch_scale: 1.85, brightness_db: 3.2, roughness_bias: -0.08, nasal_bias: 0.12, softness: -0.12, eq_gains_db: [-3.0, -1.5, 1.0, 2.5, 2.0, 1.0] }),
-        ("wolf", CreatureBodyProfile { tract_scale: 0.74, muzzle_ratio: 0.66, pitch_scale: 0.86, brightness_db: -1.8, roughness_bias: 0.28, nasal_bias: 0.22, softness: 0.10, eq_gains_db: [1.5, 2.0, 0.8, -1.2, -2.0, -1.5] }),
-        ("wolf", CreatureBodyProfile { tract_scale: 1.34, muzzle_ratio: 0.92, pitch_scale: 0.56, brightness_db: -2.8, roughness_bias: 0.26, nasal_bias: -0.05, softness: -0.05, eq_gains_db: [3.2, 2.2, -0.4, -1.8, -2.5, -2.5] }),
-        ("cat", CreatureBodyProfile { tract_scale: 0.62, muzzle_ratio: 0.85, pitch_scale: 1.52, brightness_db: 2.4, roughness_bias: 0.0, nasal_bias: 0.08, softness: 0.18, eq_gains_db: [-2.8, -1.4, 0.6, 2.2, 1.8, 0.8] }),
-        ("cat", CreatureBodyProfile { tract_scale: 0.96, muzzle_ratio: 0.72, pitch_scale: 0.90, brightness_db: -1.8, roughness_bias: 0.0, nasal_bias: 0.10, softness: 0.30, eq_gains_db: [1.4, 1.2, 0.5, -1.0, -1.8, -1.4] }),
-        ("cat", CreatureBodyProfile { tract_scale: 0.98, muzzle_ratio: 1.16, pitch_scale: 0.88, brightness_db: 2.6, roughness_bias: 0.0, nasal_bias: 0.42, softness: -0.28, eq_gains_db: [-1.0, -0.5, 2.2, 2.4, 1.2, 0.0] }),
-        ("cat", CreatureBodyProfile { tract_scale: 1.32, muzzle_ratio: 1.06, pitch_scale: 1.16, brightness_db: -1.0, roughness_bias: 0.0, nasal_bias: 0.12, softness: 0.16, eq_gains_db: [2.2, 1.6, 0.4, -0.8, -1.4, -1.2] }),
+        ("wolf", CreatureBodyProfile { tract_scale: 0.44, muzzle_ratio: 0.78, pitch_scale: 1.85, brightness_db: 3.2, roughness_bias: -0.08, nasal_bias: 0.12, softness: -0.12, eq_gains_db: [-3.0, -1.5, 1.0, 2.5, 2.0, 1.0], ..Default::default() }),
+        ("wolf", CreatureBodyProfile { tract_scale: 0.74, muzzle_ratio: 0.66, pitch_scale: 0.86, brightness_db: -1.8, roughness_bias: 0.28, nasal_bias: 0.22, softness: 0.10, eq_gains_db: [1.5, 2.0, 0.8, -1.2, -2.0, -1.5], ..Default::default() }),
+        ("wolf", CreatureBodyProfile { tract_scale: 1.34, muzzle_ratio: 0.92, pitch_scale: 0.56, brightness_db: -2.8, roughness_bias: 0.26, nasal_bias: -0.05, softness: -0.05, eq_gains_db: [3.2, 2.2, -0.4, -1.8, -2.5, -2.5], ..Default::default() }),
+        ("cat", CreatureBodyProfile { tract_scale: 0.62, muzzle_ratio: 0.85, pitch_scale: 1.52, brightness_db: 2.4, roughness_bias: 0.0, nasal_bias: 0.08, softness: 0.18, eq_gains_db: [-2.8, -1.4, 0.6, 2.2, 1.8, 0.8], ..Default::default() }),
+        ("cat", CreatureBodyProfile { tract_scale: 0.96, muzzle_ratio: 0.72, pitch_scale: 0.90, brightness_db: -1.8, roughness_bias: 0.0, nasal_bias: 0.10, softness: 0.30, eq_gains_db: [1.4, 1.2, 0.5, -1.0, -1.8, -1.4], ..Default::default() }),
+        ("cat", CreatureBodyProfile { tract_scale: 0.98, muzzle_ratio: 1.16, pitch_scale: 0.88, brightness_db: 2.6, roughness_bias: 0.0, nasal_bias: 0.42, softness: -0.28, eq_gains_db: [-1.0, -0.5, 2.2, 2.4, 1.2, 0.0], ..Default::default() }),
+        ("cat", CreatureBodyProfile { tract_scale: 1.32, muzzle_ratio: 1.06, pitch_scale: 1.16, brightness_db: -1.0, roughness_bias: 0.0, nasal_bias: 0.12, softness: 0.16, eq_gains_db: [2.2, 1.6, 0.4, -0.8, -1.4, -1.2], ..Default::default() }),
     ];
     for (sp, bp) in breed_extremes {
         let def = creature_by_id(sp).unwrap();
