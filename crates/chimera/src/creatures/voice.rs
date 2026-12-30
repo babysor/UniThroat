@@ -350,6 +350,7 @@ impl CreatureVoice {
                     None => Vec::new(),
                 };
                 self.sim.set_body_softness(self.body_profile.softness);
+                self.sim.set_uncompressed_clone(self.body_profile.ref_emb[super::bio_cavity::BIO_REF_EMB_DIM - 1] > 0.5);
                 self.sim.control(&self.value, 0.0, self.ctrl_every as f64 / self.fs);
                 if let Some(net) = self.sim.net_mut() {
                     net.snap_to_targets();
@@ -358,6 +359,7 @@ impl CreatureVoice {
             }
         }
         self.sim.set_body_softness(self.body_profile.softness);
+        self.sim.set_uncompressed_clone(self.body_profile.ref_emb[super::bio_cavity::BIO_REF_EMB_DIM - 1] > 0.5);
         self.apply_tract_scale();
     }
 
@@ -574,8 +576,13 @@ impl CreatureVoice {
     fn control(&mut self) {
         let dt = self.ctrl_every as f64 / self.fs;
         self.eval_call();
+        // Percussive canine bark clones need responsive actuator/attack tracking; feline meows
+        // keep their natural smooth laryngeal glide (avoiding high-F0 pitch/vowel flutter), and
+        // all uncloned presets/breeds stay 100% bit-identical (`1.0`).
+        let is_wolf_clone = self.def.id == "wolf" && self.body_profile.ref_emb[super::bio_cavity::BIO_REF_EMB_DIM - 1] > 0.5;
+        let smooth_scale = if is_wolf_clone { 0.48 } else { 1.0 };
         for (i, p) in self.def.params.iter().enumerate() {
-            let tau = p.smooth.unwrap_or(0.03);
+            let tau = p.smooth.unwrap_or(0.03) * smooth_scale;
             let a = 1.0 - exp(-dt / js_max(0.001, tau));
             let cur = self.value[i];
             let tgt = self.target[i];
@@ -590,8 +597,12 @@ impl CreatureVoice {
         }
         let goal = js_max(self.gate_target, self.call_gate);
         let gt = self.def.gate_times.unwrap_or(DEFAULT_GATE_TIMES);
-        let tau = if goal > self.gate { gt.attack } else { gt.release };
-        self.gate += (goal - self.gate) * (1.0 - exp(-dt / tau));
+        let tau = if goal > self.gate {
+            gt.attack * if is_wolf_clone { 0.48 } else { 1.0 }
+        } else {
+            gt.release * if is_wolf_clone { 0.65 } else { 1.0 }
+        };
+        self.gate += (goal - self.gate) * (1.0 - exp(-dt / js_max(0.001, tau)));
         // what dies away must end at zero, not among the denormals (see `AirwayNetwork::flush_tiny`):
         // a breath let go would leave a denormal lung pressure feeding the whole airway
         tiny(&mut self.gate);

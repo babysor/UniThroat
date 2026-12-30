@@ -313,30 +313,30 @@ function extractPitchCandsYin(
     const yinScore = 1.0 - val;
     let harmScore = 0;
     if (mag) {
+      // Formant-invariant harmonic comb (H1..H5) minus continuous inter-harmonic energy
+      // (0.5f0, 1.5f0, 2.5f0): when a dog's F1 (~520 Hz) boosts H2 above H1, odd harmonics
+      // at 1.5*(2f0) = 3f0 cleanly disambiguate the true fundamental without brittle thresholds.
       const e1 = specAt(hz) / specPeak;
       const e2 = specAt(hz * 2) / specPeak;
       const e3 = specAt(hz * 3) / specPeak;
       const e4 = specAt(hz * 4) / specPeak;
+      const e5 = specAt(hz * 5) / specPeak;
       const eHalf = hz * 0.5 >= fMin ? specAt(hz * 0.5) / specPeak : 0;
       const eOdd1 = hz * 0.5 >= fMin ? specAt(hz * 1.5) / specPeak : 0;
       const eOdd2 = hz * 0.5 >= fMin ? specAt(hz * 2.5) / specPeak : 0;
-      const oddSupport = 0.5 * (eOdd1 + eOdd2);
       const tau2 = tau * 2;
       const yinAt2 = tau2 <= maxLag ? cmnd[tau2] : 1.0;
-      const halfHit =
-        (eHalf > 0.09 && (eHalf > e1 * 0.16 || yinAt2 < val + 0.24)) ||
-        (oddSupport > 0.16 && yinAt2 < val + 0.26);
+      // Continuous subharmonic support factor (0 when 2x lag has no periodicity, 1 when equally periodic)
+      const subYin = clamp((val + 0.28 - yinAt2) / 0.28, 0, 1);
+      const subEv = Math.max(eHalf * 1.35, 0.70 * eOdd1 + 0.45 * eOdd2);
+      const octavePenalty = subYin * clamp(subEv * 1.55, 0, 0.95);
       const eThird = hz / 3 >= fMin && hz > 450 ? specAt(hz / 3) / specPeak : 0;
       const eTwoThird = hz / 3 >= fMin && hz > 450 ? specAt((hz * 2) / 3) / specPeak : 0;
       const tau3 = tau * 3;
       const yinAt3 = tau3 <= maxLag ? cmnd[tau3] : 1.0;
-      const thirdHit = hz > 450 && (eThird > 0.08 || eTwoThird > 0.18) && yinAt3 < val + 0.28;
-      const octavePenalty = halfHit
-        ? 0.72 * Math.max(eHalf, oddSupport, 0.50)
-        : thirdHit
-          ? 0.64 * Math.max(eThird, eTwoThird, 0.45)
-          : 0;
-      harmScore = 0.46 * e1 + 0.28 * e2 + 0.16 * e3 + 0.10 * e4 - octavePenalty;
+      const thirdYin = hz > 450 ? clamp((val + 0.28 - yinAt3) / 0.28, 0, 1) : 0;
+      const thirdPenalty = thirdYin * clamp(Math.max(eThird * 1.2, eTwoThird * 0.9) * 1.2, 0, 0.85);
+      harmScore = 0.25 * e1 + 0.26 * e2 + 0.21 * e3 + 0.16 * e4 + 0.12 * e5 - Math.max(octavePenalty, thirdPenalty);
     }
     out.push({ hz, voicing: clamp(yinScore, 0, 1), score: yinScore * 1.15 + harmScore * 0.85 });
   }
@@ -783,9 +783,10 @@ export function extractAnimalClone(
   let hiHissFrames = 0;
 
   for (let fi = 0; fi < nFrames; fi++) {
-    // Crisp noise-gate floor so inter-bark / inter-chirp gaps drop cleanly to gate=0
-    const gRaw = clamp((fRms[fi] / frameMaxRms - 0.075) / 0.90, 0, 1);
-    fGate[fi] = gRaw < 0.02 ? 0 : Math.pow(gRaw, 0.78);
+    // Crisp noise-gate floor while preserving expressive descending meow/bark tails
+    const gFloor = speciesId === "cat" ? 0.045 : 0.065;
+    const gRaw = clamp((fRms[fi] / frameMaxRms - gFloor) / (1.0 - gFloor), 0, 1);
+    fGate[fi] = gRaw < 0.015 ? 0 : Math.pow(gRaw, speciesId === "wolf" ? 0.72 : 0.76);
     if (fGate[fi] > 0.14) {
       activeFrames++;
       activeCentroids.push(fCentroid[fi]);
@@ -826,24 +827,28 @@ export function extractAnimalClone(
     }
   }
 
-  // Fill unvoiced/silent & low-SNR tail frames smoothly from reliable high-gate voiced anchors
-  // (prevents exaggerated terminal pitch warble and watery rapid bird FM jitter!)
+  // Fill unvoiced/silent frames smoothly while guarding low-SNR tails against spurious pitch jumps
   const cleanPitch = new Float32Array(nFrames);
   let lastGood = medianF0;
-  const pAlpha = speciesId === "songbird" ? 0.52 : 0.65;
+  const pAlpha = speciesId === "songbird" ? 0.52 : 0.68;
+  const relGateMin = speciesId === "cat" ? 0.18 : 0.16;
+  const relVoicMin = speciesId === "cat" ? 0.32 : 0.30;
   for (let fi = 0; fi < nFrames; fi++) {
-    const reliable = fGate[fi] > 0.22 && fVoicing[fi] > 0.34 && pitchMed[fi] >= ref.f0Min && pitchMed[fi] <= ref.f0Max;
+    const pCand = pitchMed[fi];
+    const inRange = pCand >= ref.f0Min && pCand <= ref.f0Max;
+    const tailJump = fGate[fi] < 0.30 && inRange && Math.abs(Math.log2(pCand / Math.max(20, lastGood))) > 0.22;
+    const reliable = fGate[fi] > relGateMin && fVoicing[fi] > relVoicMin && inRange && !tailJump;
     if (reliable) {
-      lastGood = Math.exp(Math.log(lastGood) * (1 - pAlpha) + Math.log(pitchMed[fi]) * pAlpha);
+      lastGood = Math.exp(Math.log(lastGood) * (1 - pAlpha) + Math.log(pCand) * pAlpha);
       cleanPitch[fi] = lastGood;
     } else {
-      cleanPitch[fi] = lastGood * (fGate[fi] > 0.04 ? 0.96 : 1.0);
+      cleanPitch[fi] = lastGood * (fGate[fi] > 0.03 ? 0.97 : 1.0);
     }
   }
   // Backward fill leading frames before first reliable voiced frame
   let nextGood = medianF0;
   for (let fi = nFrames - 1; fi >= 0; fi--) {
-    if (fGate[fi] > 0.22 && fVoicing[fi] > 0.34 && pitchMed[fi] >= ref.f0Min && pitchMed[fi] <= ref.f0Max) {
+    if (fGate[fi] > relGateMin && fVoicing[fi] > relVoicMin && pitchMed[fi] >= ref.f0Min && pitchMed[fi] <= ref.f0Max) {
       nextGood = cleanPitch[fi];
     } else if (fi < nFrames / 3) {
       cleanPitch[fi] = nextGood;
@@ -948,26 +953,25 @@ export function extractAnimalClone(
     const flux = fFlux[fi];
 
     if (speciesId === "wolf") {
-      // Grounded in Stage 3 u*(t) physical inversion across 75 real canine barks & 48 howls:
-      // full jaw opening (0.22..0.88), chest-resonant bark pressure (22..27), dynamic tongue sweep
-      // (0.18..0.82), and pitch-adaptive roughness (cleaner tonal core on small high-F0 barks,
-      // richer pharyngeal/nasal chest resonance on deep large dogs).
-      const onsetKick = isCanineBark ? clamp((flux - 0.22) * 1.15, 0, 1) * g : 0;
-      const smallDog = clamp((p - 460) / 300, 0, 1);
+      // Crisp canine bark & growl trajectories: rapid pressure/jaw snap with voiced-grit
+      // roughness (0.16..0.72) so short barks preserve a forceful voiced core beneath throaty grit.
+      const onsetKick = isCanineBark ? clamp((flux - 0.18) * 1.35, 0, 1) * g : 0;
+      const smallDog = clamp((p - 460) / 320, 0, 1);
+      const aper = clamp(1 - voic + 0.26 * flat, 0, 1);
       const mouth = isCanineBark
-        ? clamp(0.22 + 0.48 * Math.pow(g, 0.78) + 0.14 * clamp((cent - 600) / 2000, 0, 1) + 0.08 * onsetKick, 0.16, 0.88)
+        ? clamp(0.24 + 0.50 * Math.pow(g, 0.74) + 0.14 * clamp((cent - 580) / 1900, 0, 1) + 0.10 * onsetKick, 0.16, 0.92)
         : clamp(0.18 + 0.28 * g + 0.14 * clamp((cent - 600) / 2000, 0, 1), 0.14, 0.62);
       const rough = isCanineBark
-        ? clamp((0.26 - 0.10 * smallDog) + (0.38 - 0.12 * smallDog) * clamp(1 - voic + 0.22 * flat, 0, 1) + 0.10 * onsetKick, 0.14, 0.68 - 0.16 * smallDog)
-        : clamp(0.06 + 0.22 * clamp(1 - voic + 0.25 * flat, 0, 1), 0.04, 0.34);
+        ? clamp((0.24 - 0.08 * smallDog) + (0.40 - 0.12 * smallDog) * aper + 0.12 * onsetKick, 0.14, 0.70 - 0.14 * smallDog)
+        : clamp(0.06 + 0.28 * aper, 0.04, 0.42);
       const tongue = isCanineBark
-        ? clamp(0.20 + 0.44 * g + 0.20 * clamp((cent - 650) / 1850, 0, 1), 0.16, 0.84)
+        ? clamp(0.18 + 0.46 * g + 0.22 * clamp((cent - 620) / 1800, 0, 1), 0.14, 0.88)
         : clamp(0.14 + 0.35 * clamp((cent - 650) / 1850, 0, 1), 0.10, 0.55);
       const nasal = isCanineBark
-        ? clamp(0.12 - 0.06 * smallDog + 0.10 * clamp((cent - 900) / 1800, 0, 1), 0.04, 0.26)
+        ? clamp(0.10 - 0.05 * smallDog + 0.10 * clamp((cent - 900) / 1800, 0, 1), 0.04, 0.24)
         : clamp(0.10 + 0.20 * (1 - rough) * clamp((p - 460) / 550, 0, 1), 0.06, 0.32);
-      const pHi = isCanineBark ? 26.8 - 2.2 * smallDog : 15.8;
-      const pressure = clamp(ref.pressureLo + (pHi - ref.pressureLo) * Math.pow(g, 0.72) + 1.6 * onsetKick, ref.pressureLo, 27.5);
+      const pHi = isCanineBark ? 27.0 - 2.0 * smallDog : 16.0;
+      const pressure = clamp(ref.pressureLo + (pHi - ref.pressureLo) * Math.pow(g, 0.68) + 2.0 * onsetKick, ref.pressureLo, 27.8);
       dense.push({
         t,
         gate: g,
@@ -978,14 +982,13 @@ export function extractAnimalClone(
       });
     } else if (speciesId === "cat") {
       const hissFrame = isCatHiss || (fHiRatio[fi] > 0.46 && voic < 0.30 && g > 0.15) ? clamp(0.65 + 0.35 * fHiRatio[fi], 0, 1) : 0;
-      const purrFrame = isCatPurr ? 0.95 : purrDet.strength > 0.45 && cent < 1350 && g > 0.15 ? 0.48 : 0;
-      // Grounded in Stage 3 u*(t) feline meow inversion: wider expressive mouth opening (up to 0.72
-      // on bright sustained meows) and steady tail pressure support without harsh high-F0 squeal.
-      const vowel = clamp(0.66 - fVowelRatio[fi] * 0.028, 0.20, 0.90);
-      const gHold = Math.pow(g, 0.82);
-      const mouth = hissFrame > 0.4 ? 0.78 : purrFrame > 0.7 ? 0.04 : clamp(0.12 + 0.42 * gHold + 0.14 * (1 - vowel), 0.10, 0.72);
-      const nasal = hissFrame > 0.4 ? 0.02 : purrFrame > 0.7 ? 0.85 : clamp(0.24 + 0.48 * (1 - mouth), 0.16, 0.86);
-      const pressure = clamp(ref.pressureLo + (13.6 - ref.pressureLo) * gHold, ref.pressureLo, 13.8);
+      const purrFrame = isCatPurr ? 0.95 : purrDet.strength > 0.45 && cent < 1150 && p < 420 && g > 0.15 ? 0.48 : 0;
+      // Sweet modal feline vowel glide ('m -> ee -> aa -> ow') without overblowing into metallic rasp
+      const vowel = clamp(0.66 - fVowelRatio[fi] * 0.030, 0.18, 0.90);
+      const gHold = Math.pow(g, 0.78);
+      const mouth = hissFrame > 0.4 ? 0.78 : purrFrame > 0.7 ? 0.04 : clamp(0.10 + 0.44 * gHold + 0.15 * (1 - vowel), 0.10, 0.74);
+      const nasal = hissFrame > 0.4 ? 0.02 : purrFrame > 0.7 ? 0.85 : clamp(0.22 + 0.52 * (1 - mouth), 0.14, 0.88);
+      const pressure = clamp(ref.pressureLo + (13.4 - ref.pressureLo) * gHold, ref.pressureLo, 13.6);
       dense.push({
         t,
         gate: g,
@@ -1303,9 +1306,17 @@ export function extractRefTimbreEmb(pcm24: Float32Array): number[] {
   }
   wSum += 1e-12;
   const db = new Float64Array(24);
-  let avg = 0;
+  let peakDb = -1e9;
   for (let k = 0; k < 24; k++) {
     db[k] = 10 * Math.log10(ltasPow[k] / wSum + 1e-12);
+    if (db[k] > peakDb) peakDb = db[k];
+  }
+  // Floor dead/bandlimited bands at peak - 36 dB BEFORE centering so narrowband/phone recordings
+  // never shift vocal-band features out-of-distribution (matches Python `extract_ref_timbre_emb_np`).
+  const floorDb = peakDb - 36.0;
+  let avg = 0;
+  for (let k = 0; k < 24; k++) {
+    if (db[k] < floorDb) db[k] = floorDb;
     avg += db[k];
   }
   avg /= 24;

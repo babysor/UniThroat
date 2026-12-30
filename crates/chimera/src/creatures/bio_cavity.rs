@@ -1,4 +1,4 @@
-//! Pure-Rust Streaming 8-Species Bio-Cavity (`CHBC0002`..`CHBC0004`).
+//! Pure-Rust Streaming 8-Species Bio-Cavity (`CHBC0002`..`CHBC0005`).
 //!
 //! Transforms CHIMERA's real-time FDTD animal vocal-tract waveform (`x48` @ 48 kHz) into rich,
 //! photorealistic biological acoustics while preserving 100% of live FDTD pitch, mouth opening,
@@ -25,6 +25,7 @@ use std::sync::Arc;
 pub const BIO_CAVITY_MAGIC_V2: &[u8; 8] = b"CHBC0002";
 pub const BIO_CAVITY_MAGIC_V3: &[u8; 8] = b"CHBC0003";
 pub const BIO_CAVITY_MAGIC_V4: &[u8; 8] = b"CHBC0004";
+pub const BIO_CAVITY_MAGIC_V5: &[u8; 8] = b"CHBC0005";
 
 /// Dimension of the individual animal reference timbre embedding (`ref_emb[32]`) in `CHBC0004`.
 /// `[0..24]` = 24-band biological log-spaced active-frame LTAS (`50 Hz .. 11.5 kHz`, zero-mean / 14 dB),
@@ -510,23 +511,27 @@ pub struct BioCavityWeights {
     head: QLinearI8,
     sp_head_down: Vec<QLinearI8>,
     sp_head_up: Vec<QLinearI8>,
-    // CHBC0004 optional individual animal reference timbre conditioning (zero per-frame overhead!)
+    // CHBC0004/CHBC0005 optional individual animal reference timbre conditioning (zero per-frame matmuls!)
+    // CHBC0004 uses static `ref_head_out`; CHBC0005 retires it for multiplicative `ref_final_gamma` on `final_norm(h)`.
     ref_fc1: Option<QLinearI8>,
     ref_film_gamma: Vec<QLinearI8>,
     ref_film_beta: Vec<QLinearI8>,
     ref_head_out: Option<QLinearI8>,
+    ref_final_gamma: Option<QLinearI8>,
 }
 
 impl BioCavityWeights {
     pub fn from_bytes(data: &[u8]) -> Result<Arc<Self>, String> {
         let mut r = Reader::new(data);
         let magic = r.take(8)?;
-        let (is_v3, is_v4) = if magic == BIO_CAVITY_MAGIC_V2 {
-            (false, false)
+        let (is_v3, is_v4, is_v5) = if magic == BIO_CAVITY_MAGIC_V2 {
+            (false, false, false)
         } else if magic == BIO_CAVITY_MAGIC_V3 {
-            (true, false)
+            (true, false, false)
         } else if magic == BIO_CAVITY_MAGIC_V4 {
-            (true, true)
+            (true, true, false)
+        } else if magic == BIO_CAVITY_MAGIC_V5 {
+            (true, true, true)
         } else {
             return Err(format!("bad BioCavity magic: {:?}", magic));
         };
@@ -546,7 +551,14 @@ impl BioCavityWeights {
         let ok_ver = (!is_v3 && version == 2 && (64..=256).contains(&n_mels))
             || (is_v3 && !is_v4 && version == 3 && (64..=256).contains(&n_mels) && (1..=128).contains(&adapter_rank))
             || (is_v4
+                && !is_v5
                 && version == 4
+                && (64..=256).contains(&n_mels)
+                && (1..=128).contains(&adapter_rank)
+                && ref_dim == BIO_REF_EMB_DIM
+                && (16..=512).contains(&ref_hidden))
+            || (is_v5
+                && version == 5
                 && (64..=256).contains(&n_mels)
                 && (1..=128).contains(&adapter_rank)
                 && ref_dim == BIO_REF_EMB_DIM
@@ -634,6 +646,7 @@ impl BioCavityWeights {
         let mut ref_film_gamma = Vec::new();
         let mut ref_film_beta = Vec::new();
         let mut ref_head_out = None;
+        let mut ref_final_gamma = None;
         if is_v4 {
             ref_fc1 = Some(QLinearI8::parse(&mut r, ref_hidden, ref_dim)?);
             ref_film_gamma.reserve(n_blocks);
@@ -642,7 +655,11 @@ impl BioCavityWeights {
                 ref_film_gamma.push(QLinearI8::parse(&mut r, d_model, ref_hidden)?);
                 ref_film_beta.push(QLinearI8::parse(&mut r, d_model, ref_hidden)?);
             }
-            ref_head_out = Some(QLinearI8::parse(&mut r, head_rows, ref_hidden)?);
+            if is_v5 {
+                ref_final_gamma = Some(QLinearI8::parse(&mut r, d_model, ref_hidden)?);
+            } else {
+                ref_head_out = Some(QLinearI8::parse(&mut r, head_rows, ref_hidden)?);
+            }
         }
 
         Ok(Arc::new(Self {
@@ -669,6 +686,7 @@ impl BioCavityWeights {
             ref_film_gamma,
             ref_film_beta,
             ref_head_out,
+            ref_final_gamma,
         }))
     }
 }
@@ -747,10 +765,11 @@ pub struct BioCavityState {
     head_out: Vec<f32>,
     adapter_mid: Vec<f32>,
     adapter_delta: Vec<f32>,
-    // Precomputed per-block effective FiLM (sp + ref) & head residual for CHBC0003/CHBC0004
+    // Precomputed per-block effective FiLM (sp + ref), CHBC0005 final multiplicative gamma, & CHBC0004 head residual
     eff_sp_gamma: Vec<Vec<f32>>,
     eff_sp_beta: Vec<Vec<f32>>,
     ref_head_delta: Vec<f32>,
+    ref_final_gamma: Vec<f32>,
     ref_mid: Vec<f32>,
     ref_tmp: Vec<f32>,
     has_eff_film: bool,
@@ -787,6 +806,7 @@ impl BioCavityState {
             }
         }
         let ref_head_delta = vec![0.0; if w.ref_head_out.is_some() { head_rows } else { 0 }];
+        let ref_final_gamma = vec![0.0; if w.ref_final_gamma.is_some() { d } else { 0 }];
         let ref_mid = vec![0.0; w.ref_hidden];
         let ref_tmp = vec![0.0; if w.ref_hidden > 0 { d } else { 0 }];
         let in_u_ring_len = w.total_la_frames + 2;
@@ -840,6 +860,7 @@ impl BioCavityState {
             eff_sp_gamma,
             eff_sp_beta,
             ref_head_delta,
+            ref_final_gamma,
             ref_mid,
             ref_tmp,
             has_eff_film,
@@ -869,13 +890,14 @@ impl BioCavityState {
             }
         }
         self.ref_head_delta.fill(0.0);
+        self.ref_final_gamma.fill(0.0);
         self.ref_active = false;
 
         let Some(e) = emb else { return };
         if e[BIO_REF_EMB_DIM - 1] <= 1e-4 {
             return;
         }
-        let (Some(fc1), Some(head_out)) = (self.w.ref_fc1.as_ref(), self.w.ref_head_out.as_ref()) else {
+        let Some(fc1) = self.w.ref_fc1.as_ref() else {
             return;
         };
         fc1.apply(e, &mut self.q_scratch, &mut self.ref_mid);
@@ -892,7 +914,11 @@ impl BioCavityState {
                 self.eff_sp_beta[bi][c] += self.ref_tmp[c];
             }
         }
-        head_out.apply(&self.ref_mid, &mut self.q_scratch, &mut self.ref_head_delta);
+        if let Some(fg) = self.w.ref_final_gamma.as_ref() {
+            fg.apply(&self.ref_mid, &mut self.q_scratch, &mut self.ref_final_gamma);
+        } else if let Some(head_out) = self.w.ref_head_out.as_ref() {
+            head_out.apply(&self.ref_mid, &mut self.q_scratch, &mut self.ref_head_delta);
+        }
         self.ref_active = true;
     }
 
@@ -1120,6 +1146,12 @@ impl BioCavityState {
         let w = &self.w;
         let d = w.d_model;
         w.final_norm.apply(&self.h[..d], &mut self.ln_out[..d]);
+        // CHBC0005: signal-dependent multiplicative final FiLM before both frozen heads (no static bias!)
+        if self.ref_active && !self.ref_final_gamma.is_empty() {
+            for c in 0..d {
+                self.ln_out[c] *= 1.0 + self.ref_final_gamma[c];
+            }
+        }
         w.head.apply(&self.ln_out[..d], &mut self.q_scratch, &mut self.head_out);
         if w.adapter_rank > 0 {
             w.sp_head_down[self.species_idx].apply(&self.ln_out[..d], &mut self.q_scratch, &mut self.adapter_mid);
@@ -1131,8 +1163,8 @@ impl BioCavityState {
                 self.head_out[i] += self.adapter_delta[i];
             }
         }
-        if self.ref_active {
-            // Smooth activity fade on the static head offset: zero inter-bark buzz without cutting soft tails
+        if self.ref_active && !self.ref_head_delta.is_empty() {
+            // Legacy CHBC0004 smooth fade on static head offset
             let ref_w = (self.in_env / 0.0015).clamp(0.0, 1.0) as f32;
             if ref_w > 1e-4 {
                 for i in 0..self.head_out.len() {

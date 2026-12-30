@@ -43,6 +43,9 @@ pub struct Wolf {
     /// Previous gate & transient bark-onset air-burst state (active only for scaled/breed dogs so 1.0 default stays bit-identical).
     prev_gate: f64,
     onset_burst: f64,
+    /// When true (cloned animal with active `ref_emb`), expose full physical fold chaos/ventricular
+    /// biphonation & wide jaw snaps without inheriting conservative Breed-preset compression.
+    uncompressed_clone: bool,
 }
 
 fn create(fs: f64) -> Box<dyn CreatureSim> {
@@ -116,6 +119,7 @@ pub(crate) fn create_scaled(fs: f64, tract_scale: f64, muzzle_ratio: f64) -> Box
         softness: 0.0,
         prev_gate: 0.0,
         onset_burst: 0.0,
+        uncompressed_clone: false,
     })
 }
 
@@ -134,6 +138,9 @@ impl CreatureSim for Wolf {
     }
     fn set_body_softness(&mut self, softness: f64) {
         self.softness = clamp(softness, -0.40, 0.45);
+    }
+    fn set_uncompressed_clone(&mut self, on: bool) {
+        self.uncompressed_clone = on;
     }
     fn dc_block_hz(&self) -> f64 {
         10.0
@@ -167,33 +174,40 @@ impl CreatureSim for Wolf {
         let brachy = if scaled { clamp((0.88 - mr) / 0.26, 0.0, 1.0) } else { 0.0 };
 
         let f = &mut self.folds.params;
-        // Clean, richly voiced canine vocal folds for CHBC0002 & pure FDTD:
-        // keep Mastiff low-F0 ventricular cap and moderate bark roughness so giant hounds & retrievers
-        // produce sustained voiced chesty barks rather than damped pneumatic thumps.
-        let eff_rough = if scaled { clamp(rough * 0.78, 0.0, 0.58) } else { rough };
+        // Breed presets (`scaled && !uncompressed_clone`) retain their calibrated gentle compression
+        // for 0.000000 bit-identity; cloned voices expose the full physically stable canine larynx
+        // (explosive bark transients, ventricular growl/biphonation, and bilateral fold chaos).
+        let breed_cap = scaled && !self.uncompressed_clone;
+        let eff_rough = if breed_cap {
+            clamp(rough * 0.78, 0.0, 0.58)
+        } else if self.uncompressed_clone {
+            clamp(rough * 0.92, 0.0, 0.72)
+        } else {
+            rough
+        };
         let burst_pitch = if scaled { 1.0 + 0.015 * burst * eff_rough } else { 1.0 };
         f.f0 = p[PITCH] * burst_pitch * (1.0 + (0.010 + 0.020 * eff_rough) * clamp(self.breath_sm, -1.8, 1.8));
         f.area_scale = (0.46 + 0.16 * eff_rough) * a_sc;
         f.abduction = 0.010 * a_sc;
         f.chink = (0.015 * (1.0 - 0.5 * eff_rough) + 0.014 * js_max(0.0, soft)) * a_sc;
-        let f0_vent = if scaled { 0.18 + 0.82 * smoothstep(120.0, 240.0, p[PITCH]) } else { 1.0 };
-        let vent_cap = if scaled { 0.28 } else { 1.0 };
+        let f0_vent = if breed_cap { 0.18 + 0.82 * smoothstep(120.0, 240.0, p[PITCH]) } else { 1.0 };
+        let vent_cap = if breed_cap { 0.28 } else if self.uncompressed_clone { 0.44 } else { 1.0 };
         f.asymmetry = clamp(
             0.08 + 0.88 * eff_rough + 0.07 * self.breath_sm - 0.12 * soft,
             0.0,
-            if scaled { 0.62 } else { 1.0 },
+            if breed_cap { 0.62 } else if self.uncompressed_clone { 0.74 } else { 1.0 },
         );
         f.ventricular = js_min(vent_cap, 0.78 * eff_rough * eff_rough * f0_vent);
-        let large_sustain = if scaled && a_sc > 1.02 { 0.88 } else { 1.0 };
+        let large_sustain = if breed_cap && a_sc > 1.02 { 0.88 } else { 1.0 };
         f.damp = clamp((0.80 - 0.24 * eff_rough) * (1.0 + 0.42 * soft) * large_sustain, 0.42, 1.65);
         f.a0_rest = clamp(0.30 - 0.10 * eff_rough + 0.08 * soft, 0.16, 0.52);
         f.conv_ratio = 0.66 - 0.08 * eff_rough;
         f.zipper_frac = 0.062 - 0.044 * eff_rough;
         f.return_frac = clamp(0.055 - 0.038 * eff_rough + 0.045 * soft, 0.014, 0.20);
         f.fillet = clamp(0.022 - 0.015 * eff_rough + 0.022 * soft, 0.006, 0.09);
-        f.flutter = if scaled { 0.095 + 0.09 * eff_rough } else { 0.085 + 0.12 * rough };
+        f.flutter = if breed_cap { 0.095 + 0.09 * eff_rough } else { 0.085 + 0.12 * rough };
         f.drift_depth = 0.022 + 0.022 * eff_rough;
-        f.turb_jitter = if scaled { 0.040 + 0.062 * eff_rough } else { 0.035 + 0.085 * rough };
+        f.turb_jitter = if breed_cap { 0.040 + 0.062 * eff_rough } else { 0.035 + 0.085 * rough };
 
         // Pharyngeal cavity widens subtly on rounded "oo" howls & deep chest growls
         let ph_areas = fill_areas(
@@ -203,8 +217,8 @@ impl CreatureSim for Wolf {
         );
         a.net.set_tube_targets(a.pharynx, ph_areas, None, None);
 
-        // Long canine muzzle: keep slight lip resonance on scaled barks so oral cavity never collapses into flat pneumatic thump
-        let eff_mouth = if scaled && mouth > 0.74 { 0.74 + 0.40 * (mouth - 0.74) } else { mouth };
+        // Long canine muzzle: keep slight lip resonance on breed barks; cloned voices use full jaw snap
+        let eff_mouth = if breed_cap && mouth > 0.74 { 0.74 + 0.40 * (mouth - 0.74) } else { mouth };
         let or_areas = fill_areas(
             a.oral,
             |u| {

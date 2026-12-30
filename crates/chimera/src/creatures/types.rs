@@ -315,6 +315,9 @@ pub trait CreatureSim: Send {
     fn flush_tiny(&mut self) {}
     /// optional individual vocal-fold closure softness (`-0.4..+0.45`; 0 = species default)
     fn set_body_softness(&mut self, _softness: f64) {}
+    /// Expose full physically stable laryngeal dynamic range for reference-cloned voices
+    /// while leaving uncloned presets and breeds mathematically bit-identical.
+    fn set_uncompressed_clone(&mut self, _on: bool) {}
 }
 
 #[derive(Serialize)]
