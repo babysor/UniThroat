@@ -2,7 +2,7 @@
 
 [English](../README.md) · **简体中文** · [日本語](README_JA.md)
 &nbsp;&nbsp;|&nbsp;&nbsp;
-[实时 3D 预览](#live-preview) · [六大模态](#modalities) · [跨物种](#species) · [基准评测](#benchmarks) · [系统架构](#architecture) · [快速开始](#quick-start) · [REST API](#rest-api)
+[在线 3D Studio](https://babysor.github.io/UniversalThroat/) · [快速开始](#quick-start) · [生态集成](#integrations) · [架构与基准](#architecture)
 
 <br />
 
@@ -10,44 +10,39 @@
   <img src="banner.jpg" alt="Universal Throat — 点击播放宣传片（请打开声音）" width="100%" />
 </a>
 
-<br />
+<h3>Universal Throat — 可演奏的 3D 物理声道</h3>
 
-<h3>在浏览器里实时呼吸的 3D 物理声道（Rust · WASM SIMD128 · WebGPU）</h3>
+基于 **Rust · WASM SIMD128 · WebGPU** 的实时物理声道引擎 —— **100% 离线**、**音频线程 0 堆分配**、零录音采样。
 
-**零安装、零 Python、零录音采样**：打开网页即可 **5 秒离线克隆声音**、像捏脸一样重塑声道解剖，实时说中 / 英 / 日文与 IPA、带情绪演绎、纯物理唱歌、Beatbox，甚至化身为鸣禽、海豹、狼与大象等 **8 种生灵** —— **100% 离线运行**。
-
-[**如果它唱了一首从没唱过的歌，你还能听出是自家猫吗？**](https://babysor.github.io/UniversalThroat/?mode=cat) 听一声喵，再从三段歌声里选。可用合成示例，也可选自家录音。[实验说明](whose-meow.md)
-
-[**♫ 2026 牛马年会**](https://babysor.github.io/UniversalThroat/?mode=party) · 点一下开唱，按住叫上全公司。听完换一首，一共五个年末段子。
-
-<br />
-
-[![GitHub Stars](https://img.shields.io/github/stars/babysor/UniversalThroat?style=for-the-badge&logo=github&color=D97706&label=GitHub_Star)](https://github.com/babysor/UniversalThroat)
-&nbsp;
 [![在线体验 3D Studio](https://img.shields.io/badge/在线体验_3D_Studio-零安装直玩-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniversalThroat/)
 &nbsp;
 [![观看演示片](https://img.shields.io/badge/观看演示片-请打开声音-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
-[![快速开始](https://img.shields.io/badge/快速开始-CLI_与_Web-181715?style=for-the-badge&logo=rust&logoColor=white)](#quick-start)
-&nbsp;
-[![REST API](https://img.shields.io/badge/REST_API-兼容_OpenAI-3A5BC7?style=for-the-badge&logo=fastapi&logoColor=white)](#rest-api)
+[![下载预编译 CLI v2.0.1](https://img.shields.io/badge/下载预编译_CLI-v2.0.1-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniversalThroat/releases/latest)
 
-<br />
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/kpi-strip-zh-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/kpi-strip-zh-light.svg" />
-  <img alt="Universal Throat 核心指标：UTMOSv2 3.693、Seed-TTS 英文 2.09% norm WER、~700 B 声道克隆、0 B 音频线程分配、11.81 MB 纯物理英文默认包（总计 21.8 MB）" src="assets/kpi-strip-zh-light.svg" width="100%" />
-</picture>
+<sub>
+直达在线体验：
+<a href="https://babysor.github.io/UniversalThroat/?mode=speak">朗读与 5 秒克隆</a> ·
+<a href="https://babysor.github.io/UniversalThroat/?mode=sing">演奏人声 (67 B)</a> ·
+<a href="https://babysor.github.io/UniversalThroat/?mode=bestiary">8 种动物与猫狗品种</a> ·
+<a href="https://babysor.github.io/UniversalThroat/?mode=beatbox">纯物理口技</a> ·
+<a href="https://babysor.github.io/UniversalThroat/?mode=cat">猫声盲听实验</a>
+&nbsp;·&nbsp;
+<a href="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
+</sub>
 
 </div>
 
 ---
 
-<a id="live-preview"></a>
-## 实时 3D 物理气道
+## 为什么要模拟发声器官？
 
-现代 TTS 把语音当作波形或离散 Token 的统计分布，不仅依赖庞大的服务端算力，一旦遇到未见过音素、极端滑音或非人声道就会崩溃。**Universal Throat** 直接模拟**发声器官本身** —— 肺部、动态拉链声门或鸣禽双声道鸣管、软组织声道壁、侧腔、舌头、下颌与双唇 —— 通过零堆内存分配的 **96–192 kHz 分支交错网格 FDTD 气道** 在实时中确定性求解。
+不同于依赖数 GB 神经声码器的传统 TTS，**Universal Throat** 直接用确定性的 **96–192 kHz 分支交错网格 FDTD 气道** 实时求解肺部、动态拉链声门 / 鸣禽双声道鸣管、软组织壁、侧腔、舌头、下颌与双唇：
+
+- **默认纯物理 V7 英文（~12 MB 按需加载）**：`0 B` 神经后处理（`0.42%` held16 WER），同时内置离线**中文**、**日文**与任意 **IPA** 合成，无需服务端与 GPU。
+- **5 秒浏览器端物理克隆（`~700 B .voice.json`）**：100% 本地 WebGPU / CPU 提取 87 维声道解剖参数（录音棚 Top-1 ID `97.2%`），零录音存储、可跨语种迁移。
+- **67 字节可演奏人声**：演唱中实时按住 `M`（闭唇哼唱）/ `O`（拢唇）/ `X`（闭唇闭鼻），确定性重演并导出三声部合唱 WAV（示例：[`Atlas-Hum.json`](examples/Atlas-Hum.json)）。
+- **超越人声**：纯物理 FDTD 口技、**8 种生灵**、**8 犬种 / 7 猫种 / 3 鸟种**、动物唱歌编排与本地[猫声盲听实验](whose-meow.md)。
 
 <table>
   <tr>
@@ -55,288 +50,153 @@
       <a href="https://babysor.github.io/UniversalThroat/">
         <img src="assets/demo-ct-airway.gif" alt="实时 3D CT 透明声道与 FDTD 气流粒子仿真" width="100%" />
       </a>
-      <br />
-      <strong>实时 3D CT 透明声道与气流仿真</strong><br />
-      <sub>真实舌肌运动、半透明 CT 气道与流体粒子 —— 零录音采样。</sub>
+      <sub><strong>实时 3D CT 透明声道与气流仿真</strong> — 真实舌肌运动与流体粒子</sub>
     </td>
     <td width="50%" align="center">
       <a href="https://babysor.github.io/UniversalThroat/">
         <img src="assets/demo-13-parts.gif" alt="13 层耦合解剖结构、实时肌肉 EMG 与声学遥测" width="100%" />
       </a>
-      <br />
-      <strong>13 层耦合器官与实时 EMG 遥测</strong><br />
-      <sub>梨状窝、会厌谷、蝶窦、脑神经通路与实时 F0 / F1 / F2 监控。</sub>
+      <sub><strong>13 层耦合器官与实时遥测</strong> — 梨状窝、会厌谷与实时 F0 / F1 / F2</sub>
     </td>
   </tr>
 </table>
-
-> [!TIP]
-> **一键直达体验（零安装 · 100% 离线 WebGPU / WASM）：**
-> [**说话与 5 秒麦克风克隆**](https://babysor.github.io/UniversalThroat/?mode=speak) ·
-> [**演奏人声**](https://babysor.github.io/UniversalThroat/?mode=sing) ·
-> [**纯物理 FDTD 口技**](https://babysor.github.io/UniversalThroat/?mode=beatbox) ·
-> [**8 种生灵与宠物克隆**](https://babysor.github.io/UniversalThroat/?mode=bestiary) ·
-> [**动物唱歌与旋律编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle) ·
-> [**猫声盲听实验**](https://babysor.github.io/UniversalThroat/?mode=cat) ·
-> [**2026 牛马年会**](https://babysor.github.io/UniversalThroat/?mode=party)
->
-> 打开[唱歌模式](https://babysor.github.io/UniversalThroat/?mode=sing)，点击循环播放。在 “back” 的长音上按住 **M** 闭唇哼唱，按 **O** 拢唇，按 **X** 同时关闭口鼻通路。松手后元音会回来。可以用三个声部重演，也能导出 WAV。[67 字节示例](examples/Atlas-Hum.json)记录了动作，乐谱和声线由引擎提供。
-
----
-
-<a id="modalities"></a>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/bento-modalities-zh-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/bento-modalities-zh-light.svg" />
-  <img alt="Universal Throat 六大发声模态：说话、声音克隆、歌唱、Beatbox、3D Studio 与 DAW、跨物种" src="assets/bento-modalities-zh-light.svg" width="100%" />
-</picture>
-
----
-
-<a id="species"></a>
-## 超越人声：八种生灵的纯物理声道
-
-因为声音直接涌现自 CGS 流体力学与声道几何，而不是背诵人类波形，切换物种只需要切换发声器官本身 —— 从**鸣禽的双声道鸣管（Syrinx）**到**大象长鼻声道**、**牛蛙鸣囊**与**威德尔海豹下行啁啾**，全程 100% 纯 FDTD 求解。
-
-<div align="center">
-  <a href="https://babysor.github.io/UniversalThroat/">
-    <img src="assets/plate-species.jpg" alt="Plate II — 跨物种比较发声解剖图谱：八种生灵的纯 FDTD 声道（鸣禽、猫、鳄鱼、大象、狼、牛蛙、麋鹿、威德尔海豹）" width="100%" />
-  </a>
-</div>
-
-### 🎶 动物唱歌与交互式旋律编排（一键直达示例）
-
-全部 8 种动物声道都可以准音高演唱任意旋律 —— 零采样、纯 Rust 零分配 `plan_creature_song_styled` 引擎，支持品种级标准音高量化与降噪版 `CHBC0002-v6` 混合相位 Bio-Cavity（覆盖猫、狗/狼与鸣禽）。点击下方任意链接即可直达对应物种与曲目，演唱中可实时切换“歌手”或切换 **🐶 汪汪弹唱 / 🐺 狼嚎美声**，也可展开内置的 **10 音阶可视化钢琴卷帘编排器** 自由写歌并一键复制分享链接：
-
-| 演唱动物 | 发声器官与声学亮点 | 示例曲目 | 快速直达 |
-|---|---|---|---|
-| 🐱 **家猫（喵声女高音）** | 连续“m-ee-aa-ow”猫咪滑音 + `CHBC0002-v6` 生物声腔（Astra `4.50` MOS） | 《小星星》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle) |
-| 🐕 **金毛（汪汪弹唱）** | 饱满胸腔共鸣的准音高“汪！”式主旋律 + `CHBC0002-v6` | 《小星星》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=dog&breed=dog_golden&song=twinkle&style=bark) |
-| 🐶 **柯基（汪汪弹唱）** | 音高自适应小型犬利落短“汪！”弹唱，节拍清晰零拖尾杂音 | 《铃儿响叮当》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=dog&breed=dog_corgi&song=jingle&style=bark) |
-| 🐺 **哈士奇 / 狼** | 连贯狼嚎滑音 + 气声起收与犬科胸腔共振（`CHBC0002-v6`） | 《欢乐颂》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode&style=howl) |
-| 🐦 **鸣禽（金丝雀鸣管）** | 双膜鸣管 + 降噪 `CHBC0002-v6` 羽化啾鸣起音与高频颤音 | 《铃儿响叮当》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=songbird&song=jingle) |
-| 🍼 **小奶猫 / 幼猫** | 标准音高量化 `0.62×` 幼猫声道 + 清脆甜糯高音喵唱 | 《生日快乐》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
-| 🐸 **牛蛙低音合唱** | 声囊动态鼓胀 + 律动呱鸣脉冲质感 | 《五声小调》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=frog&song=penta) |
-| 🦌 **落基山麋鹿** | 高音号角主旋律 + 句尾喉部粗犷收声 | 《玛丽有只小羊羔》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=elk&song=lamb) |
-
-> **小技巧**：URL 末尾加上 `&arrange=1`（如[直接打开猫咪编排网格](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle&arrange=1)）可自动展开音符编排器；编好旋律后点击右上角 **🔗 分享链接** 即可生成带自定义音符的专属直达链接。
-
----
-
-<a id="benchmarks"></a>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks-zh-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks-zh-light.svg" />
-  <img alt="Universal Throat 核心基准评测一览：UTMOSv2 3.693、Seed-TTS EN 2.09% norm WER、CHCL0003 16-0-0 全胜、97.2% Top-1 纯物理声音克隆" src="assets/benchmarks-zh-light.svg" width="100%" />
-</picture>
-
-<br />
-
-<details>
-<summary><strong>展开完整基准测试表、声音克隆评测与工程保证</strong></summary>
-
-<br />
-
-以下指标均在 48 kHz 生产环境 Rust 管线（`CHCF0002` + `ProsodyBrainV6` + `CHSM0001` + `flags & 64` `SemGate` + `CHCV0008` `soup_v3_v4s500` + `EMOF0001-Gold` + 原生 ZH/JA 声学腔体）上端到端测得，**训练全程严格 0.00 MOS/UTMOS/UTMOSv2 损失**，零评测集泄漏。
-
-### 1. 英文口语质量、Seed-TTS-Eval EN、克隆预设与 CJK
-
-| 测试集 | 指标 | 此前版本（`CHCV0002` / 冲刺前） | **当前版本（`CHSM0001` + `ProsodyBrainV6` + `CHCV0008` `soup_v3_v4s500`）** | 备注 |
-| :--- | :--- | :---: | :---: | :--- |
-| **80 句英文（`sentences.tsv`）** | 确定性 **`UTMOSv2`**（ALL80 / F40 / M40 / Held） | `3.6329` *（冲刺前）* | **3.6928 / 3.7029 / 3.6827 / 3.6472** | **`+0.0599`**（真实录音棚 `ORACLE_24 = 3.8274`）；`UTMOST 4.1868`（`4.2117` R1）· `WER 1.66%` |
-| **40 句未见表现力测试（`expr40`）** | 确定性 **`UTMOSv2`** / `whisper-small.en` WER | `3.5917` / `0.83%` | **3.6390** / **0.62%** *（3/484）* | **`+0.0473`** `UTMOSv2` · 未见表现力句子 WER 下降 `-25%` |
-| **官方 `Seed-TTS-Eval EN`（1,088 句）** | `whisper-large-v3` WER（Official Mean / Corpus / Norm） | `2.657%` / `2.575%` *（M2）* | **2.413% / 2.397% / 2.091%** *（M `2.23% / 1.85%`）* | **81.43%** 完全匹配（`250/11,943` norm）；全量 1,088 句 **`UTMOSv2 3.6357`** · `UTMOST 4.0704 / eMOS 4.3282` |
-| **6 个英文克隆录音棚预设（`PRE6`）** | `UTMOSv2` / `UTMOST`（`DEV6` 36 · 未见 `VAL12` 72） | `3.4224 / 3.8429` *（DEV6）* | **3.5477 / 3.8733** *（DEV6）* · **3.5315 / 3.8675** *（VAL12）* | `ML/MF/MH/FI/FA/FC` 物理预设优化（18 句 v2 `+0.0686`；`FC 3.498 / 3.973`，`1.07%` WER） |
-| **5 种情绪 `EMOF0001-Gold`** | `EMO5`（40 句）`UTMOST` / `UTMOSv2` | `3.4132 / 3.3557` | **3.4070 / 3.3593** *（Neutral `3.979 / 3.603`）* | 137.6 KB FP16 FiLM，`0–150%` 强度，Neutral 比特级一致 |
-| **中文（`CHCL0003` CJK LoRA）** | 盲测对比 Plan A（`Nat / Fid / Pron`）· CER · SHEET | Plan A `3.95 / 4.33 / 6.26` | **8–0–0 全胜**（`4.45 / 5.15 / 6.45`）· **1.30% CER** · **4.0607** | Nat +0.50 / Fid +0.82；英文比特级一致 |
-| **日文（`CHCL0003` CJK LoRA）** | 盲测对比 Plan A（`Nat / Fid / Pron`）· SHEET | Plan A `4.64 / 4.77 / 6.92` | **8–0–0 全胜**（`5.79 / 6.25 / 7.30`）· **4.1090** | Nat +1.15 / Fid +1.48；内置 4 个精调日文预设 |
-| **CSD 50 首唱歌（纯 FDTD）** | 综合距离（↓） | `0.557` | **0.557** *（0 漏音）* | 真人歌手基准：`0.00`（完全旁路腔体） |
-
-> **关键工程保证**：
-> - **默认 100% 浏览器离线（WebGPU + WASM SIMD128）**：说话合成在独立的 48 kHz Web Worker（`src/worker/`）内运行，由 WebGPU 计算着色器（`src/webgpu/`）加速并自动回退至 SIMD128 WASM —— 确保 AudioWorklet 在 `16–96 kHz` 设备采样率下始终零分配、不爆音。
-> - **`CHCL0003` 下英文比特级一致**：`cavity_lang == 0` 绝不进入任何 CJK LoRA 分支；无论是否加载 `cavity-cjk-lora.chcl.gz`，Neutral、Happy、Angry、Sad、Surprise 的 SHA-256 输出 100% 相同。
-> - **零涂抹 48 kHz 录音棚空气感**：所有说话声学腔体路径均采用无损 49-tap Kaiser 48↔24 kHz 拆分/合并滤波，原汁原味保留经过标定的 12–24 kHz FDTD 齿音与气声高频空气感。
-
-### 2. 声音克隆（87 维物理声道 + 可选原生 24 kHz `CHCV8`）
-
-声音可完全编码为 **87 维物理声道解剖参数（~700 B `.voice.json`）**，涵盖 Schroeder–Fant 切比雪夫面积函数、声道壁阻抗、侧腔与声门动力学；另可选单级原生 24 kHz `CHCV8` 说话人适配运行时（`tools/voice-clone/chcv8_clone_runtime.py`），对内置声线保持零回归。
-
-| 评测集（严格未见句） | Top-1 说话人 ID | `WavLM-SV` | `ECAPA2` | 性别准确率 | UTMOS | 备注 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **6 位录音棚说话人（TSP 48 kHz，Chassis v8 `bal`）** | **97.2%** *（默认 `30.6%`）* | **0.8103** | **0.3230** | **100%** | **3.571** | ~700 B 便携 `.voice.json` |
-| **12 位未见干净说话人（`wild_fast` v9）** | **50.0% / 41.7%** *（默认 `16.7%`）* | **0.7670** | **0.2845** | **100%** | **3.530** | 100% 合成数据训练编码器（0 条真实人声训练） |
-| **5 种真实畸变环境（麦克风 EQ / 混响 / 噪声）** | **40.0%** *（默认 `20.0%`）* | **0.7238** | **0.1895** | **100%** | — | 已在 WASM 验证 EN → ZH 跨语种克隆 |
-
-### 3. 引擎契约与实时资源占用
-
-| 属性 | 实测值 | 保障机制 |
-| :--- | :--- | :--- |
-| **WASM 引擎二进制** | **SIMD128 Release**（`chimera.wasm`，`RUSTFLAGS="-C target-feature=+simd128"`） | `bun run wasm` |
-| **离线纯 Rust 资产** | `prosody-en.chcf.gz`（**11.81 MB**，100% 纯物理 `RouteA_v12 + V7z_ZeroText`，`n_text=0`，零神经声码器、英文无需 WebGPU）+ `sem-en.chsm.gz`（**8.14 MB**，`CHSM0001`）+ `g2p-en.chgp.gz`（**1.03 MB**）+ `cmudict.txt.gz`（**0.87 MB**）= **英文总计 21.8 MB** · `cavity-cjk-lora.chcl.gz`（**7.15 MiB**） | 纯 Rust / WASM SIMD128 运行于 Web Worker（~213 ms 流式延迟）；0 分配 AudioWorklet |
-| **实时 FDTD CPU 负载** *（单核，128 采样块）* | **~34–36%**（`os=2`，96 kHz FDTD）/ **~16.8%**（`os=1`） | `cargo run --release --example bench` |
-| **音频线程堆内存分配** | **0 bytes** | `cargo test --test core_alloc` & `realtime` |
-| **采样率稳定性** | **16 kHz – 96 kHz**（零 NaN，兼容蓝牙耳机） | `cargo test --test engine the_voice_holds` |
-| **确定性与块大小无关性** | 跨块大小与原生/WASM **比特级一致** | 完整 Cargo workspace + 159 个 Bun 测试（267,376 条断言） |
-
-</details>
-
----
-
-<a id="architecture"></a>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-zh-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/architecture-zh-light.svg" />
-  <img alt="Universal Throat 端到端系统架构图：控制前端、96-192 kHz FDTD 物理核心与 WebGPU 声学腔体、浏览器/DAW/API 交互表面" src="assets/architecture-zh-light.svg" width="100%" />
-</picture>
-
-<br />
-
-<details>
-<summary><strong>深入原理：13 层 CGS 物理声道管线与仓库结构</strong></summary>
-
-<br />
-
-### 13 层物理声道管线与说话声学腔体
-
-直接基于 CGS 流体力学（$\rho = 1.14\times 10^{-3}\,\text{g/cm}^3$, $c = 35\,000\,\text{cm/s}$, $\mu = 1.86\times 10^{-4}\,\text{P}$）实时求解，**零音频采样回放**；唱歌、Beatbox、跨物种与实时器官演奏全程 100% 纯 FDTD 运行：
-
-1. **Plan-A Velvet 与动态拉链声门**：清浊音门控的基频同步 Birkholz–Titze 纵向拉链闭合（`dp_couple = 0.80`、`onset_couple = 0.75`、`oq_dyn = 1.42`、`zipper_wedge = 0.265 M / 0.26 F`、`fold_open_phase_bias = 0.035`）、48 ms AR(1) 生理相关周期微扰、1.58× LF 式加速黏膜闭合、凹形张开（`open_skew = 1.50 M / 1.34 F`）、Holmberg 对话模态开商（`-0.10 M / -0.12 F`）、180 Hz 以上环甲肌声带变薄与柔和尾音去浊化。
-2. **基频同步声门射流吸气噪声**：由同一求解步的实时声门流量调制的雷诺数平方（$Re^2 - Re_c^2$）气动偶极子吸气噪声。
-3. **分支交错网格 FDTD 气道**：每条分支内置隐式二次 Borda–Carnot 非线性动能损耗、比特级 FDTD 缓存，在任意缩窄面积比与 **16–96 kHz** 设备采样率下无条件稳定。
-4. **Ishizaka–Flanagan 软组织 + 硬腭壁**：按解剖分区的柔性质量–弹簧–阻尼管壁（咽部 `3.20 / 2200`，口腔 `2.10 / 1300`）、无源 RLC B2/B3 壁导纳以及 **无源 RC 黏热边界层壁损耗**（`>2.8 kHz`，零直流泄漏）。
-5. **650 Hz 非辐射咽部黏膜谐振器**：二阶组织吸收器（$Q = 0.9$, $R = 18\,000\,\text{dyn}\cdot\text{s/cm}^3$），突破惯性壁导纳上限 $1/(2\omega m)$，消除 500–1000 Hz 合成腔体闷响。
-6. **四阶 Kolmogorov 湍流耗散 + 门齿障碍声源**：平滑气动级联 + 11.4 kHz 女性齿槽 `/s/` 与 10.8 kHz 下门齿擦音上限，还原逼真的 `/s z ʃ ʒ/` 与塞音爆破。
-7. **解剖侧腔与 Phase 4–5B 构音**：开放式 3.8 kHz 鼻腔、双侧**梨状窝**（0.80× 女性解剖缩放）、**会厌谷**（5.0–5.5 kHz 反共振）、**蝶窦**（~1.0 kHz 鼻腔共振）、更短的女性声带管道、卷舌后去卷 `/ɫ/` 与扎实的 `/ɝ/` F3、语境前软腭封闭及 VISC。
-8. **3D 有限头部障板与远场辐射**：物理 Flanagan 辐射（$\mathrm{d}U_L/\mathrm{d}t = p_{\text{lip}}/L_r$）结合 Levine–Schwinger 3D 有限头部障板（`lipBaffle = 0.50 M / 0.95 F`）、气管/胸壁辐射、13.5 kHz 空气吸收及 12 镜像源躯干/录音棚早期反射。
-9. **说话模式 `CHCV0008` 声学腔体、`EMOF0001-Gold` 与 `CHCL0003` CJK LoRA**：48 kHz 说话模式下，原始 FDTD 经过无损 49-tap Kaiser 48↔24 kHz 拆分/合并（完整保留标定的 12–24 kHz 录音棚空气感），进入整句非因果 `S1-V9` + 零涂抹 Rectified Flow Matching（`RFM`）+ 后置 Mel 去雾与去锯齿平滑 + `Vocos-24k` 管线，并在非 48 kHz 采样率下回退至内嵌 `CHCV0004`。全管线卸载至专用 48 kHz Speak Web Worker 环形流中的 **WebGPU 计算着色器**（`shader-f16`、分块 `stem2d`、BindGroup 缓存）并支持 **WASM SIMD128** 回退，确保 AudioWorklet 零分配。轻量级 `EMOF0001-Gold` FiLM 提供 5 种情绪控制（`0–150%` 强度，Neutral 比特级一致），可选 `CHCL0003`（`public/data/cavity-cjk-lora.chcl.gz`，7.15 MiB gz）在不改变英文哪怕一个比特的前提下适配中文与日文。调用 `set_spoken_english(false)` 可完全旁路声学腔体（唱歌、Beatbox 与动物始终为 100% 纯 FDTD）。
-
-### 仓库目录结构
-
-- `crates/chimera/` — 零分配 Rust FDTD 物理声道核心引擎、声源、解剖模型、语音学、纯 Rust `CHCF0002`/`ProsodyBrainV6`/`CHSM0001`/`CHGP0001`、`CHCV0008` `soup_v3_v4s500` RFM/Vocos-24k、`EMOF0001-Gold` 及 `CHCL0003` CJK LoRA
-- `crates/chimera-wasm/` — 供 Speak Web Worker 与 AudioWorklet 调用的 WebAssembly SIMD128 C-ABI 桥接层
-- `crates/chimera-cli/` — 原生离线渲染器、批处理渲染守护进程、声道诊断与元音/辅音标定工具
-- `crates/chimera-plugin/` — 跨平台 CLAP、VST3 与 AU DAW 乐器插件
-- `web/` — 三语（`中文 / EN / 日本語`）React 3D 工作室（`web/src/`）、48 kHz Speak Web Worker、WebGPU 计算着色器、AudioWorklet 处理器、随仓打包的词典与纯 Rust 模型资产（`web/public/`）及 Bun/WASM/UI 测试套件（`web/tests/`）
-- `docs/` — 多语种文档（`docs/README_ZH.md`、`docs/README_JA.md`）与视觉资产（`docs/assets/`）
-- `tools/api-server/` — FastAPI HTTP REST 服务器（兼容 OpenAI 的 `/v1/audio/speech`、`/v1/voices/clone`、`/v1/audio/sing`、`/v1/audio/beatbox`、`/v1/audio/creature`、Swagger `/docs`）
-- `tools/voice-clone/` — 纯物理 87 维声音克隆管线、原生 24 kHz `CHCV8` 运行时、零样本合成编码器与本地 HTTP 服务
-- `tools/prosody-server/` — 可选的本地 GPU 神经韵律服务（`EN`、`ZH`、`JA`）
-
-</details>
-
----
-
-<a id="v2"></a>
-## 从 v1 到 v2
-
-五年前的 **v1** 隔着黑盒临摹人声的影子——背着 PyTorch 1.9 与繁琐的 CUDA 环境，用神经网络拼出声波的轮廓。  
-今天的 **v2** 彻底重写了全部骨骼，长出了真正的喉咙：肺部、声门、软组织声道壁、舌位与唇形，连同**鸣禽的双声道鸣管（Syrinx）**，在你的浏览器里实时呼吸。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/v1-to-v2-zh-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/v1-to-v2-zh-light.svg" />
-  <img alt="Universal Throat 从 v1 (2021) 到 v2 (2026) 架构演进对比" src="assets/v1-to-v2-zh-light.svg" width="100%" />
-</picture>
-
-> [!NOTE]
-> **需要找回 2021 年旧版 PyTorch v1（`MockingBird`）代码？** 完整历史已无损保留在 `v1-legacy` 分支（`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`）。
 
 ---
 
 <a id="quick-start"></a>
 ## 快速开始
 
-> **提示：** 建议带 `--depth 1` 浅克隆，跳过历史大包，立刻节省约 **420 MB** 下载流量。
+> 建议加 `--depth 1` 浅克隆，跳过旧版历史大包，省约 **420 MB** 下载流量。
 
-### 1. 30 秒本地原生 Rust CLI 发声
+### 1. 30 秒原生 CLI 发声（免装 Rust，预编译即用）
+首次运行自动拉取并校验 SHA-256 的四端预编译二进制（Linux `x86_64`、macOS `arm64` / `x86_64`、Windows `x86_64`）：
+
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
-./tools/quickstart.sh                                  # 编译 chimera-cli 并合成首段 quickstart.wav
+./tools/quickstart.sh          # macOS / Linux / Git Bash -> quickstart.wav
+# Windows PowerShell: .\tools\quickstart.ps1
 ```
 
-### 2. 兼容 OpenAI 格式的本地 TTS API & Open WebUI（零 GPU）
-内置交互式 Swagger 文档位于 `/docs`，详细对接见 **[Open WebUI 零 GPU 语音指南](open-webui.md)**：
+也可以直接调用 `chimera-cli` 或 6 角色声音包：
+```bash
+cargo run --release -p chimera-cli -- render text speech "Every sound comes from air and geometry." female --conformer
+cargo run --release -p chimera-cli -- render creature-call wolf howl wolf_howl --bio-cavity
+python3 examples/character_voices/render_scene.py   # 6 个 ~400 B 物理角色声线 + 混音 scene_mix.wav
+```
+
+<a id="rest-api"></a>
+### 2. 兼容 OpenAI 的本地 TTS API（零 GPU）
 
 ```bash
-# 方式 A：原生启动（自动安装 tools/api-server/requirements.txt）
-./tools/quickstart.sh --serve
-
-# 方式 B：一条命令启动 Docker Compose（含 Open WebUI，访问 http://localhost:3000）
+./tools/quickstart.sh --serve  # 启动服务，Swagger 文档位于 http://127.0.0.1:8780/docs
+# 或一条命令通过 Docker Compose 拉起 Open WebUI（http://localhost:3000）：
 docker compose -f tools/docker/docker-compose.openwebui.yml up --build
 ```
 
 ```bash
-# 中文 TTS（自动启用 CHCL0003 CJK LoRA）
+# 中文 TTS
 curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   -H "Content-Type: application/json" \
   -d '{"input":"每一个声音，都来自空气与几何。","voice":"zh_qinghe","emotion":"happy","emotion_intensity":1.0}' \
   --output speech_zh.wav
 
-# 英文 TTS
-curl -X POST http://127.0.0.1:8780/v1/audio/speech \
-  -H "Content-Type: application/json" \
-  -d '{"input":"Every sound comes from air and geometry.","voice":"fa","emotion":"happy","emotion_intensity":1.0}' \
-  --output speech.wav
+# Node 18+ / Bun 零依赖调用示例（见 examples/node-tts/）
+node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --voice nova --output speech.wav
 ```
 
-### 3. 批量 NPC 配音、AI Agent Skill、DAW 插件与本地 3D Studio
-```bash
-# 离线并行批量生成多角色游戏 NPC 台词 + 生物音效 WAV
-python3 examples/batch_npc_voices.py
+<a id="integrations"></a>
+### 3. 生态集成与本地开发
 
-# 一键安装为 Claude Code / Cursor / Codex 离线语音 Skill（若已克隆直接目录内运行 `npx skills add .` 秒装；远程拉取含 ~204 MB 离线模型需约 60–90 秒）
-npx skills add .   # 或: npx skills add babysor/UniversalThroat
-
-# 构建跨平台 DAW 乐器插件（CLAP / VST3 / AU）
-cargo build --profile plugin -p chimera-plugin
-
-# 本地启动 3D Studio（需要 Rust wasm32-unknown-unknown 与 Bun）
-cd web && bun install && bun run dev   # http://127.0.0.1:5317
-bun run test                           # Rust 工作区 + WASM/UI 测试套件
-```
-
-> **深度工程与社区入口：** [无神经声码器 3D 物理声道 Rust 复现长文](engineering-no-vocoder-fdtd.md) · [Open WebUI 零 GPU 集成指南](open-webui.md) · [67B/700B 作品墙 #1044](https://github.com/babysor/UniversalThroat/issues/1044) · [猫声盲听实验 #1046](https://github.com/babysor/UniversalThroat/issues/1046) · [第 9 个物种投票 #1039](https://github.com/babysor/UniversalThroat/issues/1039)
+| 集成 / 目标 | 命令或指南 |
+| :--- | :--- |
+| **ComfyUI 自定义节点** *（0 MB 显存，零额外 pip 依赖）* | `cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniversalThroat.git` · [docs/comfyui.md](comfyui.md) |
+| **Open WebUI &amp; SillyTavern** | [docs/open-webui.md](open-webui.md) · [docs/sillytavern.md](sillytavern.md) · [6 角色声线包](../examples/character_voices/README.md) |
+| **AI Agent 语音 Skill** *（Claude Code / Cursor / Codex）* | `npx skills add .` *（或 `npx skills add babysor/UniversalThroat`）* |
+| **批量 NPC 配音包** | `python3 examples/batch_npc_voices.py` |
+| **DAW 乐器插件** *（CLAP / VST3 / AU）* | `cargo build --profile plugin -p chimera-plugin` |
+| **本地 3D Studio** *（Rust `wasm32` + Bun）* | `cd web && bun install && bun run dev` · `bun run test` |
 
 <details>
-<summary><strong>查看全部 API 端点、声音克隆与可选本地 GPU 服务</strong></summary>
+<summary><strong>展开全部 REST API 端点与声音克隆命令</strong></summary>
 
 <br />
 
-FastAPI 服务（`tools/api-server/server.py`）会自动拉起持久化的 `chimera render daemon`，加载 `web/public/data/prosody-en.chcf.gz`（`CHCV0008` + `EMOF0001-Gold`）并自动发现 `web/public/data/cavity-cjk-lora.chcl.gz`（`CHCL0003` CJK LoRA）。
-
 | 端点 | 说明 |
 | :--- | :--- |
-| `GET /health` | 查看引擎、Conformer（`CHCF0010` / `CHCV0008`）及声音克隆后端状态 |
-| `GET /v1/voices` | 列出基础声道（`male`/`female`/`child`）、5 个精调预设、6 个英文录音棚克隆声线（`ml`/`mf`/`mh`/`fi`/`fa`/`fc`）、5 个中文预设（`zh_*`）、4 个日文预设（`ja_*`）及自定义克隆声线 |
-| `POST /v1/audio/speech` | OpenAI 兼容 TTS（`EN`/`ZH`/`JA`/`IPA`、5 种情绪及 `emotion_intensity`、自定义 `.voice.json`、`wav`/`mp3`/`ogg`/`flac`） |
-| `POST /v1/voices/clone` | 将 2–15 秒音频反演为 87 维 `.voice.json` 声道参数（可选原生 24 kHz `CHCV8` 适配），并注册可复用的 `voice_id` |
-| `POST /v1/audio/sing` | 物理歌唱合成（歌词 + MIDI `[note, beats]` 音符序列） |
-| `POST /v1/audio/beatbox` | 构音 Beatbox 合成（预设或自定义节奏记号） |
-| `POST /v1/audio/creature` | 跨物种发声合成（`songbird`、`seal`、`alligator`、`elephant`、`wolf`、`cat`、`elk`、`frog`） |
+| `GET /health` | 引擎、Conformer 与声音克隆后端状态 |
+| `GET /v1/voices` | 基础体型、6 英文 / 5 中文 / 4 日文预设、6 角色声线与自定义克隆 |
+| `POST /v1/audio/speech` | OpenAI 兼容 TTS（`EN`/`ZH`/`JA`/`IPA`、5 情绪、`.voice.json`、`wav`/`mp3`/`ogg`/`flac`） |
+| `POST /v1/voices/clone` | 2–15 秒音频反演为 `~700 B` `.voice.json` 并注册 `voice_id` |
+| `POST /v1/audio/sing` | 歌词 + MIDI `[note, beats]` 物理歌唱合成 |
+| `POST /v1/audio/beatbox` | 预设或自定义步进纯物理口技 |
+| `POST /v1/audio/creature` | 跨物种发声（`songbird`、`seal`、`alligator`、`elephant`、`wolf`、`cat`、`elk`、`frog`） |
 
 ```bash
-# 纯物理声音克隆（2–15 秒参考音频 -> 700 B 声道参数 + voice_id）
-curl -X POST http://127.0.0.1:8780/v1/voices/clone \
-  -F "file=@reference.wav" -F "mode=fast" -F "name=my_voice"
-
-# 诊断声道共振峰、带宽、鼻腔泄漏与基频
+curl -X POST http://127.0.0.1:8780/v1/voices/clone -F "file=@reference.wav" -F "mode=fast" -F "name=my_voice"
 cargo run --release -p chimera-cli -- diagnose
-
-# 压测实时 CPU 占用
 cargo run --release -p chimera --example bench
 ```
-
-- **声音克隆（浏览器端 WebGPU + 可选本地服务）**：Speak Studio 的 `+ Clone` 功能现已 **100% 在浏览器端通过 WebGPU 运行**（`voice-clone.chvc.gz`，INT8 ECAPA2 —— 无需启动 Python 服务器）。`tools/voice-clone/server.py`（`127.0.0.1:8767`）继续保留，供可选的原生 24 kHz `CHCV8` 说话人适配及服务端 `/v1/voices/clone` API 请求使用。
-- **可选本地 GPU 韵律服务（`tools/prosody-server/`）**：可选启动中文（`zh_server.py` :8768）、日文（`ja_server.py` :8769）与英文 G384（`server.py` :8766）韵律服务；默认情况下，英文、中文与日文连读均使用 `public/data/prosody-en.chcf.gz` + `public/data/cavity-cjk-lora.chcl.gz` 在浏览器内 100% 离线完成。
 
 </details>
 
 ---
 
-## 致谢与开源协议（License）
+<a id="architecture"></a>
+## 系统架构与核心基准
 
-> **致谢：** 特别感谢开源项目 **[CHIMERA](https://github.com/jamesondh/chimera-vocal-synth)**（Jameson Hodge）在物理声道建模方向带来的核心灵感与开源基础。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-zh-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/architecture-zh-light.svg" />
+  <img alt="Universal Throat 端到端系统架构图：控制前端、96-192 kHz FDTD 物理核心与 WebGPU 声学腔体、浏览器/DAW/API 交互表面" src="assets/architecture-zh-light.svg" width="100%" />
+</picture>
 
-源代码采用 **[MIT License](../LICENSE)** 协议开源，仓库内不存储或分发任何受版权保护的音频。  
-第三方资源许可：[CMUdict](../web/public/data/CMUDICT-LICENSE.txt) · [Mandarin Pinyin](../web/public/data/MANDARIN-PINYIN-LICENSE.txt) · [OpenJTalk Dic](../web/public/data/OPENJTALK-DIC-LICENSE.txt) · [UD NLP](../web/public/data/NLP-UD-LICENSE.txt) · [BodyParts3D CT](../web/public/models/ATTRIBUTION.md) · `web/public/fonts/` · CC0 人体绑定网格。
+| 维度 | 实测指标 | 验证方式 |
+| :--- | :--- | :--- |
+| **纯物理 V7 英文（浏览器默认）** | `0 B` 神经后处理 · **0.42%** held16 WER · **~12 MB** 按需加载 | `cargo test --release -p chimera --test v7_unified` |
+| **口语质量（`CHCV0008` / Seed-TTS-Eval EN）** | **`UTMOSv2 3.693`**（80 句）· **2.09% norm WER**（1,088 句）· **16–0–0** CJK 盲测全胜 | 训练全程 `0.00` MOS/UTMOS 损失 |
+| **5 秒物理声音克隆（`~700 B .voice.json`）** | 录音棚 **97.2%** Top-1 ID（`0.8103` WavLM-SV，性别 `100%`） | 100% 浏览器端 WebGPU / CPU |
+| **实时引擎契约** | 音频线程 **0 B** 堆分配 · **16–96 kHz** 零 NaN · 单核 **~35%**（`96 kHz`） | `core_alloc`、`realtime`、`the_voice_holds` |
+
+👉 深度工程复盘：**[无神经声码器：我们如何在 Rust 中模拟 3D 物理声道](engineering-no-vocoder-fdtd.md)**
+
+<details>
+<summary><strong>展开完整基准表、13 层物理声道管线与仓库目录</strong></summary>
+
+<br />
+
+### 详细评测（48 kHz 生产 Rust 管线，`0.00` MOS/UTMOS 训练损失）
+
+| 测试集 | 指标 | 实测结果 | 备注 |
+| :--- | :--- | :---: | :--- |
+| **80 句英文（`sentences.tsv`）** | `UTMOSv2`（ALL80 / F40 / M40 / Held） | **3.6928 / 3.7029 / 3.6827 / 3.6472** | `UTMOST 4.1868` · `WER 1.66%` |
+| **40 句未见表现力（`expr40`）** | `UTMOSv2` / WER | **3.6390** / **0.62%** | 未见表现力句子 |
+| **官方 `Seed-TTS-Eval EN`（1,088 句）** | `whisper-large-v3` Mean / Corpus / Norm WER | **2.413% / 2.397% / 2.091%** | `UTMOSv2 3.6357` · **81.43%** 完全匹配 |
+| **6 个录音棚克隆预设（`PRE6`）** | `UTMOSv2` / `UTMOST`（`DEV6` · `VAL12`） | **3.5477 / 3.8733** · **3.5315 / 3.8675** | `ML / MF / MH / FI / FA / FC` |
+| **中文 &amp; 日文（`CHCL0003` LoRA）** | 盲测对比 Plan A · SHEET | 中文 **8–0–0**（`1.30%` CER，`4.061`）· 日文 **8–0–0**（`4.109`） | 英文输出 100% 比特级一致 |
+| **物理声音克隆（未见句）** | Top-1 ID / `WavLM-SV` / 性别 | 录音棚 **97.2% / 0.810** · 干净 **50.0% / 0.767** · 真实畸变 **40.0% / 0.724** | 性别 `100%` · 已验 EN→ZH 跨语种 |
+| **CSD 50 首唱歌（纯 FDTD）** | 综合距离（↓） | **0.557** *（0 漏音）* | 腔体完全旁路 |
+
+### 13 层 CGS 物理声道核心
+直接基于 CGS 流体力学（$\rho = 1.14\times 10^{-3}\,\text{g/cm}^3$, $c = 35\,000\,\text{cm/s}$, $\mu = 1.86\times 10^{-4}\,\text{P}$）实时求解：Birkholz–Titze 动态拉链声门、$Re^2$ 基频同步射流吸气噪声、带 Borda–Carnot 非线性损耗的分支交错网格 FDTD、Ishizaka–Flanagan 柔性管壁与 RC 黏热损耗、650 Hz 咽部黏膜谐振器、Kolmogorov 湍流与门齿擦音声源、开放鼻腔、双侧梨状窝、会厌谷、蝶窦以及 3D 有限头部障板辐射。
+
+### 仓库目录
+- `crates/chimera/` — 零分配 Rust FDTD 声道核心、纯物理 V7 Unified、G2P/韵律与 8 物种生物声学
+- `crates/chimera-wasm/` — 供 Web Worker 与 AudioWorklet 调用的 WASM SIMD128 C-ABI 桥接层
+- `crates/chimera-cli/` — 原生离线渲染器、守护进程与声学诊断工具
+- `crates/chimera-plugin/` — 跨平台 CLAP / VST3 / AU DAW 插件
+- `web/` — 三语（`中文 / EN / 日本語`）React 3D Studio、WebGPU 着色器、按需加载 `.gz` 资产与测试套件
+- `tools/` — OpenAI 兼容 FastAPI 服务（`tools/api-server/`）、ComfyUI 节点（`tools/comfyui/`）、Docker Compose（`tools/docker/`）与声音克隆工具
+- `examples/` — 6 角色 `.voice.json` 包、Node/Bun 示例与批量 NPC 合成脚本
+- `docs/` — 多语种文档、生态集成指南与工程深潜
+
+</details>
+
+---
+
+## 社区、v1 归档与开源协议
+
+- **参与共建**：**[新手入门与路线图 (#1045)](https://github.com/babysor/UniversalThroat/issues/1045)** · **[Good First Issues](https://github.com/babysor/UniversalThroat/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[67 B / 700 B 作品墙 (#1044)](https://github.com/babysor/UniversalThroat/issues/1044)** · **[第 9 物种投票 (#1039)](https://github.com/babysor/UniversalThroat/issues/1039)**
+- **找回 2021 年旧版 PyTorch MockingBird (v1)**：完整代码保留在 [`v1-legacy`](https://github.com/babysor/UniversalThroat/tree/v1-legacy) 分支：`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`。
+- **致谢**：特别感谢 **[CHIMERA](https://github.com/jamesondh/chimera-vocal-synth)**（Jameson Hodge）在物理声道建模方向带来的开源基础与灵感。
+- **协议**：源代码采用 **[MIT License](../LICENSE)**（零受版权保护音频）。第三方许可：[CMUdict](../web/public/data/CMUDICT-LICENSE.txt) · [Mandarin Pinyin](../web/public/data/MANDARIN-PINYIN-LICENSE.txt) · [OpenJTalk Dic](../web/public/data/OPENJTALK-DIC-LICENSE.txt) · [UD NLP](../web/public/data/NLP-UD-LICENSE.txt) · [BodyParts3D CT](../web/public/models/ATTRIBUTION.md)。

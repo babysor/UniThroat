@@ -1304,7 +1304,7 @@ export function SpeakStudio() {
           </div>
 
           <a
-            className="st-ghost-btn"
+            className="st-ghost-btn st-star-btn"
             href="https://github.com/babysor/UniversalThroat"
             target="_blank"
             rel="noreferrer"
@@ -1318,7 +1318,7 @@ export function SpeakStudio() {
                 d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"
               />
             </svg>
-            <span>Star</span>
+            <span>{uiLang === "zh" ? "点 Star" : uiLang === "ja" ? "Star" : "Star on GitHub"}</span>
           </a>
         </div>
         {christmas && <ChristmasGarland />}
@@ -1516,6 +1516,15 @@ export function SpeakStudio() {
                     </button>
                     <a className="st-rec-save" href={recClip.url} download={recClip.file.name}>
                       {t.recSave}
+                    </a>
+                    <a
+                      className="st-chip"
+                      href="https://github.com/babysor/UniversalThroat"
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ textDecoration: "none" }}
+                    >
+                      ★ GitHub
                     </a>
                     {typeof navigator.canShare === "function" && navigator.canShare({ files: [recClip.file] }) && (
                       <button
@@ -2289,7 +2298,17 @@ export function SpeakStudio() {
             {/* Custom Cloned Voices (shown at top when present) */}
             {customPresets.length > 0 && (
               <div className="st-voice-block">
-                <span className="st-voice-group-label violet">{t.customClonesGroup}</span>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  <span className="st-voice-group-label violet">{t.customClonesGroup}</span>
+                  <a
+                    href="https://github.com/babysor/UniversalThroat/issues/1044"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="st-voice-showcase-link"
+                  >
+                    {t.playable.shareShowcase}
+                  </a>
+                </div>
                 <div className="st-voice-grid">
                   {customPresets.map((p) => (
                     <VoiceCardButton

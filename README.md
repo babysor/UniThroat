@@ -104,6 +104,11 @@ with client.audio.speech.with_streaming_response.create(
     resp.stream_to_file("speech.wav")
 ```
 
+```bash
+# Or zero-dependency Node 18+ / Bun (see examples/node-tts/)
+node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --voice nova --output speech.wav
+```
+
 <a id="integrations"></a>
 ### 3. Ecosystem Integrations &amp; Local Dev
 

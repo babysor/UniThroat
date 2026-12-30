@@ -60,3 +60,4 @@ echo "  • 6-character + wolf howl reel:       bash examples/character_voices/d
 echo "  • OpenAI-compatible local TTS server: ./tools/quickstart.sh --serve"
 echo "  • Open WebUI zero-GPU stack:          docker compose -f tools/docker/docker-compose.openwebui.yml up --build"
 echo "  • ComfyUI 0-VRAM custom nodes:        see docs/comfyui.md"
+echo "  • Live 3D Studio & GitHub (Star/UGC): https://github.com/babysor/UniversalThroat"
