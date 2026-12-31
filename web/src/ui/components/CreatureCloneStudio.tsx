@@ -28,6 +28,15 @@ import {
   saveCreatureClone,
   type CreatureClonePack,
 } from "../creatureCloneStore.ts";
+import {
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_VIDEO_SEC,
+  clampTrimBounds,
+  computeWaveformPeaks,
+  isVideoFile,
+  slicePcmRange,
+  suggestTrimWindow,
+} from "../mediaClipTrim.ts";
 
 type TrackKey = "pitch" | "gate" | "primary" | "secondary";
 
@@ -68,19 +77,32 @@ interface CloneUiCopy {
   exportJson: string;
   emptyHint: string;
   errDecode: string;
+  errVideoTooLong: string;
+  errFileTooLarge: string;
   errMic: string;
+  trimTitle: string;
+  trimVideoTag: string;
+  trimAudioTag: string;
+  trimHint: string;
+  trimPlay: string;
+  trimStop: string;
+  trimClone: string;
+  trimAuto: string;
+  trimReopen: string;
+  trimClose: string;
+  trimSelectedFmt: (s: number, e: number, dur: number) => string;
 }
 
 const COPY: Record<UiLang, CloneUiCopy> = {
   zh: {
     title: "动物声音克隆（狗 · 猫 · 鸟）",
-    subtitle: "上传或录制 1–5 秒叫声，同时提取个体声道音色（可弹键盘）与可编辑叫声曲线",
+    subtitle: "上传 15 秒内视频或音频并裁剪出清晰叫声，提取个体声道（可弹键盘/唱歌）与可编辑叫声曲线",
     species: {
       wolf: { label: "狗 / 犬科", emoji: "🐶" },
       cat: { label: "猫", emoji: "🐱" },
       songbird: { label: "鸣禽 / 鸟", emoji: "🐦" },
     },
-    uploadBtn: "上传音频",
+    uploadBtn: "上传音频 / 视频 (≤15s)",
     recordBtn: "麦克风录制",
     stopRecBtn: "停止录制",
     templateBtn: "从内置叫声新建",
@@ -119,19 +141,32 @@ const COPY: Record<UiLang, CloneUiCopy> = {
     resetBody: "重置音色",
     deleteClone: "删除克隆",
     exportJson: "导出 JSON",
-    emptyHint: "支持 WAV / MP3 / M4A / OGG 或直接录音，也可先点“从内置叫声新建”体验曲线编辑。",
-    errDecode: "音频解码失败，请换一个常见音频文件重试。",
+    emptyHint: "支持 15 秒内 MP4 / MOV / WebM 视频或 WAV / MP3 / M4A 音频（上传后可自由裁剪掉人声与杂音），也可直接录音。",
+    errDecode: "音视频解码失败，请换一个 15 秒内常见 MP4 / MOV / WAV / MP3 文件重试。",
+    errVideoTooLong: "视频超过 15 秒，请先截短至 15 秒以内再上传。",
+    errFileTooLarge: "文件过大（上限 64 MB），请先压缩或截短至 15 秒以内。",
     errMic: "无法访问麦克风，请检查浏览器权限。",
+    trimTitle: "裁剪清晰叫声片段",
+    trimVideoTag: "视频音轨",
+    trimAudioTag: "音频",
+    trimHint: "拖动左右滑柄（或拖中间选区）框出纯宠物叫声，避开人声与空白，试听确认后开始克隆",
+    trimPlay: "试听选区",
+    trimStop: "停止试听",
+    trimClone: "用选区克隆喉咙",
+    trimAuto: "自动定位",
+    trimReopen: "重新裁剪原片",
+    trimClose: "收起",
+    trimSelectedFmt: (s, e, dur) => `选区 ${s.toFixed(2)}s – ${e.toFixed(2)}s（共 ${dur.toFixed(2)}s）`,
   },
   en: {
     title: "Animal Voice Clone (Dog · Cat · Bird)",
-    subtitle: "Upload or record 1–5 s to extract both playable body timbre and an editable call curve",
+    subtitle: "Upload a ≤15 s video or audio clip, trim to the clean call, and extract playable body timbre + editable call curve",
     species: {
       wolf: { label: "Dog / Canine", emoji: "🐶" },
       cat: { label: "Cat", emoji: "🐱" },
       songbird: { label: "Songbird", emoji: "🐦" },
     },
-    uploadBtn: "Upload Audio",
+    uploadBtn: "Upload Audio / Video (≤15s)",
     recordBtn: "Record Mic",
     stopRecBtn: "Stop Rec",
     templateBtn: "New from Built-in",
@@ -170,19 +205,32 @@ const COPY: Record<UiLang, CloneUiCopy> = {
     resetBody: "Reset Body",
     deleteClone: "Delete Clone",
     exportJson: "Export JSON",
-    emptyHint: "Upload WAV/MP3/M4A/OGG or record via mic — or click New from Built-in to test the curve editor right away.",
-    errDecode: "Could not decode this audio file. Try WAV/MP3/M4A/OGG.",
+    emptyHint: "Upload a ≤15 s MP4/MOV/WebM video or WAV/MP3/M4A audio (with built-in trim editor to cut out speech/noise), or record via mic.",
+    errDecode: "Could not decode this file. Try a ≤15 s MP4/MOV/WebM video or WAV/MP3/M4A audio.",
+    errVideoTooLong: "Video exceeds the 15 s limit. Please trim it to 15 s or shorter first.",
+    errFileTooLarge: "File is too large (max 64 MB). Please trim or compress to ≤15 s.",
     errMic: "Microphone unavailable. Check browser permissions.",
+    trimTitle: "Trim Clean Pet Call",
+    trimVideoTag: "Video Audio",
+    trimAudioTag: "Audio",
+    trimHint: "Drag left/right handles (or slide the window) around the pure pet vocalization, audition, then clone",
+    trimPlay: "Audition Slice",
+    trimStop: "Stop",
+    trimClone: "Clone Selected Slice",
+    trimAuto: "Auto-Locate",
+    trimReopen: "Re-trim Clip",
+    trimClose: "Hide",
+    trimSelectedFmt: (s, e, dur) => `Selected ${s.toFixed(2)}s – ${e.toFixed(2)}s (${dur.toFixed(2)}s)`,
   },
   ja: {
     title: "動物ボイスクローン（犬・猫・鳥）",
-    subtitle: "1〜5秒の録音から個体声道（演奏可能）と編集可能な鳴き声カーブを同時抽出",
+    subtitle: "15秒以内の動画・音声をアップロードして鳴き声だけをトリミング、個体声道と編集可能なカーブを抽出",
     species: {
       wolf: { label: "犬 / イヌ科", emoji: "🐶" },
       cat: { label: "猫", emoji: "🐱" },
       songbird: { label: "鳴禽 / 鳥", emoji: "🐦" },
     },
-    uploadBtn: "音声読込",
+    uploadBtn: "音声・動画 (15秒以内)",
     recordBtn: "マイク録音",
     stopRecBtn: "録音停止",
     templateBtn: "内蔵コールから作成",
@@ -221,9 +269,22 @@ const COPY: Record<UiLang, CloneUiCopy> = {
     resetBody: "初期化",
     deleteClone: "削除",
     exportJson: "JSON 出力",
-    emptyHint: "WAV/MP3/M4A/OGG 読込やマイク録音のほか、「内蔵コールから作成」ですぐに編集を試せます。",
-    errDecode: "音声をデコードできませんでした。",
+    emptyHint: "15秒以内の MP4/MOV/WebM 動画や WAV/MP3/M4A 音声を読み込み、鳴き声だけを切り出してクローンできます。",
+    errDecode: "ファイルをデコードできませんでした。15秒以内の MP4/MOV/WAV/MP3 をお試しください。",
+    errVideoTooLong: "動画は 15 秒以内にしてからアップロードしてください。",
+    errFileTooLarge: "ファイルサイズが大きすぎます（上限 64 MB）。15 秒以内にしてください。",
     errMic: "マイクにアクセスできませんでした。",
+    trimTitle: "鳴き声区間をトリミング",
+    trimVideoTag: "動画音声",
+    trimAudioTag: "音声",
+    trimHint: "左右のハンドルをドラッグして人の声や無音を除き、試聴してからクローンを実行してください",
+    trimPlay: "選択区間を試聴",
+    trimStop: "停止",
+    trimClone: "この区間でクローン",
+    trimAuto: "自動検出",
+    trimReopen: "元クリップを再トリミング",
+    trimClose: "閉じる",
+    trimSelectedFmt: (s, e, dur) => `選択 ${s.toFixed(2)}s – ${e.toFixed(2)}s（${dur.toFixed(2)}s）`,
   },
 };
 
@@ -252,6 +313,36 @@ function roundN(v: number, digits = 3): number {
   return Math.round(v * p) / p;
 }
 
+const REGIME_LABELS: Record<UiLang, Record<string, string>> = {
+  zh: {
+    meow: "猫叫",
+    purr: "呼噜",
+    hiss: "哈气",
+    "bark/growl": "吠叫 / 低吼",
+    "howl/whine": "嚎叫 / 呜咽",
+    buzz: "振鸣",
+    "chirp/flute": "鸣叫",
+  },
+  en: {
+    meow: "Meow",
+    purr: "Purr",
+    hiss: "Hiss",
+    "bark/growl": "Bark / Growl",
+    "howl/whine": "Howl / Whine",
+    buzz: "Buzz",
+    "chirp/flute": "Chirp / Flute",
+  },
+  ja: {
+    meow: "鳴き声",
+    purr: "ゴロゴロ",
+    hiss: "威嚇",
+    "bark/growl": "吠え / うなり",
+    "howl/whine": "遠吠え / クーン",
+    buzz: "バズ鳴き",
+    "chirp/flute": "さえずり",
+  },
+};
+
 /** Mix an AudioBuffer to mono Float32Array. */
 function audioBufferToMono(buf: AudioBuffer): Float32Array {
   const ch = buf.numberOfChannels;
@@ -276,6 +367,362 @@ async function decodeBlobToPcm(blob: Blob): Promise<{ samples: Float32Array; sam
   } finally {
     await ctx.close();
   }
+}
+
+/** Read a video file's metadata duration quickly before decoding PCM (returns null on failure). */
+function probeVideoDurationSec(file: File): Promise<number | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.muted = true;
+    v.playsInline = true;
+    let settled = false;
+    const done = (dur: number | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      v.removeAttribute("src");
+      v.load();
+      URL.revokeObjectURL(url);
+      resolve(dur);
+    };
+    const timer = window.setTimeout(() => done(null), 4000);
+    v.onloadedmetadata = () => done(Number.isFinite(v.duration) && v.duration > 0 ? v.duration : null);
+    v.onerror = () => done(null);
+    v.src = url;
+  });
+}
+
+interface SourceMediaClip {
+  samples: Float32Array;
+  sampleRate: number;
+  durationSec: number;
+  peaks: number[];
+  label: string;
+  isVideo: boolean;
+  videoUrl: string | null;
+  startSec: number;
+  endSec: number;
+}
+
+const TRIM_W = 460;
+const TRIM_H = 84;
+const TRIM_PAD_X = 12;
+const TRIM_PLOT_W = TRIM_W - TRIM_PAD_X * 2;
+
+/** Interactive waveform & optional synced video trimmer for uploaded audio/video clips. */
+function MediaTrimEditor({
+  clip,
+  species,
+  copy,
+  busy,
+  onChangeRange,
+  onCloneSlice,
+  onClose,
+}: {
+  clip: SourceMediaClip;
+  species: CloneSpeciesId;
+  copy: CloneUiCopy;
+  busy: boolean;
+  onChangeRange: (startSec: number, endSec: number) => void;
+  onCloneSlice: () => void;
+  onClose: () => void;
+}) {
+  const [playing, setPlaying] = useState(false);
+  const [playheadSec, setPlayheadSec] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const dragRef = useRef<{
+    mode: "start" | "end" | "move";
+    pointerId: number;
+    originSec: number;
+    initStart: number;
+    initEnd: number;
+  } | null>(null);
+  const audioPlayRef = useRef<{ ctx: AudioContext; src: AudioBufferSourceNode; raf: number } | null>(null);
+
+  const stopAudition = () => {
+    const a = audioPlayRef.current;
+    if (a) {
+      window.cancelAnimationFrame(a.raf);
+      try {
+        a.src.stop();
+      } catch {
+        // ignore
+      }
+      void a.ctx.close();
+      audioPlayRef.current = null;
+    }
+    if (videoRef.current) {
+      try {
+        videoRef.current.pause();
+      } catch {
+        // ignore
+      }
+    }
+    setPlaying(false);
+    setPlayheadSec(null);
+  };
+
+  useEffect(() => {
+    return () => stopAudition();
+  }, [clip.videoUrl, clip.samples]);
+
+  const seekVideoTo = (sec: number) => {
+    const v = videoRef.current;
+    if (!v || !clip.videoUrl) return;
+    try {
+      if (v.readyState >= 1) {
+        v.currentTime = clamp(sec, 0, Math.max(0, clip.durationSec - 0.02));
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const toggleAudition = () => {
+    if (playing) {
+      stopAudition();
+      return;
+    }
+    const sliced = slicePcmRange(clip.samples, clip.sampleRate, clip.startSec, clip.endSec);
+    if (sliced.length === 0) return;
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    const buf = ctx.createBuffer(1, sliced.length, clip.sampleRate);
+    buf.getChannelData(0).set(sliced);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    const dur = sliced.length / clip.sampleRate;
+    const startSec = clip.startSec;
+    const t0 = performance.now();
+
+    if (videoRef.current && clip.videoUrl) {
+      try {
+        videoRef.current.currentTime = startSec;
+        void videoRef.current.play().catch(() => {});
+      } catch {
+        // ignore
+      }
+    }
+
+    const tick = () => {
+      const elapsed = (performance.now() - t0) / 1000;
+      if (elapsed >= dur) {
+        stopAudition();
+        return;
+      }
+      setPlayheadSec(startSec + elapsed);
+      if (audioPlayRef.current) {
+        audioPlayRef.current.raf = window.requestAnimationFrame(tick);
+      }
+    };
+
+    src.onended = () => stopAudition();
+    const raf = window.requestAnimationFrame(tick);
+    audioPlayRef.current = { ctx, src, raf };
+    setPlaying(true);
+    setPlayheadSec(startSec);
+    src.start();
+  };
+
+  const secToX = (sec: number) => TRIM_PAD_X + (clamp(sec, 0, clip.durationSec) / Math.max(0.05, clip.durationSec)) * TRIM_PLOT_W;
+  const clientToSec = (clientX: number): number => {
+    const svg = svgRef.current;
+    if (!svg) return 0;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0) return 0;
+    const sx = ((clientX - rect.left) / rect.width) * TRIM_W;
+    return clamp((sx - TRIM_PAD_X) / TRIM_PLOT_W, 0, 1) * clip.durationSec;
+  };
+
+  const beginDrag = (mode: "start" | "end" | "move", e: React.PointerEvent) => {
+    e.stopPropagation();
+    stopAudition();
+    dragRef.current = {
+      mode,
+      pointerId: e.pointerId,
+      originSec: clientToSec(e.clientX),
+      initStart: clip.startSec,
+      initEnd: clip.endSec,
+    };
+    try {
+      svgRef.current?.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  };
+
+  const xStart = secToX(clip.startSec);
+  const xEnd = secToX(clip.endSec);
+  const selDur = Math.max(0, clip.endSec - clip.startSec);
+
+  return (
+    <div className="st-cc-trim-box">
+      <div className="st-cc-trim-head">
+        <div className="st-cc-trim-title-row">
+          <span className="st-cc-trim-tag">{clip.isVideo ? copy.trimVideoTag : copy.trimAudioTag}</span>
+          <span className="st-cc-trim-name">{clip.label}</span>
+          <span className="st-cc-trim-total">({clip.durationSec.toFixed(1)}s)</span>
+        </div>
+        <button type="button" className="st-cc-mini-btn" onClick={() => { stopAudition(); onClose(); }}>
+          {copy.trimClose}
+        </button>
+      </div>
+
+      {clip.videoUrl && (
+        <div className="st-cc-trim-video-wrap">
+          <video
+            ref={videoRef}
+            src={clip.videoUrl}
+            className="st-cc-trim-video"
+            muted
+            playsInline
+            preload="auto"
+            onLoadedMetadata={() => seekVideoTo(clip.startSec)}
+            onLoadedData={() => seekVideoTo(clip.startSec)}
+          />
+        </div>
+      )}
+
+      <svg
+        ref={svgRef}
+        className="st-cc-trim-svg"
+        viewBox={`0 0 ${TRIM_W} ${TRIM_H}`}
+        role="img"
+        aria-label={copy.trimTitle}
+        onPointerMove={(e) => {
+          const d = dragRef.current;
+          if (!d || d.pointerId !== e.pointerId) return;
+          const curSec = clientToSec(e.clientX);
+          if (d.mode === "start") {
+            const next = clampTrimBounds(curSec, d.initEnd, clip.durationSec, "start");
+            onChangeRange(next.startSec, next.endSec);
+            seekVideoTo(next.startSec);
+          } else if (d.mode === "end") {
+            const next = clampTrimBounds(d.initStart, curSec, clip.durationSec, "end");
+            onChangeRange(next.startSec, next.endSec);
+            seekVideoTo(next.endSec);
+          } else {
+            const delta = curSec - d.originSec;
+            const next = clampTrimBounds(d.initStart + delta, d.initEnd + delta, clip.durationSec, "move");
+            onChangeRange(next.startSec, next.endSec);
+            seekVideoTo(next.startSec);
+          }
+        }}
+        onPointerUp={(e) => {
+          const d = dragRef.current;
+          if (!d || d.pointerId !== e.pointerId) return;
+          dragRef.current = null;
+          try {
+            (e.currentTarget as SVGSVGElement).releasePointerCapture(e.pointerId);
+          } catch {
+            // ignore
+          }
+        }}
+      >
+        <rect x={TRIM_PAD_X} y={8} width={TRIM_PLOT_W} height={TRIM_H - 16} rx={6} className="st-cc-plot-bg" />
+
+        {/* Full clip waveform bars */}
+        {clip.peaks.map((amp, i) => {
+          const barW = TRIM_PLOT_W / clip.peaks.length;
+          const x = TRIM_PAD_X + i * barW;
+          const h = Math.max(2, amp * (TRIM_H - 24));
+          const inSel = x + barW * 0.5 >= xStart && x + barW * 0.5 <= xEnd;
+          return (
+            <rect
+              key={i}
+              x={x}
+              y={(TRIM_H - h) * 0.5}
+              width={Math.max(1.2, barW - 1)}
+              height={h}
+              rx={1}
+              fill={inSel ? "#34d399" : "rgba(148, 163, 184, 0.35)"}
+            />
+          );
+        })}
+
+        {/* Dimmed outside regions */}
+        <rect x={TRIM_PAD_X} y={8} width={Math.max(0, xStart - TRIM_PAD_X)} height={TRIM_H - 16} fill="rgba(8, 12, 16, 0.56)" />
+        <rect x={xEnd} y={8} width={Math.max(0, TRIM_PAD_X + TRIM_PLOT_W - xEnd)} height={TRIM_H - 16} fill="rgba(8, 12, 16, 0.56)" />
+
+        {/* Draggable active selection window */}
+        <rect
+          x={xStart}
+          y={8}
+          width={Math.max(4, xEnd - xStart)}
+          height={TRIM_H - 16}
+          fill="rgba(52, 211, 153, 0.14)"
+          stroke="rgba(52, 211, 153, 0.75)"
+          strokeWidth={1.5}
+          style={{ cursor: "grab" }}
+          onPointerDown={(e) => beginDrag("move", e)}
+        />
+
+        {/* Live audition playhead */}
+        {playheadSec !== null && (
+          <line
+            x1={secToX(playheadSec)}
+            y1={6}
+            x2={secToX(playheadSec)}
+            y2={TRIM_H - 6}
+            stroke="#ffffff"
+            strokeWidth={2}
+          />
+        )}
+
+        {/* Left trim handle (fat 24px touch target) */}
+        <g style={{ cursor: "ew-resize" }} onPointerDown={(e) => beginDrag("start", e)}>
+          <rect x={xStart - 12} y={0} width={24} height={TRIM_H} fill="transparent" />
+          <line x1={xStart} y1={6} x2={xStart} y2={TRIM_H - 6} stroke="#ff6b81" strokeWidth={3} />
+          <rect x={xStart - 5} y={TRIM_H / 2 - 12} width={10} height={24} rx={3} fill="#ff6b81" />
+        </g>
+
+        {/* Right trim handle (fat 24px touch target) */}
+        <g style={{ cursor: "ew-resize" }} onPointerDown={(e) => beginDrag("end", e)}>
+          <rect x={xEnd - 12} y={0} width={24} height={TRIM_H} fill="transparent" />
+          <line x1={xEnd} y1={6} x2={xEnd} y2={TRIM_H - 6} stroke="#34d399" strokeWidth={3} />
+          <rect x={xEnd - 5} y={TRIM_H / 2 - 12} width={10} height={24} rx={3} fill="#34d399" />
+        </g>
+      </svg>
+
+      <div className="st-cc-trim-meta">
+        <span className="st-cc-trim-range">{copy.trimSelectedFmt(clip.startSec, clip.endSec, selDur)}</span>
+        <button
+          type="button"
+          className="st-cc-mini-btn"
+          onClick={() => {
+            stopAudition();
+            const suggested = suggestTrimWindow(clip.samples, clip.sampleRate, species);
+            onChangeRange(suggested.startSec, suggested.endSec);
+            seekVideoTo(suggested.startSec);
+          }}
+        >
+          {copy.trimAuto}
+        </button>
+      </div>
+
+      <div className="st-cc-trim-actions">
+        <button type="button" className="st-cc-act-btn" disabled={busy} onClick={toggleAudition}>
+          {playing ? `■ ${copy.trimStop}` : `▶ ${copy.trimPlay}`}
+        </button>
+        <button
+          type="button"
+          className="st-cc-act-btn primary"
+          disabled={busy}
+          onClick={() => {
+            stopAudition();
+            onCloneSlice();
+          }}
+        >
+          {busy ? copy.analyzing : copy.trimClone}
+        </button>
+      </div>
+      <p className="st-cc-hint">{copy.trimHint}</p>
+    </div>
+  );
 }
 
 /** Build a ready-to-edit clone pack from a species' built-in call or selected breed preset. */
@@ -713,9 +1160,30 @@ export function CreatureCloneStudio() {
   const [recSec, setRecSec] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [diagText, setDiagText] = useState<string | null>(null);
+  const [sourceClip, setSourceClip] = useState<SourceMediaClip | null>(null);
+  const [trimOpen, setTrimOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const sourceVideoUrlRef = useRef<string | null>(null);
   const recorderRef = useRef<{ mr: MediaRecorder; chunks: Blob[]; stream: MediaStream; timer: number } | null>(null);
+
+  const replaceSourceClip = (next: SourceMediaClip | null, openTrimmer: boolean) => {
+    if (sourceVideoUrlRef.current && sourceVideoUrlRef.current !== next?.videoUrl) {
+      URL.revokeObjectURL(sourceVideoUrlRef.current);
+    }
+    sourceVideoUrlRef.current = next?.videoUrl ?? null;
+    setSourceClip(next);
+    setTrimOpen(Boolean(next && openTrimmer));
+  };
+
+  useEffect(() => {
+    return () => {
+      if (sourceVideoUrlRef.current) {
+        URL.revokeObjectURL(sourceVideoUrlRef.current);
+        sourceVideoUrlRef.current = null;
+      }
+    };
+  }, []);
 
   // Sync species tab when user clicks wolf / cat / songbird in the main species gallery
   useEffect(() => {
@@ -815,8 +1283,9 @@ export function CreatureCloneStudio() {
       const mbStr = mb
         ? ` · ${copy.matchedBreedPrefix}: ${mb.name[uiLang]} (${Math.round(res.diagnostics.matchedBreedConfidence * 100)}%)`
         : "";
+      const regimeLabel = REGIME_LABELS[uiLang][res.diagnostics.detectedRegime] ?? res.diagnostics.detectedRegime;
       setDiagText(
-        `${res.diagnostics.detectedRegime} · F0 ${Math.round(res.diagnostics.medianF0Hz)} Hz · ${res.diagnostics.trimmedDurationSec}s${mbStr}`,
+        `${regimeLabel} · F0 ${Math.round(res.diagnostics.medianF0Hz)} Hz · ${res.diagnostics.trimmedDurationSec}s${mbStr}`,
       );
       setSelectedBreedId(res.diagnostics.matchedBreedId);
       activatePack(pack);
@@ -833,16 +1302,57 @@ export function CreatureCloneStudio() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setBusy(true);
     setError(null);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError(copy.errFileTooLarge);
+      return;
+    }
+    const videoFlag = isVideoFile(file);
+    setBusy(true);
     try {
+      if (videoFlag) {
+        const probedDur = await probeVideoDurationSec(file);
+        if (probedDur !== null && probedDur > MAX_UPLOAD_VIDEO_SEC) {
+          setError(copy.errVideoTooLong);
+          return;
+        }
+      }
       const { samples, sampleRate } = await decodeBlobToPcm(file);
+      const durationSec = samples.length / sampleRate;
+      if (videoFlag && durationSec > MAX_UPLOAD_VIDEO_SEC) {
+        setError(copy.errVideoTooLong);
+        return;
+      }
       const base = file.name.replace(/\.[^.]+$/, "").slice(0, 22) || copy.species[species].label;
-      await enrollFromPcm(samples, sampleRate, base);
+      const win = suggestTrimWindow(samples, sampleRate, species);
+      const peaks = computeWaveformPeaks(samples, 120);
+      const videoUrl = videoFlag ? URL.createObjectURL(file) : null;
+      replaceSourceClip(
+        {
+          samples,
+          sampleRate,
+          durationSec,
+          peaks,
+          label: base,
+          isVideo: videoFlag,
+          videoUrl,
+          startSec: win.startSec,
+          endSec: win.endSec,
+        },
+        true,
+      );
     } catch {
       setError(copy.errDecode);
+    } finally {
       setBusy(false);
     }
+  };
+
+  const handleCloneTrimmedClip = async () => {
+    if (!sourceClip) return;
+    const sliced = slicePcmRange(sourceClip.samples, sourceClip.sampleRate, sourceClip.startSec, sourceClip.endSec);
+    await enrollFromPcm(sliced, sourceClip.sampleRate, sourceClip.label);
+    setTrimOpen(false);
   };
 
   const toggleRecording = async () => {
@@ -863,7 +1373,7 @@ export function CreatureCloneStudio() {
       const timer = window.setInterval(() => {
         const s = (Date.now() - startedAt) / 1000;
         setRecSec(s);
-        if (s >= 5.0 && mr.state === "recording") mr.stop();
+        if (s >= 15.0 && mr.state === "recording") mr.stop();
       }, 100);
       mr.ondataavailable = (ev) => {
         if (ev.data.size > 0) chunks.push(ev.data);
@@ -877,9 +1387,31 @@ export function CreatureCloneStudio() {
         const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
         if (blob.size > 0) {
           void decodeBlobToPcm(blob)
-            .then(({ samples, sampleRate }) =>
-              enrollFromPcm(samples, sampleRate, `${copy.species[species].label} #${packs.length + 1}`),
-            )
+            .then(({ samples, sampleRate }) => {
+              const durationSec = samples.length / sampleRate;
+              const label = `${copy.species[species].label} #${packs.length + 1}`;
+              const win = suggestTrimWindow(samples, sampleRate, species);
+              const peaks = computeWaveformPeaks(samples, 120);
+              const needsTrim = durationSec > 2.6;
+              replaceSourceClip(
+                {
+                  samples,
+                  sampleRate,
+                  durationSec,
+                  peaks,
+                  label,
+                  isVideo: false,
+                  videoUrl: null,
+                  startSec: win.startSec,
+                  endSec: win.endSec,
+                },
+                needsTrim,
+              );
+              if (!needsTrim) {
+                const sliced = slicePcmRange(samples, sampleRate, win.startSec, win.endSec);
+                return enrollFromPcm(sliced, sampleRate, label);
+              }
+            })
             .catch(() => setError(copy.errDecode));
         }
       };
@@ -1027,7 +1559,7 @@ export function CreatureCloneStudio() {
           <input
             ref={fileInputRef}
             type="file"
-            accept="audio/*"
+            accept="audio/*,video/*,.mp4,.mov,.webm,.m4v,.m4a,.wav,.mp3,.ogg"
             className="st-cc-file-hidden"
             onChange={(e) => void handleFileChange(e)}
           />
@@ -1057,6 +1589,28 @@ export function CreatureCloneStudio() {
           </button>
         </div>
       </div>
+
+      {sourceClip && trimOpen && (
+        <MediaTrimEditor
+          clip={sourceClip}
+          species={species}
+          copy={copy}
+          busy={busy}
+          onChangeRange={(startSec, endSec) =>
+            setSourceClip((prev) => (prev ? { ...prev, startSec, endSec } : null))
+          }
+          onCloneSlice={() => void handleCloneTrimmedClip()}
+          onClose={() => setTrimOpen(false)}
+        />
+      )}
+
+      {sourceClip && !trimOpen && (
+        <div className="st-cc-retrim-row">
+          <button type="button" className="st-cc-mini-btn" onClick={() => setTrimOpen(true)}>
+            ✂ {copy.trimReopen} ({sourceClip.startSec.toFixed(1)}–{sourceClip.endSec.toFixed(1)}s)
+          </button>
+        </div>
+      )}
 
       {error && <p className="st-cc-error">{error}</p>}
       {diagText && <p className="st-cc-diag">{diagText}</p>}

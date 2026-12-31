@@ -10,6 +10,14 @@
 &nbsp;
 [![完整中文文档](https://img.shields.io/badge/完整中文文档-README__ZH.md-3A5BC7?style=for-the-badge)](docs/README_ZH.md)
 
+<br /><br />
+
+<a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-zh.mp4">
+  <img src="docs/assets/demo-cat-clone-zh.jpg" alt="作者自家猫 0.7 秒物理喉咙克隆实测：原声快速 A/B 对比 → 不同表达 → 唱《欢乐颂》（点击播放 8 秒有声视频）" width="100%" />
+</a>
+
+<sub><strong>作者自家猫 · 0.7 秒物理喉咙克隆实测（点击播放 8 秒有声视频）</strong> — 真猫原声 → 快速 A/B 相似度对比 → 同一声道打招呼 / 撒娇 → 唱《欢乐颂》，100% 浏览器免安装直跑 · <a href="https://babysor.github.io/UniversalThroat/?mode=bestiary&amp;lang=zh">上传 15 秒内主子视频试试 ↗</a></sub>
+
 </div>
 
 ---

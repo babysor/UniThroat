@@ -50,6 +50,10 @@ function syncDocumentLang(lang: UiLang): void {
 
 export function detectInitialLang(): UiLang {
   try {
+    if (typeof window !== "undefined" && window.location?.search) {
+      const fromUrl = matchSupportedLang(new URLSearchParams(window.location.search).get("lang"));
+      if (fromUrl) return fromUrl;
+    }
     if (typeof localStorage !== "undefined") {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved === "zh" || saved === "en" || saved === "ja") return saved;

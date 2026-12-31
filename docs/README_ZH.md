@@ -59,6 +59,14 @@
       <sub><strong>13 层耦合器官与实时遥测</strong> — 梨状窝、会厌谷与实时 F0 / F1 / F2</sub>
     </td>
   </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-zh.mp4">
+        <img src="assets/demo-cat-clone-zh.jpg" alt="作者自家猫 0.7 秒实录物理克隆演示：原声快速 A/B 对比相似度 → 打招呼与撒娇表达 → 唱《欢乐颂》（点击播放 8 秒有声演示）" width="100%" />
+      </a>
+      <sub><strong>作者自家猫 · 0.7 秒物理喉咙克隆实测（点击播放 8 秒有声视频）</strong> — 真猫原声 → 快速 A/B 相似度对比 → 同一声道打招呼 / 撒娇 → 唱《欢乐颂》，100% 浏览器纯物理驱动 · <a href="https://babysor.github.io/UniversalThroat/?mode=bestiary&amp;lang=zh">上传 15 秒内主子视频试试 ↗</a></sub>
+    </td>
+  </tr>
 </table>
 
 ---

@@ -59,6 +59,14 @@
       <sub><strong>13 の解剖構造 &amp; テレメトリ</strong> — 梨状陥凹・喉頭蓋谷・リアルタイム F0 / F1 / F2</sub>
     </td>
   </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-ja.mp4">
+        <img src="assets/demo-cat-clone-ja.jpg" alt="作者の飼い猫 0.7 秒鳴き声の物理声道クローン実演：A/B 類似度比較 → 挨拶・甘え声 → 歓喜の歌（クリックして 8 秒音声付きデモを再生）" width="100%" />
+      </a>
+      <sub><strong>作者の飼い猫 · 0.7 秒 物理声道クローン実演（クリックで 8 秒音声付き再生）</strong> — 実録 → A/B クローン類似度比較 → 同じ声道でごあいさつ・甘え声 →「歓喜の歌」歌唱、100% ブラウザ WASM 駆動 · <a href="https://babysor.github.io/UniversalThroat/?mode=bestiary&amp;lang=ja">15秒以内のペット動画で試す ↗</a></sub>
+    </td>
+  </tr>
 </table>
 
 ---

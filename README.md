@@ -59,6 +59,14 @@ Instead of predicting waveforms through gigabytes of neural weights, **Universal
       <sub><strong>13 Coupled Structures &amp; Telemetry</strong> — piriform fossae, vallecula, live F0 / F1 / F2</sub>
     </td>
   </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-en.mp4">
+        <img src="docs/assets/demo-cat-clone-en.jpg" alt="My real cat 0.7s meow cloned into a 3D physical vocal tract — A/B similarity, expressions, and singing Ode to Joy (Click to watch 8s demo, Sound On)" width="100%" />
+      </a>
+      <sub><strong>My Real Cat · 0.7s Physical Throat Clone (Click to Play 8s Demo, Sound On)</strong> — real meow → rapid A/B clone similarity → greeting trill &amp; sweet meow → singing <em>Ode to Joy</em>, 100% in-browser WASM · <a href="https://babysor.github.io/UniversalThroat/?mode=bestiary&amp;lang=en">Upload a ≤15s video of your pet ↗</a></sub>
+    </td>
+  </tr>
 </table>
 
 ---
