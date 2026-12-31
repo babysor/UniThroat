@@ -42,7 +42,7 @@
 - **純物理 V7 英語（デフォルト・オンデマンド約 12 MB）**：ニューラル後処理 **0 B**（`0.42%` held16 WER）。さらにオフラインの**日本語・中国語**と任意の **IPA** 発話に対応（サーバー・GPU 不要）。
 - **5 秒ブラウザ音声クローン（約 700 B `.voice.json`）**：WebGPU / CPU で 100% ローカル処理し 87 次元の物理声道レシピを抽出（スタジオ Top-1 ID `97.2%`、録音データ非保持）。
 - **67 バイトで演奏できる人声**：歌唱中に `M`（閉唇ハミング）／`O`（丸唇）／`X`（口鼻閉鎖）をリアルタイム入力し、3 声部合唱 WAV として書き出し可能（例：[`Atlas-Hum.json`](examples/Atlas-Hum.json)）。
-- **人間を超えて**：純物理ビートボックス、**8 種の生物**、**犬 8 品種・猫 7 品種・鳴禽 3 品種**、動物歌唱アレンジ、ローカル[猫ブラインド聴取実験](whose-meow.md)。
+- **人間を超えて・Agent 対応**：純物理ビートボックス、**8 種の生物 / 15 品種の犬猫**、**15 秒以内のペット動画アップロード自動トリミングクローン**、**ブラウザ 2 系統リアルタイム猫×犬デュエット＆会話**（[`?duet=jingle`](https://babysor.github.io/UniversalThroat/?duet=jingle&lang=ja)）、および **[Agent 異種声道 RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)**。
 
 <table>
   <tr>
@@ -212,7 +212,7 @@ CGS 流体力学（$\rho = 1.14\times 10^{-3}\,\text{g/cm}^3$, $c = 35\,000\,\te
 
 ## コミュニティ・v1 アーカイブ・ライセンス
 
-- **参加する**：**[スタートガイド &amp; ロードマップ (#1045)](https://github.com/babysor/UniversalThroat/issues/1045)** · **[Good First Issues](https://github.com/babysor/UniversalThroat/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[67 B / 700 B ショーケース (#1044)](https://github.com/babysor/UniversalThroat/issues/1044)** · **[第 9 種投票 (#1039)](https://github.com/babysor/UniversalThroat/issues/1039)**
+- **参加する**：**[Agent 異種声道 RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)** · **[スタートガイド &amp; ロードマップ (#1045)](https://github.com/babysor/UniversalThroat/issues/1045)** · **[Good First Issues](https://github.com/babysor/UniversalThroat/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[ショーケース (#1044)](https://github.com/babysor/UniversalThroat/issues/1044)** · **[第 9 種投票 (#1039)](https://github.com/babysor/UniversalThroat/issues/1039)**
 - **2021 年 PyTorch MockingBird (v1) をお探しの方**：[`v1-legacy`](https://github.com/babysor/UniversalThroat/tree/v1-legacy) ブランチに無改変で保存されています（`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`）。
 - **謝辞**：物理声道合成の原点となった **[CHIMERA](https://github.com/jamesondh/chimera-vocal-synth)**（Jameson Hodge 氏）に深く感謝します。
 - **ライセンス**：ソースコードは **[MIT License](../LICENSE)** で公開されています（著作権保護された音声は一切含まれません）。サードパーティ資産：[CMUdict](../web/public/data/CMUDICT-LICENSE.txt) · [Mandarin Pinyin](../web/public/data/MANDARIN-PINYIN-LICENSE.txt) · [OpenJTalk Dic](../web/public/data/OPENJTALK-DIC-LICENSE.txt) · [UD NLP](../web/public/data/NLP-UD-LICENSE.txt) · [BodyParts3D CT](../web/public/models/ATTRIBUTION.md)。

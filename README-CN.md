@@ -32,7 +32,7 @@
 
 > [!TIP]
 > **从旧版 `MockingBird/README-CN.md` 跳转过来？**
-> - **体验全新 v2（推荐）**：直接零安装打开 **[Live 3D Studio](https://babysor.github.io/UniversalThroat/)**（默认 100% 纯物理 **V7 Unified** 英文发声 ~12 MB 按需加载、中/日文离线合成、5 秒 `~700 B` 本地克隆、67 字节可演奏人声 `?mode=sing`、8 种动物与猫狗品种唱歌 `?mode=bestiary`、猫声盲听 `?mode=cat`），或查看完整中文文档 **[docs/README_ZH.md](docs/README_ZH.md)**。
+> - **体验全新 v2（推荐）**：直接零安装打开 **[Live 3D Studio](https://babysor.github.io/UniversalThroat/?lang=zh)**（默认 100% 纯物理 **V7 Unified** 英文发声 ~12 MB 按需加载、中/日文离线合成、5 秒 `~700 B` 本地克隆、**15 秒内宠物视频上传自动裁剪克隆**、**浏览器实时猫×狗双声部合唱与对话 `?duet=jingle`**、一键外放测主子反应），或查看完整中文文档 **[docs/README_ZH.md](docs/README_ZH.md)**。
 > - **找回 2021 年旧版 PyTorch MockingBird (v1)**：完整代码保存在 `v1-legacy` 分支：
 >   ```bash
 >   git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git
@@ -55,4 +55,4 @@ cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/Univer
 npx skills add .   # 或远程直装: npx skills add babysor/UniversalThroat
 ```
 
-👉 **完整中文主页：[docs/README_ZH.md](docs/README_ZH.md)** · **English: [README.md](README.md)** · **日本語: [docs/README_JA.md](docs/README_JA.md)** · **新手入门：[#1045](https://github.com/babysor/UniversalThroat/issues/1045)**
+👉 **完整中文主页：[docs/README_ZH.md](docs/README_ZH.md)** · **Agent 跨物种喉咙共创：[#1049](https://github.com/babysor/UniversalThroat/issues/1049)** · **English: [README.md](README.md)** · **日本語: [docs/README_JA.md](docs/README_JA.md)** · **新手入门：[#1045](https://github.com/babysor/UniversalThroat/issues/1045)**

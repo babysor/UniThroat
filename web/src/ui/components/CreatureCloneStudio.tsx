@@ -75,6 +75,8 @@ interface CloneUiCopy {
   resetBody: string;
   deleteClone: string;
   exportJson: string;
+  starBtn: string;
+  showcaseBtn: string;
   emptyHint: string;
   errDecode: string;
   errVideoTooLong: string;
@@ -141,6 +143,8 @@ const COPY: Record<UiLang, CloneUiCopy> = {
     resetBody: "重置音色",
     deleteClone: "删除克隆",
     exportJson: "导出 JSON",
+    starBtn: "★ 点 Star",
+    showcaseBtn: "晒主子 ↗",
     emptyHint: "支持 15 秒内 MP4 / MOV / WebM 视频或 WAV / MP3 / M4A 音频（上传后可自由裁剪掉人声与杂音），也可直接录音。",
     errDecode: "音视频解码失败，请换一个 15 秒内常见 MP4 / MOV / WAV / MP3 文件重试。",
     errVideoTooLong: "视频超过 15 秒，请先截短至 15 秒以内再上传。",
@@ -205,6 +209,8 @@ const COPY: Record<UiLang, CloneUiCopy> = {
     resetBody: "Reset Body",
     deleteClone: "Delete Clone",
     exportJson: "Export JSON",
+    starBtn: "★ Star",
+    showcaseBtn: "Showcase ↗",
     emptyHint: "Upload a ≤15 s MP4/MOV/WebM video or WAV/MP3/M4A audio (with built-in trim editor to cut out speech/noise), or record via mic.",
     errDecode: "Could not decode this file. Try a ≤15 s MP4/MOV/WebM video or WAV/MP3/M4A audio.",
     errVideoTooLong: "Video exceeds the 15 s limit. Please trim it to 15 s or shorter first.",
@@ -269,6 +275,8 @@ const COPY: Record<UiLang, CloneUiCopy> = {
     resetBody: "初期化",
     deleteClone: "削除",
     exportJson: "JSON 出力",
+    starBtn: "★ Star",
+    showcaseBtn: "共有 ↗",
     emptyHint: "15秒以内の MP4/MOV/WebM 動画や WAV/MP3/M4A 音声を読み込み、鳴き声だけを切り出してクローンできます。",
     errDecode: "ファイルをデコードできませんでした。15秒以内の MP4/MOV/WAV/MP3 をお試しください。",
     errVideoTooLong: "動画は 15 秒以内にしてからアップロードしてください。",
@@ -1644,6 +1652,23 @@ export function CreatureCloneStudio() {
           <div className="st-cc-active-bar">
             <span className="st-cc-badge">{copy.activeBodyBadge}</span>
             <div className="st-cc-active-utils">
+              <a
+                className="st-cc-mini-btn st-star-pill"
+                href="https://github.com/babysor/UniversalThroat"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {copy.starBtn}
+              </a>
+              <a
+                className="st-cc-mini-btn"
+                href="https://github.com/babysor/UniversalThroat/issues/1044"
+                target="_blank"
+                rel="noreferrer"
+                style={{ textDecoration: "none" }}
+              >
+                {copy.showcaseBtn}
+              </a>
               <button type="button" className="st-cc-mini-btn" onClick={() => handleExportJson(activePack)}>
                 {copy.exportJson}
               </button>

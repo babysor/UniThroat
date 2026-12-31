@@ -35,6 +35,7 @@ const COPY: Record<
     leadLabel: string;
     partnerLabel: string;
     clonedTag: string;
+    postPlayStar: string;
     deepLinkCta: (a: string, b: string, song: string) => string;
     hint: string;
   }
@@ -48,6 +49,7 @@ const COPY: Record<
     leadLabel: "声道 A（主唱）",
     partnerLabel: "声道 B（搭档）",
     clonedTag: "✨ 已自动代入你的克隆声道",
+    postPlayStar: "★ 好玩？顺手给开源仓库点个 Star",
     deepLinkCta: (a, b, song) => `▶ 点此立即试听：${a} × ${b} · ${song}`,
     hint: "两副独立 FDTD 物理喉咙实时双声部合成 · 克隆自家猫狗后会自动代入合奏",
   },
@@ -60,6 +62,7 @@ const COPY: Record<
     leadLabel: "Throat A (Lead)",
     partnerLabel: "Throat B (Partner)",
     clonedTag: "✨ Using your cloned pet throat",
+    postPlayStar: "★ Enjoyed the live duet? Star on GitHub",
     deepLinkCta: (a, b, song) => `▶ Tap to Play Live: ${a} × ${b} · ${song}`,
     hint: "Two independent live FDTD vocal tracts in parallel · automatically uses your cloned pet if loaded",
   },
@@ -72,6 +75,7 @@ const COPY: Record<
     leadLabel: "声道 A（主旋律）",
     partnerLabel: "声道 B（パートナー）",
     clonedTag: "✨ クローン済みの個体声道を使用中",
+    postPlayStar: "★ 気に入ったら GitHub で Star を応援",
     deepLinkCta: (a, b, song) => `▶ タップして再生：${a} × ${b} · ${song}`,
     hint: "2つの独立した物理声道エンジンでリアルタイム二重唱・会話（クローン済みペットを自動反映）",
   },
@@ -114,6 +118,7 @@ export function CreatureDuetStudio() {
   const [p1Id, setP1Id] = useState<string>(initialDeep?.p1 ?? "cat_tabby");
   const [p2Id, setP2Id] = useState<string>(initialDeep?.p2 ?? "dog_corgi");
   const [playing, setPlaying] = useState(false);
+  const [hasPlayed, setHasPlayed] = useState(false);
   const [activeTurnIdx, setActiveTurnIdx] = useState<number | null>(null);
   const [pendingDeepLink, setPendingDeepLink] = useState(Boolean(initialDeep));
   const [copied, setCopied] = useState(false);
@@ -148,6 +153,7 @@ export function CreatureDuetStudio() {
     stopDuet();
     setPendingDeepLink(false);
     setPlaying(true);
+    setHasPlayed(true);
     setCreature(p1.speciesId);
 
     if (chosen.kind === "dialogue" && chosen.turns) {
@@ -327,6 +333,18 @@ export function CreatureDuetStudio() {
       )}
 
       {hasClonedPet && <p className="st-cc-diag">{copy.clonedTag}</p>}
+      {hasPlayed && (
+        <div className="st-duet-post-aha">
+          <a
+            className="st-cc-mini-btn st-star-pill"
+            href="https://github.com/babysor/UniversalThroat"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {copy.postPlayStar}
+          </a>
+        </div>
+      )}
       <p className="st-cc-hint">{preset.subtitle[uiLang]} · {copy.hint}</p>
     </section>
   );
