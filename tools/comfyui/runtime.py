@@ -23,15 +23,15 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-RELEASE_TAG = "v2.0.1"
+RELEASE_TAG = "v2.0.2"
 RELEASE_BASE_URL = f"https://github.com/babysor/UniversalThroat/releases/download/{RELEASE_TAG}"
 
-# Pinned official release archive metadata (filename, SHA-256 hex digest from v2.0.1 SHA256SUMS).
+# Pinned official release archive metadata (filename, SHA-256 hex digest from v2.0.2 SHA256SUMS).
 RELEASE_ASSETS: dict[str, tuple[str, str]] = {
-    "linux-x86_64": (f"chimera-{RELEASE_TAG}-linux-x86_64.tar.gz", "59aa668f95eb4cb309b71da21a3cb8de393def03d14fefe13179be8c22bc9448"),
-    "macos-arm64": (f"chimera-{RELEASE_TAG}-macos-arm64.tar.gz", "8d4ac188f385e432722dcc847a7eec6f3069c1635f874b7d1ab2a32a7a74ea1f"),
-    "macos-x86_64": (f"chimera-{RELEASE_TAG}-macos-x86_64.tar.gz", "1f7bc8200ae72e7b9c22e762602ba37cea22c3f943ed897721db7ea22615def6"),
-    "windows-x86_64": (f"chimera-{RELEASE_TAG}-windows-x86_64.zip", "6dc024eed15068d7d9e1dac82a9e41cf1c1415ab093fe9ce1cf87fc339ba0b39"),
+    "linux-x86_64": (f"chimera-{RELEASE_TAG}-linux-x86_64.tar.gz", "d27e1e8a21eb3e40696d13e64cff9ff64c707824c3964a28662789b8f56e4812"),
+    "macos-arm64": (f"chimera-{RELEASE_TAG}-macos-arm64.tar.gz", "265b247bb11b9ecf555cc8f671b31a14a5d64da89c57baf6bebe3357aaf892db"),
+    "macos-x86_64": (f"chimera-{RELEASE_TAG}-macos-x86_64.tar.gz", "5e608d22fb97f8bfeddf3a83da5588d01f2c85f52831b4413086d4832cb2b068"),
+    "windows-x86_64": (f"chimera-{RELEASE_TAG}-windows-x86_64.zip", "db7db1c65803b967b888518d90133b659b755199e98fd696f6fe4c751971057b"),
 }
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent

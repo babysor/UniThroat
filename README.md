@@ -18,7 +18,7 @@ Real-time 3D physical vocal tract in **Rust, WASM SIMD128 &amp; WebGPU** — **1
 &nbsp;
 [![Watch Film](https://img.shields.io/badge/Watch_Film-Sound_On-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
-[![Prebuilt CLI v2.0.1](https://img.shields.io/badge/Download_CLI-v2.0.1-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniversalThroat/releases/latest)
+[![Prebuilt CLI v2.0.2](https://img.shields.io/badge/Download_CLI-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniversalThroat/releases/latest)
 
 <sub>
 Jump straight into the browser studio:

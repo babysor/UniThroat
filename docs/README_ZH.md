@@ -18,7 +18,7 @@
 &nbsp;
 [![观看演示片](https://img.shields.io/badge/观看演示片-请打开声音-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
-[![下载预编译 CLI v2.0.1](https://img.shields.io/badge/下载预编译_CLI-v2.0.1-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniversalThroat/releases/latest)
+[![下载预编译 CLI v2.0.2](https://img.shields.io/badge/下载预编译_CLI-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniversalThroat/releases/latest)
 
 <sub>
 直达在线体验：

@@ -4,8 +4,8 @@
 # Resolution order:
 #   1. Explicit CHIMERA_BIN env var
 #   2. Existing local release build (<repo>/target/release/chimera[.exe])
-#   3. Verified cached prebuilt binary (<repo>/.cache/bin/chimera-v2.0.1[.exe])
-#   4. Download pinned v2.0.1 release archive from babysor/UniversalThroat,
+#   3. Verified cached prebuilt binary (<repo>/.cache/bin/chimera-v2.0.2[.exe])
+#   4. Download pinned v2.0.2 release archive from babysor/UniversalThroat,
 #      verify exact SHA-256 digest before extracting/chmod, unless --build or UT_OFFLINE=1
 #   5. Fallback: `cargo build --release -p chimera-cli` if cargo is installed
 #
@@ -13,14 +13,14 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-RELEASE_TAG="v2.0.1"
+RELEASE_TAG="v2.0.2"
 RELEASE_BASE="https://github.com/babysor/UniversalThroat/releases/download/${RELEASE_TAG}"
 
-# Pinned SHA-256 digests for v2.0.1 release archives (from official SHA256SUMS).
-SHA_LINUX_X86_64="59aa668f95eb4cb309b71da21a3cb8de393def03d14fefe13179be8c22bc9448"
-SHA_MACOS_ARM64="8d4ac188f385e432722dcc847a7eec6f3069c1635f874b7d1ab2a32a7a74ea1f"
-SHA_MACOS_X86_64="1f7bc8200ae72e7b9c22e762602ba37cea22c3f943ed897721db7ea22615def6"
-SHA_WINDOWS_X86_64="6dc024eed15068d7d9e1dac82a9e41cf1c1415ab093fe9ce1cf87fc339ba0b39"
+# Pinned SHA-256 digests for v2.0.2 release archives (from official SHA256SUMS).
+SHA_LINUX_X86_64="d27e1e8a21eb3e40696d13e64cff9ff64c707824c3964a28662789b8f56e4812"
+SHA_MACOS_ARM64="265b247bb11b9ecf555cc8f671b31a14a5d64da89c57baf6bebe3357aaf892db"
+SHA_MACOS_X86_64="5e608d22fb97f8bfeddf3a83da5588d01f2c85f52831b4413086d4832cb2b068"
+SHA_WINDOWS_X86_64="db7db1c65803b967b888518d90133b659b755199e98fd696f6fe4c751971057b"
 
 FORCE_BUILD=0
 if [[ "${1:-}" == "--build" ]]; then
