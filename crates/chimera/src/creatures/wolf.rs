@@ -47,15 +47,28 @@ pub struct Wolf {
     /// biphonation & wide jaw snaps without inheriting conservative Breed-preset compression.
     uncompressed_clone: bool,
     /// Discrete unvoiced canine breath/social impulse states (`!sneeze`, `!sniff`, `!pant`).
-    sneeze_env: f64,
-    sniff_env: f64,
-    pant_env: f64,
+    /// Uses finite-duration arched aerodynamic envelopes injected into the true physical cavities
+    /// (pharynx/nasal base so the canine muzzle/turbinates shape the formants naturally) and stays
+    /// completely inactive (`amp == 0.0`) on all voiced calls for 0.000000 bit-identity.
+    fs: f64,
+    sneeze_t: f64,
+    sneeze_amp: f64,
+    sneeze_dur: f64,
+    sniff_t: f64,
+    sniff_amp: f64,
+    sniff_dur: f64,
+    pant_t: f64,
+    pant_amp: f64,
+    pant_dur: f64,
+    pant_inhale: bool,
     breath_hp: f64,
+    breath_low: f64,
+    breath_mid: f64,
     breath_lp: f64,
-    sneeze_decay: f64,
-    sniff_decay: f64,
-    pant_decay: f64,
+    breath_lp2: f64,
     breath_lp_coef: f64,
+    breath_mid_coef: f64,
+    breath_low_coef: f64,
     breath_hp_coef: f64,
 }
 
@@ -131,16 +144,26 @@ pub(crate) fn create_scaled(fs: f64, tract_scale: f64, muzzle_ratio: f64) -> Box
         prev_gate: 0.0,
         onset_burst: 0.0,
         uncompressed_clone: false,
-        sneeze_env: 0.0,
-        sniff_env: 0.0,
-        pant_env: 0.0,
+        fs,
+        sneeze_t: 0.0,
+        sneeze_amp: 0.0,
+        sneeze_dur: 0.155,
+        sniff_t: 0.0,
+        sniff_amp: 0.0,
+        sniff_dur: 0.072,
+        pant_t: 0.0,
+        pant_amp: 0.0,
+        pant_dur: 0.125,
+        pant_inhale: false,
         breath_hp: 0.0,
+        breath_low: 0.0,
+        breath_mid: 0.0,
         breath_lp: 0.0,
-        sneeze_decay: exp(-1.0 / (0.058 * fs)),
-        sniff_decay: exp(-1.0 / (0.040 * fs)),
-        pant_decay: exp(-1.0 / (0.095 * fs)),
-        breath_lp_coef: 1.0 - exp((-2.0 * PI * 3800.0) / fs),
-        breath_hp_coef: 1.0 - exp((-2.0 * PI * 620.0) / fs),
+        breath_lp2: 0.0,
+        breath_lp_coef: 1.0 - exp((-2.0 * PI * 2200.0) / fs),
+        breath_mid_coef: 1.0 - exp((-2.0 * PI * 1150.0) / fs),
+        breath_low_coef: 1.0 - exp((-2.0 * PI * 520.0) / fs),
+        breath_hp_coef: 1.0 - exp((-2.0 * PI * 180.0) / fs),
     })
 }
 
@@ -162,6 +185,9 @@ impl CreatureSim for Wolf {
     }
     fn set_uncompressed_clone(&mut self, on: bool) {
         self.uncompressed_clone = on;
+    }
+    fn unvoiced_event_active(&self) -> bool {
+        self.sneeze_amp > 0.0 || self.sniff_amp > 0.0 || self.pant_amp > 0.0
     }
     fn dc_block_hz(&self) -> f64 {
         10.0
@@ -304,36 +330,115 @@ impl CreatureSim for Wolf {
         let dp = self.a.net.p[self.a.trachea.last_node()] - self.a.net.p[self.a.pharynx.first_node()];
         let area = self.folds.next(dp);
         self.a.net.set_port_area(self.a.glottis, area);
-        if self.sneeze_env > 1e-5 || self.sniff_env > 1e-5 || self.pant_env > 1e-5 {
+        if self.sneeze_amp > 0.0 || self.sniff_amp > 0.0 || self.pant_amp > 0.0 {
+            let dt = 1.0 / self.fs;
             let white = self.rng.bipolar();
+            // 2-pole warm aerodynamic turbulence filter (~2.2 kHz rolloff) eliminates spray-can brightness
             self.breath_lp += self.breath_lp_coef * (white - self.breath_lp);
-            self.breath_hp += self.breath_hp_coef * (self.breath_lp - self.breath_hp);
-            let band = self.breath_lp - self.breath_hp;
-            if self.sneeze_env > 1e-5 {
-                // Play-sneeze: crisp nasal + anterior oral unvoiced air burst shaped by breed muzzle
-                let oral_n = self.a.oral.node(self.a.oral.n.saturating_sub(2).max(1));
-                self.a.net.p[oral_n] += self.sneeze_env * (0.65 * band + 0.35 * white) * 980.0;
-                if let Some(nasal) = self.a.nasal {
-                    let nn = nasal.node(nasal.n.saturating_sub(2).max(1));
-                    self.a.net.p[nn] += self.sneeze_env * band * 820.0;
+            self.breath_lp2 += self.breath_lp_coef * (self.breath_lp - self.breath_lp2);
+            self.breath_mid += self.breath_mid_coef * (self.breath_lp - self.breath_mid);
+            self.breath_low += self.breath_low_coef * (self.breath_mid - self.breath_low);
+            self.breath_hp += self.breath_hp_coef * (self.breath_lp2 - self.breath_hp);
+            let warm_band = self.breath_lp2 - self.breath_hp;
+            let mid_band = self.breath_mid - self.breath_hp;
+            let low_body = self.breath_low - self.breath_hp;
+            let scale = pow(self.area_scale, 0.35);
+
+            if self.sneeze_amp > 0.0 {
+                // Canine play-sneeze (~155 ms):
+                // 1) 0..36 ms compressed nasal-velar snort-pop (~68 Hz soft-palate flutter + low cavity thump)
+                // 2) 24..155 ms warm full-muzzle expulsion injected at pharynx + mid-nasal + oral base
+                //    so the entire 15 cm canine airway shapes authentic formants (no lip-tip aerosol hiss!).
+                let t = self.sneeze_t;
+                let u = t / self.sneeze_dur;
+                if u >= 1.0 {
+                    self.sneeze_amp = 0.0;
+                } else {
+                    let ph_n = self.a.pharynx.node((self.a.pharynx.n / 2).max(1));
+                    let or_base = self.a.oral.node(1.min(self.a.oral.n - 1));
+                    let or_mid = self.a.oral.node((self.a.oral.n / 2).max(1));
+                    if u < 0.26 {
+                        let us = u / 0.26;
+                        let flut = 0.48 + 0.52 * sin(2.0 * PI * 68.0 * t);
+                        let env_snort = sin(PI * us) * flut * self.sneeze_amp * scale;
+                        self.a.net.p[ph_n] += env_snort * (0.65 * low_body + 0.35 * mid_band) * 14500.0;
+                        if let Some(nasal) = self.a.nasal {
+                            let nn = nasal.node(1.min(nasal.n - 1));
+                            self.a.net.p[nn] += env_snort * (0.55 * low_body + 0.45 * mid_band) * 18500.0;
+                        }
+                    }
+                    if u >= 0.16 {
+                        let w = (u - 0.16) / 0.84;
+                        let env_jet = pow(sin(PI * w), 0.78) * exp(-2.3 * w) * self.sneeze_amp * scale;
+                        let flap = 0.82 + 0.18 * sin(2.0 * PI * 54.0 * t);
+                        self.a.net.p[ph_n] += env_jet * flap * (0.55 * low_body + 0.45 * mid_band) * 9500.0;
+                        self.a.net.p[or_base] += env_jet * (0.55 * mid_band + 0.45 * warm_band) * 11500.0;
+                        self.a.net.p[or_mid] += env_jet * warm_band * 6200.0;
+                        if let Some(nasal) = self.a.nasal {
+                            let nn = nasal.node((nasal.n / 2).max(1));
+                            self.a.net.p[nn] += env_jet * flap * (0.55 * mid_band + 0.45 * warm_band) * 16500.0;
+                        }
+                    }
+                    self.sneeze_t += dt;
                 }
-                self.sneeze_env *= self.sneeze_decay;
             }
-            if self.sniff_env > 1e-5 {
-                // Curious sniff: focused nasal rush
-                if let Some(nasal) = self.a.nasal {
-                    let nn = nasal.node((nasal.n / 2).max(1));
-                    self.a.net.p[nn] += self.sniff_env * band * 760.0;
+            if self.sniff_amp > 0.0 {
+                // Curious nasal sniff (~72 ms): inward suction envelope (slow pull-in accelerating to a
+                // crisp nostril cutoff: u^1.35 * (1-u)^0.45) injected deep in the nasal base & pharynx
+                // with warm low-mid turbinate resonance (no squeaky bright scrape!).
+                let t = self.sniff_t;
+                let u = t / self.sniff_dur;
+                if u >= 1.0 {
+                    self.sniff_amp = 0.0;
+                } else {
+                    let flut = 0.72 + 0.28 * sin(2.0 * PI * 58.0 * t);
+                    let suction = pow(u, 1.35) * pow(js_max(0.0, 1.0 - u), 0.45) * 2.35;
+                    let env = suction * flut * self.sniff_amp * scale;
+                    if let Some(nasal) = self.a.nasal {
+                        let n_base = nasal.node(1.min(nasal.n - 1));
+                        let n_mid = nasal.node((nasal.n / 2).max(1));
+                        self.a.net.p[n_base] += env * (0.60 * low_body + 0.40 * mid_band) * 21000.0;
+                        self.a.net.p[n_mid] += env * (0.65 * mid_band + 0.35 * warm_band) * 14000.0;
+                    }
+                    let ph_n = self.a.pharynx.node(self.a.pharynx.n.saturating_sub(2).max(1));
+                    self.a.net.p[ph_n] += env * (0.65 * low_body + 0.35 * mid_band) * 7800.0;
+                    self.sniff_t += dt;
                 }
-                self.sniff_env *= self.sniff_decay;
             }
-            if self.pant_env > 1e-5 {
-                // Happy relaxed panting: warm open-mouth aspiration through pharynx + oral horn
-                let ph_n = self.a.pharynx.node((self.a.pharynx.n / 2).max(1));
-                let or_n = self.a.oral.node((self.a.oral.n / 2).max(1));
-                self.a.net.p[ph_n] += self.pant_env * self.breath_lp * 420.0;
-                self.a.net.p[or_n] += self.pant_env * band * 520.0;
-                self.pant_env *= self.pant_decay;
+            if self.pant_amp > 0.0 {
+                // Happy open-mouth panting: turbulence injected at the GLOTTIS/PHARYNX & ORAL BASE
+                // so the entire wide open mouth & tongue resonator naturally shapes warm wet "HAAH"
+                // (exhale) vs tighter "hh-uh" (inhale) with per-breath duration & amplitude organic jitter!
+                let t = self.pant_t;
+                let u = t / self.pant_dur;
+                if u >= 1.0 {
+                    self.pant_amp = 0.0;
+                } else {
+                    let ph_base = self.a.pharynx.node(1.min(self.a.pharynx.n - 1));
+                    let or_base = self.a.oral.node(1.min(self.a.oral.n - 1));
+                    if self.pant_inhale {
+                        // Inhale ("hh-uh"): slightly rising inward suction arch through pharynx + oral base
+                        let env = pow(u, 1.15) * pow(js_max(0.0, 1.0 - u), 0.72) * 3.1 * self.pant_amp * scale;
+                        self.a.net.p[ph_base] += env * (0.50 * mid_band + 0.50 * warm_band) * 9200.0;
+                        self.a.net.p[or_base] += env * (0.45 * mid_band + 0.55 * warm_band) * 7800.0;
+                        if let Some(nasal) = self.a.nasal {
+                            let nn = nasal.node((nasal.n / 2).max(1));
+                            self.a.net.p[nn] += env * mid_band * 5600.0;
+                        }
+                    } else {
+                        // Exhale ("HAAH"): warm chesty glottal/pharyngeal sigh with subtle wet tongue ripple
+                        let s = sin(PI * u);
+                        let ripple = 0.88 + 0.12 * sin(2.0 * PI * 38.0 * t);
+                        let env = s * s * ripple * self.pant_amp * scale;
+                        self.a.net.p[ph_base] += env * (0.52 * low_body + 0.48 * mid_band) * 14500.0;
+                        self.a.net.p[or_base] += env * (0.62 * mid_band + 0.38 * warm_band) * 11200.0;
+                        if let Some(nasal) = self.a.nasal {
+                            let nn = nasal.node(1.min(nasal.n - 1));
+                            self.a.net.p[nn] += env * low_body * 3800.0;
+                        }
+                    }
+                    self.pant_t += dt;
+                }
             }
         }
         self.a.net.step()
@@ -342,11 +447,11 @@ impl CreatureSim for Wolf {
         self.folds.flush_tiny();
         tiny(&mut self.breath_sm);
         tiny(&mut self.onset_burst);
-        tiny(&mut self.sneeze_env);
-        tiny(&mut self.sniff_env);
-        tiny(&mut self.pant_env);
         tiny(&mut self.breath_hp);
+        tiny(&mut self.breath_low);
+        tiny(&mut self.breath_mid);
         tiny(&mut self.breath_lp);
+        tiny(&mut self.breath_lp2);
     }
     fn source_state(&self, out: &mut Vec<(&'static str, f64)>) {
         out.clear();
@@ -355,9 +460,29 @@ impl CreatureSim for Wolf {
     fn trigger(&mut self, event: usize, amount: f64) {
         let amt = clamp(amount, 0.1, 1.0);
         match event {
-            0 => self.sneeze_env = amt, // "!sneeze": canine play-sneeze
-            1 => self.sniff_env = amt,  // "!sniff": curious nasal sniff
-            2 => self.pant_env = amt,   // "!pant": relaxed open-mouth happy pant puff
+            0 => {
+                // "!sneeze": canine play-sneeze with subtle organic breath-to-breath variation
+                let j = 1.0 + 0.08 * self.rng.bipolar();
+                self.sneeze_amp = amt;
+                self.sneeze_dur = 0.155 * j;
+                self.sneeze_t = 0.0;
+            }
+            1 => {
+                // "!sniff": curious inward nasal sniff with subtle organic variation
+                let j = 1.0 + 0.10 * self.rng.bipolar();
+                self.sniff_amp = amt * (0.94 + 0.10 * self.rng.bipolar());
+                self.sniff_dur = 0.072 * j;
+                self.sniff_t = 0.0;
+            }
+            2 => {
+                // "!pant": relaxed open-mouth happy pant puff (amt >= 0.80 exhale "HAAH", <0.80 inhale "huh")
+                let inh = amt < 0.80;
+                let j = 1.0 + 0.11 * self.rng.bipolar();
+                self.pant_inhale = inh;
+                self.pant_amp = amt * (0.92 + 0.14 * self.rng.bipolar());
+                self.pant_dur = (if inh { 0.096 } else { 0.128 }) * j;
+                self.pant_t = 0.0;
+            }
             _ => {}
         }
     }

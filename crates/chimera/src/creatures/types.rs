@@ -318,6 +318,11 @@ pub trait CreatureSim: Send {
     /// Expose full physically stable laryngeal dynamic range for reference-cloned voices
     /// while leaving uncloned presets and breeds mathematically bit-identical.
     fn set_uncompressed_clone(&mut self, _on: bool) {}
+    /// True while emitting a pure unvoiced physical impulse (`!sneeze`, `!sniff`, `!pant`, `!spit`)
+    /// so `CreatureVoice` can smoothly hand off from voiced-trained `BioCavity` to direct FDTD tubes.
+    fn unvoiced_event_active(&self) -> bool {
+        false
+    }
 }
 
 #[derive(Serialize)]

@@ -61,11 +61,14 @@ pub struct Cat {
     /// Discrete physical impulse states triggered via `events` (`!click` jaw chatter, `!spit` palatal burst).
     click_env: f64,
     click_chop: f64,
-    click_phase: f64,
-    spit_env: f64,
+    click_hp: f64,
+    click_lp: f64,
+    spit_t: f64,
+    spit_amp: f64,
     click_decay: f64,
     chop_decay: f64,
-    spit_decay: f64,
+    ev_lp_coef: f64,
+    ev_hp_coef: f64,
 }
 
 fn create(fs: f64) -> Box<dyn CreatureSim> {
@@ -151,11 +154,14 @@ pub(crate) fn create_scaled(fs: f64, tract_scale: f64, muzzle_ratio: f64) -> Box
         onset_breath: 0.0,
         click_env: 0.0,
         click_chop: 0.0,
-        click_phase: 0.0,
-        spit_env: 0.0,
-        click_decay: exp(-1.0 / (0.0042 * fs)),
-        chop_decay: exp(-1.0 / (0.015 * fs)),
-        spit_decay: exp(-1.0 / (0.020 * fs)),
+        click_hp: 0.0,
+        click_lp: 0.0,
+        spit_t: 0.0,
+        spit_amp: 0.0,
+        click_decay: exp(-1.0 / (0.0026 * fs)),
+        chop_decay: exp(-1.0 / (0.012 * fs)),
+        ev_lp_coef: 1.0 - exp((-2.0 * PI * 4800.0) / fs),
+        ev_hp_coef: 1.0 - exp((-2.0 * PI * 1100.0) / fs),
     })
 }
 
@@ -376,7 +382,7 @@ impl CreatureSim for Cat {
             1.0
         };
         let chop_mul = if self.click_chop > 1e-5 {
-            let m = 1.0 - 0.58 * self.click_chop;
+            let m = 1.0 - 0.94 * self.click_chop;
             self.click_chop *= self.chop_decay;
             m
         } else {
@@ -406,17 +412,32 @@ impl CreatureSim for Cat {
             voiced_area
         };
         self.a.net.set_port_area(self.a.glottis, area);
-        if self.click_env > 1e-5 {
-            let node = self.a.oral.node(self.a.oral.n.saturating_sub(2).max(1));
-            self.click_phase += (2.0 * PI * 3150.0) / self.fs;
-            let tap = self.click_env * (0.58 * self.rng.bipolar() + 0.42 * sin(self.click_phase));
-            self.a.net.p[node] += tap * 720.0;
-            self.click_env *= self.click_decay;
-        }
-        if self.spit_env > 1e-5 {
-            let node = self.a.oral.node((self.a.oral.n / 2).max(1));
-            self.a.net.p[node] += self.spit_env * self.rng.bipolar() * 1150.0;
-            self.spit_env *= self.spit_decay;
+        if self.click_env > 1e-5 || self.spit_amp > 0.0 {
+            let white = self.rng.bipolar();
+            self.click_lp += self.ev_lp_coef * (white - self.click_lp);
+            self.click_hp += self.ev_hp_coef * (self.click_lp - self.click_hp);
+            let band = self.click_lp - self.click_hp;
+            if self.click_env > 1e-5 {
+                // Crisp dry anterior tooth/jaw snap transient (zero synthetic sine tone)
+                let node = self.a.oral.node(self.a.oral.n.saturating_sub(2).max(1));
+                self.a.net.p[node] += self.click_env * (0.76 * band + 0.24 * white) * 3800.0;
+                self.click_env *= self.click_decay;
+            }
+            if self.spit_amp > 0.0 {
+                // Connected feline palatal spit onset (~34 ms burst feeding seamlessly into sustained hiss)
+                const SPIT_DUR: f64 = 0.034;
+                let u = self.spit_t / SPIT_DUR;
+                if u >= 1.0 {
+                    self.spit_amp = 0.0;
+                } else {
+                    let env = pow(sin(PI * u), 0.70) * exp(-1.6 * u) * self.spit_amp;
+                    let mid_n = self.a.oral.node((self.a.oral.n / 2).max(1));
+                    let ant_n = self.a.oral.node(self.a.oral.n.saturating_sub(2).max(1));
+                    self.a.net.p[mid_n] += env * self.click_lp * 2200.0;
+                    self.a.net.p[ant_n] += env * (0.70 * band + 0.30 * white) * 3600.0;
+                    self.spit_t += 1.0 / self.fs;
+                }
+            }
         }
         let y = self.a.net.step();
         // Single-pole ~1.4 kHz chest/fur LP during pure purr: warm furry motor + audible nasal breathing
@@ -435,7 +456,8 @@ impl CreatureSim for Cat {
         tiny(&mut self.onset_breath);
         tiny(&mut self.click_env);
         tiny(&mut self.click_chop);
-        tiny(&mut self.spit_env);
+        tiny(&mut self.click_hp);
+        tiny(&mut self.click_lp);
     }
     fn source_state(&self, out: &mut Vec<(&'static str, f64)>) {
         out.clear();
@@ -453,11 +475,11 @@ impl CreatureSim for Cat {
                 // "!click": crisp anterior jaw/tooth tap + momentary staccato glottal chop for ekekek chattering
                 self.click_env = amt;
                 self.click_chop = amt;
-                self.click_phase = 0.0;
             }
             1 => {
                 // "!spit": explosive anterior palatal air-spit onset
-                self.spit_env = amt;
+                self.spit_amp = amt;
+                self.spit_t = 0.0;
             }
             _ => {}
         }

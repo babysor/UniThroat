@@ -116,11 +116,12 @@ export function CreatureEthogramPad() {
       engine.stopCall();
       return;
     }
-    const mod = modulateEthogramKeys(entry.keys, entry.speciesId, arousal, urgency);
+    const pitchScale = activeBody?.pitchScale ?? 1.0;
+    const mod = modulateEthogramKeys(entry.keys, entry.speciesId, arousal, urgency, pitchScale);
     playCustomCall({
       id: callId,
       keys: mod.keys,
-      pitchRef: entry.pitchRef,
+      pitchRef: Math.round(entry.pitchRef * Math.max(0.55, Math.min(1.78, pitchScale))),
     });
   };
 
@@ -130,7 +131,8 @@ export function CreatureEthogramPad() {
       engine.stopCall();
       return;
     }
-    const composed = composeEthogramSequence(seqEntries, arousal, urgency);
+    const pitchScale = activeBody?.pitchScale ?? 1.0;
+    const composed = composeEthogramSequence(seqEntries, arousal, urgency, pitchScale);
     playCustomCall({
       id: "etho:seq",
       keys: composed.keys,

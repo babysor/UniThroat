@@ -1429,8 +1429,33 @@ export function CreatureCloneStudio() {
       const win = suggestTrimWindow(samples, sampleRate, activePack.speciesId);
       const sliced = slicePcmRange(samples, sampleRate, win.startSec, win.endSec);
       const res = extractAnimalClone(sliced, sampleRate, activePack.speciesId);
-      const fusedBody = blendPetBodyProfiles(activePack.body, res.body, 0.42);
       const nextCount = fusedCount + 1;
+      const runWeight = Math.max(0.22, Math.min(0.48, 1 / nextCount));
+      const primaryRegime =
+        activePack.speciesId === "cat" && (activePack.call.keys.some((pt) => (pt.v.purr ?? 0) > 0.6))
+          ? "purr"
+          : activePack.speciesId === "cat" && activePack.call.keys.some((pt) => (pt.v.hiss ?? 0) > 0.6)
+            ? "hiss"
+            : activePack.speciesId === "cat"
+              ? "meow"
+              : undefined;
+      let fusedBody = blendPetBodyProfiles(activePack.body, res.body, runWeight, {
+        primaryRegime,
+        addedRegime: res.diagnostics.detectedRegime,
+      });
+      // Re-calibrate residual fine EQ closed-loop on same-regime fusion so timbre stays locked
+      if (!primaryRegime || primaryRegime === res.diagnostics.detectedRegime) {
+        const synthLtas12 = await engine.previewCreatureLtas12(activePack.speciesId, fusedBody, res.call);
+        if (synthLtas12 && synthLtas12.some((v) => Math.abs(v) > 1e-3)) {
+          fusedBody = refineBodyFineEq(
+            fusedBody,
+            res.diagnostics.refLtas12,
+            synthLtas12,
+            activePack.speciesId,
+            res.diagnostics.medianF0Hz,
+          );
+        }
+      }
       updateActivePack((p) => ({ ...p, body: fusedBody }), true);
       setFusedCount(nextCount);
       setDiagText(copy.fuseSuccess(nextCount));
@@ -1733,8 +1758,13 @@ export function CreatureCloneStudio() {
                     type="button"
                     className="st-pet-react-btn"
                     onClick={() => {
-                      const mod = modulateEthogramKeys(entry.keys, entry.speciesId, 0.5, 0.5);
-                      playCustomCall({ id: `reply:${id}`, keys: mod.keys, pitchRef: entry.pitchRef });
+                      const pitchScale = activePack?.body.pitchScale ?? 1.0;
+                      const mod = modulateEthogramKeys(entry.keys, entry.speciesId, 0.5, 0.5, pitchScale);
+                      playCustomCall({
+                        id: `reply:${id}`,
+                        keys: mod.keys,
+                        pitchRef: Math.round(entry.pitchRef * Math.max(0.55, Math.min(1.78, pitchScale))),
+                      });
                     }}
                   >
                     {entry.emoji} {entry.name[uiLang]}

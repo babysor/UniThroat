@@ -166,6 +166,11 @@ pub struct CreatureVoice {
     effective_value: Vec<f64>,
     rough_param: Option<usize>,
     nasal_param: Option<usize>,
+    /// Smooth bypass envelope (`0..1`) active ONLY during pure unvoiced discrete breath/plosive
+    /// events (`gate < 0.05 && sim.unvoiced_event_active()`); stays exact `0.0` on all voiced calls.
+    event_bypass_sm: f64,
+    ev_up_coef: f64,
+    ev_dn_coef: f64,
     /// optional `CHBC0001` streaming Bio-Cavity state (active at 48 kHz when weights are loaded)
     bio_cavity: Option<BioCavityState>,
     bio_cavity_enabled: bool,
@@ -234,6 +239,9 @@ impl CreatureVoice {
             base_tubes,
             rough_param,
             nasal_param,
+            event_bypass_sm: 0.0,
+            ev_up_coef: 1.0 - exp(-1.0 / (0.0025 * fs_out)),
+            ev_dn_coef: 1.0 - exp(-1.0 / (0.008 * fs_out)),
             bio_cavity: None,
             bio_cavity_enabled: true,
             bio_ctrl: [0.0; 10],
@@ -608,6 +616,7 @@ impl CreatureVoice {
         tiny(&mut self.gate);
         tiny(&mut self.dc_x);
         tiny(&mut self.dc_y);
+        tiny(&mut self.event_bypass_sm);
         self.sim.flush_tiny();
         self.timbre_filter.flush_tiny();
         if !self.body_profile.is_default() {
@@ -698,11 +707,27 @@ impl CreatureVoice {
                     // concert pitch; keep frog, elk, elephant, seal, and alligator on pure FDTD.
                     let singing_bypass = matches!(self.call, Some(ActiveCall { source: CallSource::Custom(id), .. }) if id == SONG_CALL_ID)
                         && !matches!(self.def.id, "cat" | "wolf" | "songbird");
+                    let unvoiced_ev = self.gate < 0.05 && self.sim.unvoiced_event_active();
+                    if unvoiced_ev || self.event_bypass_sm > 1e-6 {
+                        let target = if unvoiced_ev { 1.0 } else { 0.0 };
+                        let alpha = if unvoiced_ev { self.ev_up_coef } else { self.ev_dn_coef };
+                        self.event_bypass_sm += alpha * (target - self.event_bypass_sm);
+                        if !unvoiced_ev && self.event_bypass_sm < 1e-6 {
+                            self.event_bypass_sm = 0.0;
+                        }
+                    }
                     if self.bio_cavity_enabled
                         && !singing_bypass
                         && let Some(bc) = self.bio_cavity.as_mut()
                     {
-                        v = bc.process_sample(v, &self.bio_ctrl);
+                        let eb = self.event_bypass_sm;
+                        if eb > 0.0 {
+                            let raw_v = v;
+                            let bc_v = bc.process_sample(v * (1.0 - eb), &self.bio_ctrl);
+                            v = raw_v * eb + bc_v * (1.0 - eb);
+                        } else {
+                            v = bc.process_sample(v, &self.bio_ctrl);
+                        }
                         let bv = v.abs();
                         if bv > 0.85 {
                             v = js_sign(v) * (0.85 + 0.15 * tanh((bv - 0.85) / 0.15));

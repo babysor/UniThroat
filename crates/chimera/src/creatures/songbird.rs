@@ -244,7 +244,7 @@ fn create(fs: f64) -> Box<dyn CreatureSim> {
         onset_puff: 0.0,
         softness: 0.0,
         snap_env: 0.0,
-        snap_decay: exp(-1.0 / (0.0028 * fs)),
+        snap_decay: exp(-1.0 / (0.0022 * fs)),
         snap_rng: Rng::new(0xB18D_9911),
     })
 }
@@ -339,7 +339,7 @@ impl CreatureSim for Songbird {
         self.net.set_port_area(self.v_r, a_r);
         if self.snap_env > 1e-5 {
             let bn = self.beak.node((self.beak.n / 2).max(1));
-            self.net.p[bn] += self.snap_env * self.snap_rng.bipolar() * 920.0;
+            self.net.p[bn] += self.snap_env * self.snap_rng.bipolar() * 2400.0;
             self.snap_env *= self.snap_decay;
         }
         self.net.step()
