@@ -3,7 +3,7 @@
 # `/v1/audio/speech`, `/v1/voices/clone`, `/v1/audio/sing`, `/v1/audio/beatbox`,
 # and `/v1/audio/creature` on port 8780 (compatible with Open WebUI & OpenAI SDKs).
 
-FROM rust:1.86-slim-bookworm AS builder
+FROM rust:1-slim-bookworm AS builder
 
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
