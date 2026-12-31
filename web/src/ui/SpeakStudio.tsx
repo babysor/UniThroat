@@ -61,6 +61,7 @@ import { BEAT_PRESETS, BEAT_SOUNDS, CREATURES, creatureById, getAssetDownloadSta
 import { orderedCreatures } from "./creatureVisuals.ts";
 import { useLiveCreature } from "./creatureLive.ts";
 import { CreatureCloneStudio } from "./components/CreatureCloneStudio.tsx";
+import { CreatureDuetStudio } from "./components/CreatureDuetStudio.tsx";
 import { CreatureSingStudio } from "./components/CreatureSingStudio.tsx";
 import { WOLF_DEFAULT_BARK_KEYS, WOLF_DEFAULT_BARK_PITCH_REF, breedById, breedsForSpecies, matchClosestBreed } from "./creatureBreeds.ts";
 import { setUiLang, uiText, useUiLang, type UiLang } from "./i18n.ts";
@@ -1795,9 +1796,95 @@ export function SpeakStudio() {
                     {t.creatureBreathe}
                   </button>
                 </div>
+
+                {/* 1-Tap Pet Reaction Test Strip (friendly non-stress biological-reflex calls) */}
+                <div className="st-pet-react">
+                  <div className="st-pet-react-head">
+                    <span className="st-pet-react-title">
+                      {uiLang === "zh"
+                        ? "🐾 外放测主子反应（纯物理零录音）"
+                        : uiLang === "ja"
+                          ? "🐾 スピーカーでペットの反応テスト（録音ゼロ）"
+                          : "🐾 Test Your Pet’s Reaction (Zero Recordings)"}
+                    </span>
+                  </div>
+                  <div className="st-pet-react-pills">
+                    {(
+                      [
+                        {
+                          id: "cat_chirp",
+                          species: "cat",
+                          breedId: "cat_tabby",
+                          call: "chirp",
+                          label: { zh: "🐱 逗猫打招呼", en: "🐱 Cat Greeting Trill", ja: "🐱 猫への挨拶トリル" },
+                        },
+                        {
+                          id: "cat_kitten",
+                          species: "cat",
+                          breedId: "cat_kitten",
+                          call: "meow",
+                          label: { zh: "🍼 奶猫唤猫", en: "🍼 Kitten Meow", ja: "🍼 子猫の鳴き声" },
+                        },
+                        {
+                          id: "bird_radar",
+                          species: "songbird",
+                          breedId: null,
+                          call: "chirps",
+                          label: { zh: "🐦 捕猎鸟鸣", en: "🐦 Bird Chirps", ja: "🐦 小鳥のさえずり" },
+                        },
+                        {
+                          id: "dog_tilt",
+                          species: "wolf",
+                          breedId: "dog_corgi",
+                          call: "whine",
+                          label: { zh: "🐶 狗子歪头杀", en: "🐶 Dog Head-Tilt Whine", ja: "🐶 犬の首かしげ声" },
+                        },
+                        {
+                          id: "dog_howl",
+                          species: "wolf",
+                          breedId: "dog_husky",
+                          call: "howl",
+                          label: { zh: "🐺 狗子跟着嚎", en: "🐺 Pack Howl", ja: "🐺 ハスキー遠吠え" },
+                        },
+                      ] as const
+                    ).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="st-pet-react-btn"
+                        onClick={() => {
+                          setCreature(item.species);
+                          const br = item.breedId ? breedById(item.breedId) : undefined;
+                          if (br) {
+                            setCreatureBody(
+                              {
+                                ...br.body,
+                                eqGainsDb: [...br.body.eqGainsDb] as [number, number, number, number, number, number],
+                              },
+                              item.species,
+                            );
+                          }
+                          playCall(item.call);
+                        }}
+                      >
+                        {item.label[uiLang]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </section>
 
-              <CreatureSingStudio />
+              {typeof window !== "undefined" && new URLSearchParams(window.location.search).has("duet") ? (
+                <>
+                  <CreatureDuetStudio />
+                  <CreatureSingStudio />
+                </>
+              ) : (
+                <>
+                  <CreatureSingStudio />
+                  <CreatureDuetStudio />
+                </>
+              )}
 
               <CreatureCloneStudio />
 

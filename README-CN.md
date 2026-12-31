@@ -24,7 +24,7 @@
   <img src="docs/assets/demo-cat-dog-duet-zh.jpg" alt="猫狗物理喉咙双声部合唱《铃儿响叮当》：猫声道克隆 + 犬声道克隆 → 纯物理 FDTD 鼓点双声部合唱（点击播放 12 秒有声视频）" width="100%" />
 </a>
 
-<sub><strong>猫 × 狗 物理喉咙跨物种合唱（点击播放 12 秒有声视频）</strong> — 猫声道克隆 + 犬声道克隆 → 纯物理 FDTD Beatbox 鼓点双声部合唱《铃儿响叮当》 · <a href="https://babysor.github.io/UniversalThroat/?species=dog&amp;breed=dog_corgi&amp;song=jingle&amp;style=bark&amp;lang=zh">试试动物唱歌 ↗</a></sub>
+<sub><strong>猫 × 狗 物理喉咙跨物种合唱（点击播放 12 秒有声视频）</strong> — 猫声道克隆 + 犬声道克隆 → 纯物理 FDTD Beatbox 鼓点双声部合唱《铃儿响叮当》 · <a href="https://babysor.github.io/UniversalThroat/?duet=jingle&amp;lang=zh">在线体验猫狗实时合唱 / 对话 ↗</a></sub>
 
 </div>
 

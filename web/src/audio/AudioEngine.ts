@@ -49,6 +49,8 @@ const WARM_UP_MS = 2000;
 export class AudioEngine {
   ctx: AudioContext | null = null;
   private node: AudioWorkletNode | null = null;
+  private companionNode: AudioWorkletNode | null = null;
+  private duetTimers: number[] = [];
   analyser: Analyser | null = null;
   /** unsmoothed, short-window analyser for the spectrogram */
   analyserFast: Analyser | null = null;
@@ -181,6 +183,15 @@ export class AudioEngine {
     const old = this.ctx;
     // the old engine's last telemetry mustn't read as the new one's
     if (this.node) this.node.port.onmessage = null;
+    this.clearDuetTimers();
+    if (this.companionNode) {
+      try {
+        this.companionNode.disconnect();
+      } catch {
+        // ignore
+      }
+      this.companionNode = null;
+    }
     this.ctx = ctx;
     this.sampleRate = ctx.sampleRate;
     this.node = node;
@@ -648,10 +659,139 @@ export class AudioEngine {
 
   /** Sing a melody (`[midi, beats][]`) on the active creature. */
   playCreatureSong(notes: [number, number][], bpm: number, key = 0, style = 0): void {
+    this.stopCompanion();
     this.send({ type: "creatureSong", notes, bpm, key, style });
   }
 
+  private clearDuetTimers(): void {
+    for (const id of this.duetTimers) window.clearTimeout(id);
+    this.duetTimers = [];
+  }
+
+  private stopCompanion(): void {
+    this.clearDuetTimers();
+    if (this.companionNode) {
+      this.companionNode.port.postMessage({ type: "stopCall" } satisfies ToWorklet);
+    }
+  }
+
+  /** Lazily create a second real-time WASM AudioWorkletNode for simultaneous cross-species duets. */
+  private ensureCompanionNode(): AudioWorkletNode | null {
+    if (inPlugin || !this.ctx || !this.master) return null;
+    if (this.companionNode) {
+      if (this.bioCavityWeightsSent) {
+        this.companionNode.port.postMessage({ type: "bioCavityWeights", bytes: this.bioCavityWeightsSent } satisfies ToWorklet);
+        this.companionNode.port.postMessage({ type: "bioCavityEnabled", on: this.cachedUseBioCavity } satisfies ToWorklet);
+      }
+      return this.companionNode;
+    }
+    try {
+      const comp = new AudioWorkletNode(this.ctx, "chimera", {
+        numberOfInputs: 0,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+        processorOptions: { module: chimeraModule() },
+      });
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0.88;
+      comp.connect(gain);
+      if (typeof this.ctx.createStereoPanner === "function") {
+        const pan = this.ctx.createStereoPanner();
+        pan.pan.value = 0.28;
+        gain.connect(pan).connect(this.master);
+      } else {
+        gain.connect(this.master);
+      }
+      if (this.bioCavityWeightsSent) {
+        comp.port.postMessage({ type: "bioCavityWeights", bytes: this.bioCavityWeightsSent } satisfies ToWorklet);
+        comp.port.postMessage({ type: "bioCavityEnabled", on: this.cachedUseBioCavity } satisfies ToWorklet);
+      }
+      this.companionNode = comp;
+      return comp;
+    } catch (e) {
+      console.warn("audio: companion duet worklet unavailable:", e);
+      return null;
+    }
+  }
+
+  /** Play a live 2-part cross-species duet across two independent FDTD AudioWorklet vocal tracts. */
+  async playCreatureDuet(spec: {
+    lead: { speciesId: string; body: CreatureBodyProfile | null; notes: [number, number][]; style?: 0 | 1 };
+    partner: { speciesId: string; body: CreatureBodyProfile | null; notes: [number, number][]; style?: 0 | 1 };
+    bpm: number;
+    key?: number;
+  }): Promise<boolean> {
+    await this.start();
+    await this.ensureBioCavityLoaded();
+    this.stopCall();
+    const comp = this.ensureCompanionNode();
+    // Voice A (Lead) runs on primary node so the live 3D vocal tract animates to it
+    this.send({ type: "creature", id: spec.lead.speciesId });
+    this.send({ type: "creatureBody", profile: spec.lead.body });
+    // Voice B (Partner) runs simultaneously on companion node
+    if (comp) {
+      comp.port.postMessage({ type: "creature", id: spec.partner.speciesId } satisfies ToWorklet);
+      comp.port.postMessage({ type: "creatureBody", profile: spec.partner.body } satisfies ToWorklet);
+    }
+    this.send({
+      type: "creatureSong",
+      notes: spec.lead.notes,
+      bpm: spec.bpm,
+      key: spec.key ?? 0,
+      style: spec.lead.style ?? 0,
+    });
+    if (comp) {
+      comp.port.postMessage({
+        type: "creatureSong",
+        notes: spec.partner.notes,
+        bpm: spec.bpm,
+        key: spec.key ?? 0,
+        style: spec.partner.style ?? 0,
+      } satisfies ToWorklet);
+    }
+    return Boolean(comp);
+  }
+
+  /** Play an interactive timed dialogue where two physical animal vocal tracts trade calls. */
+  async playCreatureDialogue(spec: {
+    lead: { speciesId: string; body: CreatureBodyProfile | null };
+    partner: { speciesId: string; body: CreatureBodyProfile | null };
+    turns: Array<{ who: 0 | 1; atMs: number; callId: string; durMs: number }>;
+    onTurn?: (turnIndex: number) => void;
+    onDone?: () => void;
+  }): Promise<void> {
+    await this.start();
+    await this.ensureBioCavityLoaded();
+    this.stopCall();
+    const comp = this.ensureCompanionNode();
+    this.send({ type: "creature", id: spec.lead.speciesId });
+    this.send({ type: "creatureBody", profile: spec.lead.body });
+    if (comp) {
+      comp.port.postMessage({ type: "creature", id: spec.partner.speciesId } satisfies ToWorklet);
+      comp.port.postMessage({ type: "creatureBody", profile: spec.partner.body } satisfies ToWorklet);
+    }
+    let endMs = 0;
+    spec.turns.forEach((turn, idx) => {
+      endMs = Math.max(endMs, turn.atMs + turn.durMs + 120);
+      const id = window.setTimeout(() => {
+        spec.onTurn?.(idx);
+        if (turn.who === 0 || !comp) {
+          this.send({ type: "call", id: turn.callId });
+        } else {
+          comp.port.postMessage({ type: "call", id: turn.callId } satisfies ToWorklet);
+        }
+      }, turn.atMs);
+      this.duetTimers.push(id);
+    });
+    const doneId = window.setTimeout(() => {
+      this.duetTimers = [];
+      spec.onDone?.();
+    }, endMs);
+    this.duetTimers.push(doneId);
+  }
+
   stopCall(): void {
+    this.stopCompanion();
     this.send({ type: "stopCall" });
   }
 

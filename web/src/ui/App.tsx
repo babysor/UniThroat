@@ -228,7 +228,7 @@ function urlMode(): Mode | null {
   const sp = new URLSearchParams(window.location.search);
   const m = sp.get("mode");
   if (m === "speak" || m === "beatbox" || m === "bestiary" || m === "play" || m === "sing") return m;
-  if (sp.has("species") || sp.has("song") || sp.has("melody")) return "bestiary";
+  if (sp.has("species") || sp.has("song") || sp.has("melody") || sp.has("duet")) return "bestiary";
   return null;
 }
 

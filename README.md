@@ -72,7 +72,7 @@ Instead of predicting waveforms through gigabytes of neural weights, **Universal
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-en.mp4">
         <img src="docs/assets/demo-cat-dog-duet-en.jpg" alt="Cross-species Cat & Dog Physical Throat Duet — clone cat throat + clone dog throat → 2-part Jingle Bells duet with pure-FDTD beatbox (Click to watch 12s demo, Sound On)" width="100%" />
       </a>
-      <sub><strong>Cat &amp; Dog Physical Throat Duet (Click to Play 12s Demo, Sound On)</strong> — clone a cat + clone a dog → 2-part <em>Jingle Bells</em> duet over pure-FDTD physical beatbox, 100% zero-sample synthesis · <a href="https://babysor.github.io/UniversalThroat/?species=dog&amp;breed=dog_corgi&amp;song=jingle&amp;style=bark&amp;lang=en">Try animal singing ↗</a></sub>
+      <sub><strong>Cat &amp; Dog Physical Throat Duet (Click to Play 12s Demo, Sound On)</strong> — clone a cat + clone a dog → 2-part <em>Jingle Bells</em> duet over pure-FDTD physical beatbox, 100% zero-sample synthesis · <a href="https://babysor.github.io/UniversalThroat/?duet=jingle&amp;lang=en">Play live Cat × Dog duet ↗</a></sub>
     </td>
   </tr>
 </table>

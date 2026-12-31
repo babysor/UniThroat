@@ -72,7 +72,7 @@
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-ja.mp4">
         <img src="assets/demo-cat-dog-duet-ja.jpg" alt="猫 × 犬 物理声道デュエット実演：猫の声道クローン + 犬の声道クローン → 純物理 FDTD ビート付きジングルベル合唱（クリックして 12 秒音声付きデモを再生）" width="100%" />
       </a>
-      <sub><strong>猫 × 犬 物理声道デュエット（クリックで 12 秒音声付き再生）</strong> — 猫と犬それぞれの物理声道をクローン → 純物理 FDTD ビートボックスに乗せて「ジングルベル」2声合唱、録音切り貼りゼロ · <a href="https://babysor.github.io/UniversalThroat/?species=dog&amp;breed=dog_corgi&amp;song=jingle&amp;style=bark&amp;lang=ja">動物ソングを試す ↗</a></sub>
+      <sub><strong>猫 × 犬 物理声道デュエット（クリックで 12 秒音声付き再生）</strong> — 猫と犬それぞれの物理声道をクローン → 純物理 FDTD ビートボックスに乗せて「ジングルベル」2声合唱、録音切り貼りゼロ · <a href="https://babysor.github.io/UniversalThroat/?duet=jingle&amp;lang=ja">ライブ猫×犬デュエットを試す ↗</a></sub>
     </td>
   </tr>
 </table>
