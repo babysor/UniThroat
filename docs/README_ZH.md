@@ -42,7 +42,7 @@
 - **默认纯物理 V7 英文（~12 MB 按需加载）**：`0 B` 神经后处理（`0.42%` held16 WER），同时内置离线**中文**、**日文**与任意 **IPA** 合成，无需服务端与 GPU。
 - **5 秒浏览器端物理克隆（`~700 B .voice.json`）**：100% 本地 WebGPU / CPU 提取 87 维声道解剖参数（录音棚 Top-1 ID `97.2%`），零录音存储、可跨语种迁移。
 - **67 字节可演奏人声**：演唱中实时按住 `M`（闭唇哼唱）/ `O`（拢唇）/ `X`（闭唇闭鼻），确定性重演并导出三声部合唱 WAV（示例：[`Atlas-Hum.json`](examples/Atlas-Hum.json)）。
-- **超越人声 & 面向 Agent**：纯物理 FDTD 口技、**8 种生灵 / 15 种主流猫狗品种**、**15 秒内手机视频上传自动裁剪克隆**、**浏览器双引擎实时猫 × 狗合唱与宠物对话**（[`?duet=jingle`](https://babysor.github.io/UniversalThroat/?duet=jingle&lang=zh)），以及开放共建的 **[Agent 跨物种物理喉咙 RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)**。
+- **超越人声 & 面向 Agent**：纯物理 FDTD 口技、**8 种生灵 / 15 种主流猫狗品种**、**15 秒内手机视频上传自动裁剪克隆**（支持多样本融合如呼噜+喵叫、离线声道 X 光解码与同嗓安全回话）、**26 种可组合 [开放宠物行为声学图谱](pet-ethogram.md)**（看鸟 `ekekek`、边呼噜边撒娇、二哈顶嘴、邀玩打喷嚏、吐舌喘气、双鸣管对唱）、**浏览器双引擎实时猫 × 狗合唱与对话**（[`?duet=jingle`](https://babysor.github.io/UniversalThroat/?duet=jingle&lang=zh)），以及 **[Agent 跨物种物理喉咙 RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)**。
 
 <table>
   <tr>

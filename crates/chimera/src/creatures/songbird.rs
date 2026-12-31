@@ -200,6 +200,9 @@ pub struct Songbird {
     prev_gate: f64,
     onset_puff: f64,
     softness: f64,
+    snap_env: f64,
+    snap_decay: f64,
+    snap_rng: Rng,
 }
 
 fn create(fs: f64) -> Box<dyn CreatureSim> {
@@ -240,6 +243,9 @@ fn create(fs: f64) -> Box<dyn CreatureSim> {
         prev_gate: 0.0,
         onset_puff: 0.0,
         softness: 0.0,
+        snap_env: 0.0,
+        snap_decay: exp(-1.0 / (0.0028 * fs)),
+        snap_rng: Rng::new(0xB18D_9911),
     })
 }
 
@@ -331,6 +337,11 @@ impl CreatureSim for Songbird {
         self.net.set_port_area(self.v_l, a_l);
         let a_r = AMAX * self.lab_r.next(dp_r, p_ac, xl * self.lab_l.osc_env);
         self.net.set_port_area(self.v_r, a_r);
+        if self.snap_env > 1e-5 {
+            let bn = self.beak.node((self.beak.n / 2).max(1));
+            self.net.p[bn] += self.snap_env * self.snap_rng.bipolar() * 920.0;
+            self.snap_env *= self.snap_decay;
+        }
         self.net.step()
     }
     fn flush_tiny(&mut self) {
@@ -338,11 +349,18 @@ impl CreatureSim for Songbird {
         self.lab_r.flush_tiny();
         tiny(&mut self.p_trach_dc);
         tiny(&mut self.onset_puff);
+        tiny(&mut self.snap_env);
     }
     fn source_state(&self, out: &mut Vec<(&'static str, f64)>) {
         out.clear();
         out.push(("left", self.lab_l.opening));
         out.push(("right", self.lab_r.opening));
+    }
+    fn trigger(&mut self, event: usize, amount: f64) {
+        if event == 0 {
+            // "!snap": crisp keratin beak-snap click
+            self.snap_env = clamp(amount, 0.1, 1.0);
+        }
     }
 }
 
@@ -485,7 +503,7 @@ pub fn def() -> CreatureDef {
             CallDef::new("chirps", "Chirp cascade", "Snappy falling chirps with natural phrasing", Some(4500.0), chirp_keys),
             CallDef::new("buzz", "Finch buzz", "Zebra-finch style raspy biphonic buzz pulsed by mini-breaths", Some(1480.0), buzz_keys),
         ],
-        events: vec![],
+        events: vec!["snap"],
         create,
     }
     .resolved()

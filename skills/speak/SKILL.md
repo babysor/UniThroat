@@ -66,16 +66,22 @@ Or run the included ready-made demo pack:
 python3 examples/batch_npc_voices.py
 ```
 
-### 3. Cross-Species Creature Audio & Beatbox (100% Pure FDTD)
+### 3. Cross-Species Creature Audio, Ethogram Events & Beatbox (100% Pure FDTD)
 
 ```bash
 # Supported species: songbird, cat, wolf, elephant, elk, frog, seal, alligator
 ./target/release/chimera render creature wolf out/creatures
 ./target/release/chimera render creature songbird out/creatures
 
+# Individual call rendering with Bio-Cavity acoustics
+./target/release/chimera render creature-call cat chirp out/cat_trill --bio-cavity
+./target/release/chimera render creature-call wolf whine out/dog_whine --bio-cavity
+
 # Articulatory beatbox
 ./target/release/chimera render beatbox out/beats "Boots and cats" male 110 2
 ```
+
+For browser & Agent cross-species workflows, see **[docs/pet-ethogram.md](../../docs/pet-ethogram.md)** (26 expressive cat/dog/songbird vocalizations, physical `!click / !sneeze / !pant / !sniff / !snap` events, continuous Arousal/Urgency modulation, and dual-worklet live duet/dialogue) and **[Agent Cross-Species Throat RFC #1049](https://github.com/babysor/UniversalThroat/issues/1049)**.
 
 ### 4. Local OpenAI-Compatible TTS Server (for Open WebUI / Voice Agents)
 

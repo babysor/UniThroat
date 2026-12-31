@@ -58,6 +58,14 @@ pub struct Cat {
     /// Gate edge tracker for organic feline onset/release breath whisper (scaled/breed cats only).
     prev_gate: f64,
     onset_breath: f64,
+    /// Discrete physical impulse states triggered via `events` (`!click` jaw chatter, `!spit` palatal burst).
+    click_env: f64,
+    click_chop: f64,
+    click_phase: f64,
+    spit_env: f64,
+    click_decay: f64,
+    chop_decay: f64,
+    spit_decay: f64,
 }
 
 fn create(fs: f64) -> Box<dyn CreatureSim> {
@@ -141,6 +149,13 @@ pub(crate) fn create_scaled(fs: f64, tract_scale: f64, muzzle_ratio: f64) -> Box
         softness: 0.0,
         prev_gate: 0.0,
         onset_breath: 0.0,
+        click_env: 0.0,
+        click_chop: 0.0,
+        click_phase: 0.0,
+        spit_env: 0.0,
+        click_decay: exp(-1.0 / (0.0042 * fs)),
+        chop_decay: exp(-1.0 / (0.015 * fs)),
+        spit_decay: exp(-1.0 / (0.020 * fs)),
     })
 }
 
@@ -360,7 +375,14 @@ impl CreatureSim for Cat {
         } else {
             1.0
         };
-        let voiced_area = fold_area * trill_gate;
+        let chop_mul = if self.click_chop > 1e-5 {
+            let m = 1.0 - 0.58 * self.click_chop;
+            self.click_chop *= self.chop_decay;
+            m
+        } else {
+            1.0
+        };
+        let voiced_area = fold_area * trill_gate * chop_mul;
         let area = if self.pure_purr_blend > 0.001 {
             // Soft, fuzzy, continuous ~26 Hz feline purr motor:
             // gentler primary + wider secondary viscoelastic ripple so it hums like a warm furry cat chest
@@ -384,6 +406,18 @@ impl CreatureSim for Cat {
             voiced_area
         };
         self.a.net.set_port_area(self.a.glottis, area);
+        if self.click_env > 1e-5 {
+            let node = self.a.oral.node(self.a.oral.n.saturating_sub(2).max(1));
+            self.click_phase += (2.0 * PI * 3150.0) / self.fs;
+            let tap = self.click_env * (0.58 * self.rng.bipolar() + 0.42 * sin(self.click_phase));
+            self.a.net.p[node] += tap * 720.0;
+            self.click_env *= self.click_decay;
+        }
+        if self.spit_env > 1e-5 {
+            let node = self.a.oral.node((self.a.oral.n / 2).max(1));
+            self.a.net.p[node] += self.spit_env * self.rng.bipolar() * 1150.0;
+            self.spit_env *= self.spit_decay;
+        }
         let y = self.a.net.step();
         // Single-pole ~1.4 kHz chest/fur LP during pure purr: warm furry motor + audible nasal breathing
         self.purr_lp1 += self.purr_lp_coef * (y - self.purr_lp1);
@@ -399,6 +433,9 @@ impl CreatureSim for Cat {
         tiny(&mut self.purr_lp1);
         tiny(&mut self.hiss_fl_sm);
         tiny(&mut self.onset_breath);
+        tiny(&mut self.click_env);
+        tiny(&mut self.click_chop);
+        tiny(&mut self.spit_env);
     }
     fn source_state(&self, out: &mut Vec<(&'static str, f64)>) {
         out.clear();
@@ -408,6 +445,22 @@ impl CreatureSim for Cat {
             self.folds.area
         };
         out.push(("glottis", js_min(1.0, a / 0.16)));
+    }
+    fn trigger(&mut self, event: usize, amount: f64) {
+        let amt = clamp(amount, 0.1, 1.0);
+        match event {
+            0 => {
+                // "!click": crisp anterior jaw/tooth tap + momentary staccato glottal chop for ekekek chattering
+                self.click_env = amt;
+                self.click_chop = amt;
+                self.click_phase = 0.0;
+            }
+            1 => {
+                // "!spit": explosive anterior palatal air-spit onset
+                self.spit_env = amt;
+            }
+            _ => {}
+        }
     }
 }
 
@@ -493,7 +546,7 @@ pub fn def() -> CreatureDef {
                 ],
             ),
         ],
-        events: vec![],
+        events: vec!["click", "spit"],
         create,
     }
     .resolved()

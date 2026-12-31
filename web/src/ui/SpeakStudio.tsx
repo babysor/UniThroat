@@ -62,6 +62,7 @@ import { orderedCreatures } from "./creatureVisuals.ts";
 import { useLiveCreature } from "./creatureLive.ts";
 import { CreatureCloneStudio } from "./components/CreatureCloneStudio.tsx";
 import { CreatureDuetStudio } from "./components/CreatureDuetStudio.tsx";
+import { CreatureEthogramPad } from "./components/CreatureEthogramPad.tsx";
 import { CreatureSingStudio } from "./components/CreatureSingStudio.tsx";
 import { WOLF_DEFAULT_BARK_KEYS, WOLF_DEFAULT_BARK_PITCH_REF, breedById, breedsForSpecies, matchClosestBreed } from "./creatureBreeds.ts";
 import { setUiLang, uiText, useUiLang, type UiLang } from "./i18n.ts";
@@ -1877,10 +1878,12 @@ export function SpeakStudio() {
               {typeof window !== "undefined" && new URLSearchParams(window.location.search).has("duet") ? (
                 <>
                   <CreatureDuetStudio />
+                  <CreatureEthogramPad />
                   <CreatureSingStudio />
                 </>
               ) : (
                 <>
+                  <CreatureEthogramPad />
                   <CreatureSingStudio />
                   <CreatureDuetStudio />
                 </>

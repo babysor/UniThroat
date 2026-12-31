@@ -42,7 +42,7 @@ Instead of predicting waveforms through gigabytes of neural weights, **Universal
 - **Pure-Physics V7 English (~12 MB on-demand):** `0 B` neural post-filter (`0.42%` held16 WER), plus offline **Mandarin**, **Japanese**, and arbitrary **IPA** with zero server or GPU required.
 - **5-Second Physical Voice Cloning (`~700 B .voice.json`):** Runs locally in your browser via WebGPU (`97.2%` studio Top-1 ID) — portable anatomy parameters, zero audio clips.
 - **Playable Live Instrument (`67 B` gesture files):** Pinch lips (`M`), round (`O`), or seal the nasal port (`X`) mid-syllable with deterministic audio-thread replay ([`Atlas-Hum.json`](docs/examples/Atlas-Hum.json)).
-- **Beyond Human & Agent-Ready:** Pure-FDTD beatbox, **8 living species**, **8 dog / 7 cat / 3 songbird breeds**, **≤15s pet video upload & auto-trim cloning**, **live dual-worklet Cat × Dog duet & pet dialogue** ([`?duet=jingle`](https://babysor.github.io/UniversalThroat/?duet=jingle&lang=en)), and an open **[Agent Cross-Species Throat RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)**.
+- **Beyond Human & Agent-Ready:** Pure-FDTD beatbox, **8 living species / 15 cat & dog breeds**, **≤15s pet video upload & auto-trim cloning** (with multi-sample fusion + offline Acoustic X-Ray Decoder), **26-expression composable [Open Pet Ethogram](docs/pet-ethogram.md)** (`ekekek`, `purr-meow`, Husky `woo-wah-roo`, play-sneeze, panting, L/R syrinx duet), **live dual-worklet Cat × Dog duet & dialogue** ([`?duet=jingle`](https://babysor.github.io/UniversalThroat/?duet=jingle&lang=en)), and **[Agent Cross-Species Throat RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)**.
 
 <table>
   <tr>

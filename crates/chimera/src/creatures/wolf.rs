@@ -46,6 +46,17 @@ pub struct Wolf {
     /// When true (cloned animal with active `ref_emb`), expose full physical fold chaos/ventricular
     /// biphonation & wide jaw snaps without inheriting conservative Breed-preset compression.
     uncompressed_clone: bool,
+    /// Discrete unvoiced canine breath/social impulse states (`!sneeze`, `!sniff`, `!pant`).
+    sneeze_env: f64,
+    sniff_env: f64,
+    pant_env: f64,
+    breath_hp: f64,
+    breath_lp: f64,
+    sneeze_decay: f64,
+    sniff_decay: f64,
+    pant_decay: f64,
+    breath_lp_coef: f64,
+    breath_hp_coef: f64,
 }
 
 fn create(fs: f64) -> Box<dyn CreatureSim> {
@@ -120,6 +131,16 @@ pub(crate) fn create_scaled(fs: f64, tract_scale: f64, muzzle_ratio: f64) -> Box
         prev_gate: 0.0,
         onset_burst: 0.0,
         uncompressed_clone: false,
+        sneeze_env: 0.0,
+        sniff_env: 0.0,
+        pant_env: 0.0,
+        breath_hp: 0.0,
+        breath_lp: 0.0,
+        sneeze_decay: exp(-1.0 / (0.058 * fs)),
+        sniff_decay: exp(-1.0 / (0.040 * fs)),
+        pant_decay: exp(-1.0 / (0.095 * fs)),
+        breath_lp_coef: 1.0 - exp((-2.0 * PI * 3800.0) / fs),
+        breath_hp_coef: 1.0 - exp((-2.0 * PI * 620.0) / fs),
     })
 }
 
@@ -283,16 +304,62 @@ impl CreatureSim for Wolf {
         let dp = self.a.net.p[self.a.trachea.last_node()] - self.a.net.p[self.a.pharynx.first_node()];
         let area = self.folds.next(dp);
         self.a.net.set_port_area(self.a.glottis, area);
+        if self.sneeze_env > 1e-5 || self.sniff_env > 1e-5 || self.pant_env > 1e-5 {
+            let white = self.rng.bipolar();
+            self.breath_lp += self.breath_lp_coef * (white - self.breath_lp);
+            self.breath_hp += self.breath_hp_coef * (self.breath_lp - self.breath_hp);
+            let band = self.breath_lp - self.breath_hp;
+            if self.sneeze_env > 1e-5 {
+                // Play-sneeze: crisp nasal + anterior oral unvoiced air burst shaped by breed muzzle
+                let oral_n = self.a.oral.node(self.a.oral.n.saturating_sub(2).max(1));
+                self.a.net.p[oral_n] += self.sneeze_env * (0.65 * band + 0.35 * white) * 980.0;
+                if let Some(nasal) = self.a.nasal {
+                    let nn = nasal.node(nasal.n.saturating_sub(2).max(1));
+                    self.a.net.p[nn] += self.sneeze_env * band * 820.0;
+                }
+                self.sneeze_env *= self.sneeze_decay;
+            }
+            if self.sniff_env > 1e-5 {
+                // Curious sniff: focused nasal rush
+                if let Some(nasal) = self.a.nasal {
+                    let nn = nasal.node((nasal.n / 2).max(1));
+                    self.a.net.p[nn] += self.sniff_env * band * 760.0;
+                }
+                self.sniff_env *= self.sniff_decay;
+            }
+            if self.pant_env > 1e-5 {
+                // Happy relaxed panting: warm open-mouth aspiration through pharynx + oral horn
+                let ph_n = self.a.pharynx.node((self.a.pharynx.n / 2).max(1));
+                let or_n = self.a.oral.node((self.a.oral.n / 2).max(1));
+                self.a.net.p[ph_n] += self.pant_env * self.breath_lp * 420.0;
+                self.a.net.p[or_n] += self.pant_env * band * 520.0;
+                self.pant_env *= self.pant_decay;
+            }
+        }
         self.a.net.step()
     }
     fn flush_tiny(&mut self) {
         self.folds.flush_tiny();
         tiny(&mut self.breath_sm);
         tiny(&mut self.onset_burst);
+        tiny(&mut self.sneeze_env);
+        tiny(&mut self.sniff_env);
+        tiny(&mut self.pant_env);
+        tiny(&mut self.breath_hp);
+        tiny(&mut self.breath_lp);
     }
     fn source_state(&self, out: &mut Vec<(&'static str, f64)>) {
         out.clear();
         out.push(("glottis", js_min(1.0, self.folds.area / 0.50)));
+    }
+    fn trigger(&mut self, event: usize, amount: f64) {
+        let amt = clamp(amount, 0.1, 1.0);
+        match event {
+            0 => self.sneeze_env = amt, // "!sneeze": canine play-sneeze
+            1 => self.sniff_env = amt,  // "!sniff": curious nasal sniff
+            2 => self.pant_env = amt,   // "!pant": relaxed open-mouth happy pant puff
+            _ => {}
+        }
     }
 }
 
@@ -374,7 +441,7 @@ pub fn def() -> CreatureDef {
                 ],
             ),
         ],
-        events: vec![],
+        events: vec!["sneeze", "sniff", "pant"],
         create,
     }
     .resolved()

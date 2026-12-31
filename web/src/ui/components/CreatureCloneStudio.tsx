@@ -29,6 +29,13 @@ import {
   type CreatureClonePack,
 } from "../creatureCloneStore.ts";
 import {
+  blendPetBodyProfiles,
+  decodeAnimalVocalization,
+  ethogramById,
+  modulateEthogramKeys,
+  type AcousticDecodeReport,
+} from "../creatureEthogram.ts";
+import {
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_VIDEO_SEC,
   clampTrimBounds,
@@ -93,6 +100,13 @@ interface CloneUiCopy {
   trimReopen: string;
   trimClose: string;
   trimSelectedFmt: (s: number, e: number, dur: number) => string;
+  decodeTitle: string;
+  decodeScienceMode: string;
+  decodeFunMode: string;
+  decodeWelfareAlert: string;
+  decodeReplyTitle: string;
+  fuseSampleBtn: string;
+  fuseSuccess: (count: number) => string;
 }
 
 const COPY: Record<UiLang, CloneUiCopy> = {
@@ -161,6 +175,13 @@ const COPY: Record<UiLang, CloneUiCopy> = {
     trimReopen: "重新裁剪原片",
     trimClose: "收起",
     trimSelectedFmt: (s, e, dur) => `选区 ${s.toFixed(2)}s – ${e.toFixed(2)}s（共 ${dur.toFixed(2)}s）`,
+    decodeTitle: "🔬 声道 X 光解码 & 同嗓安全回话",
+    decodeScienceMode: "科学声学",
+    decodeFunMode: "趣味口语",
+    decodeWelfareAlert: "检测到高防御/警惕声学信号，建议保持安静距离，以下仅保留舒缓互动音。",
+    decodeReplyTitle: "用它自己的嗓子安全回一句：",
+    fuseSampleBtn: "+ 融合第2段录音 (如呼噜声)",
+    fuseSuccess: (n) => `已融合 ${n} 段样本，个体声道特征已增强！`,
   },
   en: {
     title: "Animal Voice Clone (Dog · Cat · Bird)",
@@ -227,6 +248,13 @@ const COPY: Record<UiLang, CloneUiCopy> = {
     trimReopen: "Re-trim Clip",
     trimClose: "Hide",
     trimSelectedFmt: (s, e, dur) => `Selected ${s.toFixed(2)}s – ${e.toFixed(2)}s (${dur.toFixed(2)}s)`,
+    decodeTitle: "🔬 Acoustic X-Ray Decode & Same-Throat Reply",
+    decodeScienceMode: "Scientific",
+    decodeFunMode: "Fun Paraphrase",
+    decodeWelfareAlert: "High-arousal defensive signal detected — keep calm distance; stressful playback is disabled.",
+    decodeReplyTitle: "Reply safely through its own cloned throat:",
+    fuseSampleBtn: "+ Fuse 2nd Clip (e.g. Purr)",
+    fuseSuccess: (n) => `Fused ${n} vocal samples into this pet’s physical profile!`,
   },
   ja: {
     title: "動物ボイスクローン（犬・猫・鳥）",
@@ -293,6 +321,13 @@ const COPY: Record<UiLang, CloneUiCopy> = {
     trimReopen: "元クリップを再トリミング",
     trimClose: "閉じる",
     trimSelectedFmt: (s, e, dur) => `選択 ${s.toFixed(2)}s – ${e.toFixed(2)}s（${dur.toFixed(2)}s）`,
+    decodeTitle: "🔬 声道X線デコード＆同じ声道で返事",
+    decodeScienceMode: "科学モード",
+    decodeFunMode: "エンタメ訳",
+    decodeWelfareAlert: "強い警戒・防御シグナルを検出。距離を保ち刺激の少ない応答のみ表示しています。",
+    decodeReplyTitle: "クローンした同じ声道で安全に返事：",
+    fuseSampleBtn: "+ 2本目を追加融合 (ゴロゴロ等)",
+    fuseSuccess: (n) => `${n}サンプルを統合し個体声道プロファイルを強化しました！`,
   },
 };
 
@@ -1168,10 +1203,14 @@ export function CreatureCloneStudio() {
   const [recSec, setRecSec] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [diagText, setDiagText] = useState<string | null>(null);
+  const [decodeReport, setDecodeReport] = useState<AcousticDecodeReport | null>(null);
+  const [decodeFunMode, setDecodeFunMode] = useState(false);
+  const [fusedCount, setFusedCount] = useState(1);
   const [sourceClip, setSourceClip] = useState<SourceMediaClip | null>(null);
   const [trimOpen, setTrimOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const fuseInputRef = useRef<HTMLInputElement | null>(null);
   const sourceVideoUrlRef = useRef<string | null>(null);
   const recorderRef = useRef<{ mr: MediaRecorder; chunks: Blob[]; stream: MediaStream; timer: number } | null>(null);
 
@@ -1295,6 +1334,8 @@ export function CreatureCloneStudio() {
       setDiagText(
         `${regimeLabel} · F0 ${Math.round(res.diagnostics.medianF0Hz)} Hz · ${res.diagnostics.trimmedDurationSec}s${mbStr}`,
       );
+      setDecodeReport(decodeAnimalVocalization(res));
+      setFusedCount(1);
       setSelectedBreedId(res.diagnostics.matchedBreedId);
       activatePack(pack);
       // Audition immediately
@@ -1361,6 +1402,44 @@ export function CreatureCloneStudio() {
     const sliced = slicePcmRange(sourceClip.samples, sourceClip.sampleRate, sourceClip.startSec, sourceClip.endSec);
     await enrollFromPcm(sliced, sourceClip.sampleRate, sourceClip.label);
     setTrimOpen(false);
+  };
+
+  /** Fuse a 2nd vocal sample (e.g. a feline purr or second meow) into the active pet's body profile. */
+  const handleFuseSecondSample = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !activePack) return;
+    setError(null);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError(copy.errFileTooLarge);
+      return;
+    }
+    setBusy(true);
+    try {
+      const videoFlag = isVideoFile(file);
+      if (videoFlag) {
+        const probed = await probeVideoDurationSec(file);
+        if (probed !== null && probed > MAX_UPLOAD_VIDEO_SEC) {
+          setError(copy.errVideoTooLong);
+          return;
+        }
+      }
+      const { samples, sampleRate } = await decodeBlobToPcm(file);
+      const win = suggestTrimWindow(samples, sampleRate, activePack.speciesId);
+      const sliced = slicePcmRange(samples, sampleRate, win.startSec, win.endSec);
+      const res = extractAnimalClone(sliced, sampleRate, activePack.speciesId);
+      const fusedBody = blendPetBodyProfiles(activePack.body, res.body, 0.42);
+      const nextCount = fusedCount + 1;
+      updateActivePack((p) => ({ ...p, body: fusedBody }), true);
+      setFusedCount(nextCount);
+      setDiagText(copy.fuseSuccess(nextCount));
+      setDecodeReport(decodeAnimalVocalization(res));
+      playCustomCall(activePack.call);
+    } catch {
+      setError(copy.errDecode);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const toggleRecording = async () => {
@@ -1623,6 +1702,70 @@ export function CreatureCloneStudio() {
       {error && <p className="st-cc-error">{error}</p>}
       {diagText && <p className="st-cc-diag">{diagText}</p>}
 
+      {decodeReport && (
+        <div className="st-decode-box">
+          <div className="st-decode-head">
+            <span className="st-decode-title">{copy.decodeTitle}</span>
+            <div className="st-decode-mode-tabs">
+              <button
+                type="button"
+                className={`st-cc-mini-btn${!decodeFunMode ? " active-tab" : ""}`}
+                onClick={() => setDecodeFunMode(false)}
+              >
+                {copy.decodeScienceMode}
+              </button>
+              <button
+                type="button"
+                className={`st-cc-mini-btn${decodeFunMode ? " active-tab" : ""}`}
+                onClick={() => setDecodeFunMode(true)}
+              >
+                {copy.decodeFunMode}
+              </button>
+            </div>
+          </div>
+          <p className="st-decode-acoustic">{decodeReport.acousticSummary[uiLang]}</p>
+          {decodeReport.defensiveCaution && <p className="st-cc-error">{copy.decodeWelfareAlert}</p>}
+          <div className="st-decode-matches">
+            {decodeReport.matches.map((m, idx) => (
+              <div key={idx} className="st-decode-row">
+                <div className="st-decode-row-top">
+                  <span className="st-decode-lbl">
+                    {decodeFunMode ? m.playfulLine[uiLang] : m.label[uiLang]}
+                  </span>
+                  <span className="st-decode-pct">{Math.round(m.confidence * 100)}%</span>
+                </div>
+                <div className="st-decode-bar-bg">
+                  <div className="st-decode-bar-fill" style={{ width: `${Math.round(m.confidence * 100)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="st-decode-replies">
+            <span className="st-decode-reply-lbl">{copy.decodeReplyTitle}</span>
+            <div className="st-pet-react-pills">
+              {decodeReport.safeReplies.map((id) => {
+                const entry = ethogramById(id);
+                if (!entry) return null;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className="st-pet-react-btn"
+                    onClick={() => {
+                      const mod = modulateEthogramKeys(entry.keys, entry.speciesId, 0.5, 0.5);
+                      playCustomCall({ id: `reply:${id}`, keys: mod.keys, pitchRef: entry.pitchRef });
+                    }}
+                  >
+                    {entry.emoji} {entry.name[uiLang]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <p className="st-cc-hint">{decodeReport.disclaimer[uiLang]}</p>
+        </div>
+      )}
+
       {/* 3. Saved Clone Packs Strip */}
       <div className="st-cc-pack-strip">
         <button
@@ -1652,6 +1795,21 @@ export function CreatureCloneStudio() {
           <div className="st-cc-active-bar">
             <span className="st-cc-badge">{copy.activeBodyBadge}</span>
             <div className="st-cc-active-utils">
+              <input
+                ref={fuseInputRef}
+                type="file"
+                accept="audio/*,video/*,.mp4,.mov,.webm,.m4v,.m4a,.wav,.mp3,.ogg"
+                className="st-cc-file-hidden"
+                onChange={(e) => void handleFuseSecondSample(e)}
+              />
+              <button
+                type="button"
+                className="st-cc-mini-btn"
+                disabled={busy}
+                onClick={() => fuseInputRef.current?.click()}
+              >
+                {copy.fuseSampleBtn}
+              </button>
               <a
                 className="st-cc-mini-btn st-star-pill"
                 href="https://github.com/babysor/UniversalThroat"

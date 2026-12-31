@@ -42,7 +42,7 @@
 - **純物理 V7 英語（デフォルト・オンデマンド約 12 MB）**：ニューラル後処理 **0 B**（`0.42%` held16 WER）。さらにオフラインの**日本語・中国語**と任意の **IPA** 発話に対応（サーバー・GPU 不要）。
 - **5 秒ブラウザ音声クローン（約 700 B `.voice.json`）**：WebGPU / CPU で 100% ローカル処理し 87 次元の物理声道レシピを抽出（スタジオ Top-1 ID `97.2%`、録音データ非保持）。
 - **67 バイトで演奏できる人声**：歌唱中に `M`（閉唇ハミング）／`O`（丸唇）／`X`（口鼻閉鎖）をリアルタイム入力し、3 声部合唱 WAV として書き出し可能（例：[`Atlas-Hum.json`](examples/Atlas-Hum.json)）。
-- **人間を超えて・Agent 対応**：純物理ビートボックス、**8 種の生物 / 15 品種の犬猫**、**15 秒以内のペット動画アップロード自動トリミングクローン**、**ブラウザ 2 系統リアルタイム猫×犬デュエット＆会話**（[`?duet=jingle`](https://babysor.github.io/UniversalThroat/?duet=jingle&lang=ja)）、および **[Agent 異種声道 RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)**。
+- **人間を超えて・Agent 対応**：純物理ビートボックス、**8 種の生物 / 15 品種の犬猫**、**15 秒以内のペット動画アップロード自動トリミングクローン**（複数サンプル統合＋オフライン声道 X 線デコーダ）、**26 種の [オープン動物エソグラム](pet-ethogram.md)**（`ekekek`・ゴロゴロ甘え・ハスキーおしゃべり・遊びくしゃみ・ハァハァ・左右鳴管デュエット）、**ブラウザ 2 系統リアルタイム猫×犬デュエット＆会話**（[`?duet=jingle`](https://babysor.github.io/UniversalThroat/?duet=jingle&lang=ja)）、および **[Agent 異種声道 RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)**。
 
 <table>
   <tr>
