@@ -1777,6 +1777,9 @@
 }
 
 @media (max-width: 640px) {
+  .studio.is-bestiary .st-stage {
+    height: min(34vh, 240px);
+  }
   .st-bar {
     flex-wrap: wrap;
     padding: 10px 14px;
@@ -3261,6 +3264,102 @@
 .st-star-pill:hover {
   background: rgba(251, 191, 36, 0.24) !important;
   border-color: rgba(251, 191, 36, 0.85) !important;
+}
+
+/* Simplified Bestiary Hero + 4-Tab Workspace */
+.st-creature-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.st-creature-pills-compact {
+  gap: 5px;
+}
+
+.st-creature-breeds-inline {
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.st-bestiary-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.st-bestiary-tab {
+  appearance: none;
+  padding: 7px 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.st-bestiary-tab:hover {
+  color: var(--ivory);
+  background: var(--surface-hover);
+}
+
+.st-bestiary-tab.active {
+  color: var(--ivory);
+  background: linear-gradient(135deg, rgba(255, 107, 129, 0.22), rgba(255, 107, 129, 0.1));
+  border-color: var(--coral-border);
+}
+
+.st-pet-react-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 14px;
+}
+
+.st-cc-target-pill {
+  font-size: 11.5px;
+  color: var(--muted);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.st-cc-finetune-toggle {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--line-mid);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.st-cc-finetune-toggle:hover {
+  color: var(--ivory);
+  border-color: var(--coral-border);
+}
+
+@media (max-width: 440px) {
+  .st-bestiary-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .st-etho-card {

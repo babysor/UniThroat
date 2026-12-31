@@ -61,7 +61,6 @@ import { BEAT_PRESETS, BEAT_SOUNDS, CREATURES, creatureById, getAssetDownloadSta
 import { orderedCreatures } from "./creatureVisuals.ts";
 import { useLiveCreature } from "./creatureLive.ts";
 import { CreatureCloneStudio } from "./components/CreatureCloneStudio.tsx";
-import { CreatureDuetStudio } from "./components/CreatureDuetStudio.tsx";
 import { CreatureEthogramPad } from "./components/CreatureEthogramPad.tsx";
 import { CreatureSingStudio } from "./components/CreatureSingStudio.tsx";
 import { WOLF_DEFAULT_BARK_KEYS, WOLF_DEFAULT_BARK_PITCH_REF, breedById, breedsForSpecies, matchClosestBreed } from "./creatureBreeds.ts";
@@ -283,6 +282,122 @@ function VoiceCardButton({ preset, active, uiLang, purePhysEn, genderLabel, onSe
   );
 }
 
+const CREATURE_SPECIES_LABELS: Record<UiLang, Record<string, string>> = {
+  zh: {
+    cat: "家猫",
+    wolf: "灰狼",
+    songbird: "鸣禽",
+    frog: "牛蛙",
+    seal: "海豹",
+    elephant: "大象",
+    elk: "马鹿",
+    alligator: "短吻鳄",
+  },
+  en: {},
+  ja: {
+    cat: "猫",
+    wolf: "オオカミ",
+    songbird: "鳴禽",
+    frog: "ウシガエル",
+    seal: "アザラシ",
+    elephant: "ゾウ",
+    elk: "ワピチ",
+    alligator: "ワニ",
+  },
+};
+
+const CREATURE_CALL_LABELS: Record<UiLang, Record<string, string>> = {
+  zh: {
+    meow: "喵叫",
+    purr: "呼噜",
+    chirp: "颤音打招呼",
+    hiss: "哈气",
+    bark: "汪汪",
+    howl: "狼嚎",
+    growl: "低吼",
+    whine: "呜咽",
+    dawn: "晨鸣",
+    trill: "金丝雀颤音",
+    chirps: "叽喳连鸣",
+    buzz: "蜂鸣双声",
+    croak: "呱鸣",
+    zap: "脉冲鸣",
+    trumpet: "象鸣",
+    bugle: "鹿鸣",
+    bellow: "低频咆哮",
+  },
+  en: {},
+  ja: {
+    meow: "鳴き声",
+    purr: "ゴロゴロ",
+    chirp: "挨拶トリル",
+    hiss: "威嚇シャー",
+    bark: "ワンワン",
+    howl: "遠吠え",
+    growl: "うなり",
+    whine: "クーン",
+    dawn: "朝のさえずり",
+    trill: "トリル",
+    chirps: "連続チープ",
+    buzz: "二声バズ",
+    croak: "鳴き声",
+    zap: "パルス音",
+    trumpet: "パオーン",
+    bugle: "雄叫び",
+    bellow: "低周波咆哮",
+  },
+};
+
+const CREATURE_PARAM_LABELS: Record<UiLang, Record<string, string>> = {
+  zh: {
+    pitch: "音高 Pitch",
+    vowel: "元音 Vowel",
+    mouth: "张嘴 Mouth",
+    purr: "呼噜强度",
+    purrRate: "呼噜频率",
+    hiss: "哈气气流",
+    nasal: "鼻音共鸣",
+    pressure: "肺压",
+    tongue: "舌位",
+    rough: "粗糙度",
+    gape: "喙开度",
+    drive: "张力",
+    voices: "左右鸣管混合",
+    interval: "双声部音程",
+  },
+  en: {},
+  ja: {
+    pitch: "音高 Pitch",
+    vowel: "母音 Vowel",
+    mouth: "口開き",
+    purr: "ゴロゴロ強度",
+    purrRate: "ゴロゴロ周期",
+    hiss: "威嚇気流",
+    nasal: "鼻音共鳴",
+    pressure: "肺圧",
+    tongue: "舌位置",
+    rough: "粗さ",
+    gape: "くちばし開き",
+    drive: "張力",
+    voices: "左右鳴管バランス",
+    interval: "二声インターバル",
+  },
+};
+
+type BestiaryTab = "express" | "music" | "clone" | "physics";
+
+function readInitialBestiaryTab(): BestiaryTab {
+  if (typeof window === "undefined") return "express";
+  const sp = new URLSearchParams(window.location.search);
+  const explicit = sp.get("tab")?.toLowerCase();
+  if (explicit === "express" || explicit === "music" || explicit === "clone" || explicit === "physics") {
+    return explicit;
+  }
+  if (sp.has("song") || sp.has("melody") || sp.has("arrange") || sp.has("duet")) return "music";
+  if (sp.has("clone")) return "clone";
+  return "express";
+}
+
 export function SpeakStudio() {
   const started = useStore((s) => s.started);
   const startError = useStore((s) => s.startError);
@@ -322,6 +437,7 @@ export function SpeakStudio() {
   const liveCreature = useLiveCreature(isBestiary ? creature : "");
   const creatureSounding = isBestiary && Boolean(liveCreature?.call || (liveCreature && liveCreature.gate > 0.05));
   const beatStepNow = useLiveBeatStep(isBeatbox);
+  const [bestiaryTab, setBestiaryTab] = useState<BestiaryTab>(readInitialBestiaryTab);
   const [litPad, setLitPad] = useState<string | null>(null);
   const litPadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const start = useStore((s) => s.start);
@@ -1266,7 +1382,7 @@ export function SpeakStudio() {
   };
 
   return (
-    <div className={`studio${realistic ? " style-realistic" : " is-vector"}${christmas ? " is-christmas" : ""}`}>
+    <div className={`studio${realistic ? " style-realistic" : " is-vector"}${christmas ? " is-christmas" : ""}${isBestiary ? " is-bestiary" : ""}`}>
       {/* ---- Clean Minimal Top Bar ---- */}
       <header className="st-bar">
         <div className="st-brand">
@@ -1639,24 +1755,42 @@ export function SpeakStudio() {
         <aside className="st-workspace">
           {isBestiary && activeCreature ? (
             <>
-              <section className="st-card st-voices" aria-label={t.creatureSpeciesTitle}>
+              {/* Compact Unified Hero Card: Species + Breeds + Core Calls */}
+              <section
+                className="st-card st-creature-hero"
+                aria-label={isDogMode ? dogLabel[uiLang] : (CREATURE_SPECIES_LABELS[uiLang][activeCreature.id] ?? activeCreature.name)}
+              >
                 <div className="st-section-head">
                   <div className="st-section-title-group">
-                    <h2 className="st-section-title">{t.creatureSpeciesTitle}</h2>
+                    <h2 className="st-section-title">
+                      {isDogMode
+                        ? `${activeDogBreed?.emoji ?? "🐶"} ${dogLabel[uiLang]}${activeDogBreed ? ` · ${activeDogBreed.name[uiLang]}` : ""}`
+                        : `${activeCreature.visual.emoji} ${CREATURE_SPECIES_LABELS[uiLang][activeCreature.id] ?? activeCreature.name}${activeSpeciesBreed ? ` · ${activeSpeciesBreed.name[uiLang]}` : ""}`}
+                    </h2>
                   </div>
                   <button
                     type="button"
-                    className="st-creature-fab st-creature-fab-inline on"
-                    onClick={() => setMode("speak")}
-                    title={t.backToHuman}
-                    aria-label={t.backToHuman}
-                    aria-pressed={true}
+                    className={`st-chip${bestiaryTab === "clone" ? " on" : ""}`}
+                    onClick={() => setBestiaryTab("clone")}
                   >
-                    <CreatureSwitchIcon />
+                    {creatureBodies[activeCreature.id]?.refEmb?.length
+                      ? uiLang === "zh"
+                        ? "✨ 已用克隆声道"
+                        : uiLang === "ja"
+                          ? "✨ クローン適用中"
+                          : "✨ Cloned Voice"
+                      : uiLang === "zh"
+                        ? "🎙 克隆主子"
+                        : uiLang === "ja"
+                          ? "🎙 クローン"
+                          : "🎙 Clone Pet"}
                   </button>
                 </div>
-                <div className="st-creature-pills" role="group" aria-label={t.creatureSpeciesTitle}>
+
+                {/* Row 1: Compact 9-species selector (fully localized) */}
+                <div className="st-creature-pills st-creature-pills-compact" role="group" aria-label={t.creatureSpeciesTitle}>
                   {orderedCreatures(CREATURES).map((c) => {
+                    const cName = CREATURE_SPECIES_LABELS[uiLang][c.id] ?? c.name;
                     if (c.id === "wolf") {
                       const wolfActive = creature === "wolf" && !isDogMode;
                       return (
@@ -1666,7 +1800,7 @@ export function SpeakStudio() {
                             className={`st-creature-pill${isDogMode ? " active" : ""}`}
                             onClick={() => selectDogEntry()}
                             aria-pressed={isDogMode}
-                            title={`${dogLabel[uiLang]} (Canis lupus familiaris) — ${dogBlurb[uiLang]}`}
+                            title={dogBlurb[uiLang]}
                           >
                             <span className="st-creature-pill-emoji" aria-hidden="true">🐶</span>
                             <span className="st-creature-pill-name">{dogLabel[uiLang]}</span>
@@ -1676,10 +1810,10 @@ export function SpeakStudio() {
                             className={`st-creature-pill${wolfActive ? " active" : ""}`}
                             onClick={selectWolfEntry}
                             aria-pressed={wolfActive}
-                            title={`${c.name} (${c.latin}) — ${c.blurb}`}
+                            title={c.blurb}
                           >
                             <span className="st-creature-pill-emoji" aria-hidden="true">{c.visual.emoji}</span>
-                            <span className="st-creature-pill-name">{c.name}</span>
+                            <span className="st-creature-pill-name">{cName}</span>
                           </button>
                         </div>
                       );
@@ -1696,40 +1830,19 @@ export function SpeakStudio() {
                           if (firstCall) playCall(firstCall.id);
                         }}
                         aria-pressed={active}
-                        title={`${c.name} (${c.latin}) — ${c.blurb}`}
+                        title={c.blurb}
                       >
                         <span className="st-creature-pill-emoji" aria-hidden="true">{c.visual.emoji}</span>
-                        <span className="st-creature-pill-name">{c.name}</span>
+                        <span className="st-creature-pill-name">{cName}</span>
                       </button>
                     );
                   })}
                 </div>
-              </section>
 
-              <section
-                className="st-card st-composer st-creature-composer"
-                aria-label={isDogMode ? dogLabel[uiLang] : activeCreature.name}
-              >
-                <div className="st-creature-head">
-                  <div className="st-creature-title-group">
-                    <h2 className="st-creature-name">
-                      {isDogMode
-                        ? `${activeDogBreed?.emoji ?? "🐶"} ${dogLabel[uiLang]}${activeDogBreed ? ` · ${activeDogBreed.name[uiLang]}` : ""}`
-                        : activeSpeciesBreed
-                          ? `${activeCreature.name} · ${activeSpeciesBreed.name[uiLang]}`
-                          : activeCreature.name}
-                    </h2>
-                    <span className="st-creature-latin">
-                      {isDogMode ? "Canis lupus familiaris" : activeCreature.latin}
-                    </span>
-                  </div>
-                </div>
-                {(isDogMode ? dogBlurb[uiLang] : activeCreature.blurb) && (
-                  <p className="st-creature-blurb">{isDogMode ? dogBlurb[uiLang] : activeCreature.blurb}</p>
-                )}
+                {/* Row 2: Single source of truth for Breeds (Dog / Cat / Songbird) */}
                 {activeSpeciesBreeds.length > 0 && (
                   <div
-                    className="st-creature-pills"
+                    className="st-creature-pills st-creature-breeds-inline"
                     role="group"
                     aria-label={isDogMode ? dogLabel[uiLang] : activeCreature.name}
                   >
@@ -1750,6 +1863,8 @@ export function SpeakStudio() {
                     })}
                   </div>
                 )}
+
+                {/* Row 3: Localized Core Calls + Breathe */}
                 <div className="st-creature-calls">
                   {(isDogMode
                     ? [...activeCreature.calls].sort((a, b) => (a.id === "bark" ? -1 : b.id === "bark" ? 1 : 0))
@@ -1765,6 +1880,7 @@ export function SpeakStudio() {
                       liveCreature?.call === c.id ||
                       (isWolfBark && Boolean(liveCreature?.call?.startsWith("bark:") || liveCreature?.call?.startsWith("breed:dog_"))) ||
                       (isBreedShowcaseCall && liveCreature?.call === `breed:${activeSpeciesBreed?.id}`);
+                    const callLabel = CREATURE_CALL_LABELS[uiLang][c.id] ?? c.name;
                     return (
                       <button
                         key={c.id}
@@ -1783,7 +1899,7 @@ export function SpeakStudio() {
                           }
                         }}
                       >
-                        {playing ? t.stop : c.name}
+                        {playing ? t.stop : callLabel}
                       </button>
                     );
                   })}
@@ -1797,144 +1913,171 @@ export function SpeakStudio() {
                     {t.creatureBreathe}
                   </button>
                 </div>
-
-                {/* 1-Tap Pet Reaction Test Strip (friendly non-stress biological-reflex calls) */}
-                <div className="st-pet-react">
-                  <div className="st-pet-react-head">
-                    <span className="st-pet-react-title">
-                      {uiLang === "zh"
-                        ? "🐾 外放测主子反应（纯物理零录音）"
-                        : uiLang === "ja"
-                          ? "🐾 スピーカーでペットの反応テスト（録音ゼロ）"
-                          : "🐾 Test Your Pet’s Reaction (Zero Recordings)"}
-                    </span>
-                  </div>
-                  <div className="st-pet-react-pills">
-                    {(
-                      [
-                        {
-                          id: "cat_chirp",
-                          species: "cat",
-                          breedId: "cat_tabby",
-                          call: "chirp",
-                          label: { zh: "🐱 逗猫打招呼", en: "🐱 Cat Greeting Trill", ja: "🐱 猫への挨拶トリル" },
-                        },
-                        {
-                          id: "cat_kitten",
-                          species: "cat",
-                          breedId: "cat_kitten",
-                          call: "meow",
-                          label: { zh: "🍼 奶猫唤猫", en: "🍼 Kitten Meow", ja: "🍼 子猫の鳴き声" },
-                        },
-                        {
-                          id: "bird_radar",
-                          species: "songbird",
-                          breedId: null,
-                          call: "chirps",
-                          label: { zh: "🐦 捕猎鸟鸣", en: "🐦 Bird Chirps", ja: "🐦 小鳥のさえずり" },
-                        },
-                        {
-                          id: "dog_tilt",
-                          species: "wolf",
-                          breedId: "dog_corgi",
-                          call: "whine",
-                          label: { zh: "🐶 狗子歪头杀", en: "🐶 Dog Head-Tilt Whine", ja: "🐶 犬の首かしげ声" },
-                        },
-                        {
-                          id: "dog_howl",
-                          species: "wolf",
-                          breedId: "dog_husky",
-                          call: "howl",
-                          label: { zh: "🐺 狗子跟着嚎", en: "🐺 Pack Howl", ja: "🐺 ハスキー遠吠え" },
-                        },
-                      ] as const
-                    ).map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className="st-pet-react-btn"
-                        onClick={() => {
-                          setCreature(item.species);
-                          const br = item.breedId ? breedById(item.breedId) : undefined;
-                          if (br) {
-                            setCreatureBody(
-                              {
-                                ...br.body,
-                                eqGainsDb: [...br.body.eqGainsDb] as [number, number, number, number, number, number],
-                              },
-                              item.species,
-                            );
-                          }
-                          playCall(item.call);
-                        }}
-                      >
-                        {item.label[uiLang]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </section>
 
-              {typeof window !== "undefined" && new URLSearchParams(window.location.search).has("duet") ? (
+              {/* 4-Tab Segmented Workspace (replaces 7 vertically stacked cards) */}
+              <div className="st-bestiary-tabs" role="tablist" aria-label="Pet studio modes">
+                {(
+                  [
+                    { id: "express", label: { zh: "🎭 逗宠 · 表情", en: "🎭 Reactions", ja: "🎭 反応・感情" } },
+                    { id: "music", label: { zh: "🎵 动物唱歌", en: "🎵 Sing", ja: "🎵 歌う" } },
+                    { id: "clone", label: { zh: "🎙 克隆主子", en: "🎙 Clone Pet", ja: "🎙 クローン" } },
+                    { id: "physics", label: { zh: "⚙️ 物理参数", en: "⚙️ Physics", ja: "⚙️ 物理調整" } },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={bestiaryTab === tab.id}
+                    className={`st-bestiary-tab${bestiaryTab === tab.id ? " active" : ""}`}
+                    onClick={() => setBestiaryTab(tab.id)}
+                  >
+                    {tab.label[uiLang]}
+                  </button>
+                ))}
+              </div>
+
+              {bestiaryTab === "express" && (
                 <>
-                  <CreatureDuetStudio />
+                  <section className="st-card st-pet-react-card" aria-label="Pet reaction test">
+                    <div className="st-pet-react-head">
+                      <span className="st-pet-react-title">
+                        {uiLang === "zh"
+                          ? "🐾 外放测主子反应（纯物理零录音）"
+                          : uiLang === "ja"
+                            ? "🐾 スピーカーでペットの反応テスト（録音ゼロ）"
+                            : "🐾 Test Your Pet’s Reaction (Zero Recordings)"}
+                      </span>
+                    </div>
+                    <div className="st-pet-react-pills">
+                      {(
+                        [
+                          {
+                            id: "cat_chirp",
+                            species: "cat",
+                            breedId: "cat_tabby",
+                            call: "chirp",
+                            label: { zh: "🐱 逗猫打招呼", en: "🐱 Cat Greeting Trill", ja: "🐱 猫への挨拶トリル" },
+                          },
+                          {
+                            id: "cat_kitten",
+                            species: "cat",
+                            breedId: "cat_kitten",
+                            call: "meow",
+                            label: { zh: "🍼 奶猫唤猫", en: "🍼 Kitten Meow", ja: "🍼 子猫の鳴き声" },
+                          },
+                          {
+                            id: "bird_radar",
+                            species: "songbird",
+                            breedId: null,
+                            call: "chirps",
+                            label: { zh: "🐦 捕猎鸟鸣", en: "🐦 Bird Chirps", ja: "🐦 小鳥のさえずり" },
+                          },
+                          {
+                            id: "dog_tilt",
+                            species: "wolf",
+                            breedId: "dog_corgi",
+                            call: "whine",
+                            label: { zh: "🐶 狗子歪头杀", en: "🐶 Dog Head-Tilt Whine", ja: "🐶 犬の首かしげ声" },
+                          },
+                          {
+                            id: "dog_howl",
+                            species: "wolf",
+                            breedId: "dog_husky",
+                            call: "howl",
+                            label: { zh: "🐺 狗子跟着嚎", en: "🐺 Pack Howl", ja: "🐺 ハスキー遠吠え" },
+                          },
+                        ] as const
+                      ).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className="st-pet-react-btn"
+                          onClick={() => {
+                            setCreature(item.species);
+                            const br = item.breedId ? breedById(item.breedId) : undefined;
+                            if (br) {
+                              setCreatureBody(
+                                {
+                                  ...br.body,
+                                  eqGainsDb: [...br.body.eqGainsDb] as [number, number, number, number, number, number],
+                                },
+                                item.species,
+                              );
+                            }
+                            playCall(item.call);
+                          }}
+                        >
+                          {item.label[uiLang]}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
                   <CreatureEthogramPad />
-                  <CreatureSingStudio />
-                </>
-              ) : (
-                <>
-                  <CreatureEthogramPad />
-                  <CreatureSingStudio />
-                  <CreatureDuetStudio />
+
+                  {activeCreature.id !== "cat" && activeCreature.id !== "wolf" && activeCreature.id !== "songbird" && (
+                    <p className="st-cc-hint" style={{ padding: "0 4px" }}>
+                      {uiLang === "zh"
+                        ? "提示：上方切换至「家猫 / 狗 / 鸣禽」即可展开 26 种场景情绪表达盘。"
+                        : uiLang === "ja"
+                          ? "ヒント：上部で「猫 / 犬 / 鳴禽」を選ぶと 26 種の感情発声パッドが使えます。"
+                          : "Tip: Pick Cat, Dog, or Songbird above to unlock the 26-expression Ethogram pad."}
+                    </p>
+                  )}
                 </>
               )}
 
-              <CreatureCloneStudio />
+              {bestiaryTab === "music" && <CreatureSingStudio />}
 
-              <section className="st-card st-creature-params-card" aria-label={t.creatureControlsTitle}>
-                <div className="st-section-head">
-                  <div className="st-section-title-group">
-                    <h2 className="st-section-title">{t.creatureControlsTitle}</h2>
+              {bestiaryTab === "clone" && <CreatureCloneStudio />}
+
+              {bestiaryTab === "physics" && (
+                <section className="st-card st-creature-params-card" aria-label={t.creatureControlsTitle}>
+                  <div className="st-section-head">
+                    <div className="st-section-title-group">
+                      <h2 className="st-section-title">{t.creatureControlsTitle}</h2>
+                    </div>
                   </div>
-                </div>
-                {activeCreature.role && <p className="st-creature-role">{activeCreature.role}</p>}
-                <div className="st-creature-param-list">
-                  {activeCreature.params.map((p) => {
-                    const calling = Boolean(liveCreature?.call);
-                    const mine = cparams[activeCreature.id]?.[p.key] ?? p.default;
-                    const cur = calling ? (liveCreature?.params[p.key] ?? mine) : mine;
-                    const useLog = Boolean(p.log && p.min > 0 && p.max > p.min);
-                    const norm = useLog
-                      ? (Math.log(Math.max(p.min, cur)) - Math.log(p.min)) / (Math.log(p.max) - Math.log(p.min))
-                      : (cur - p.min) / Math.max(1e-9, p.max - p.min);
-                    const pct = Math.max(0, Math.min(100, norm * 100));
-                    return (
-                      <label key={p.key} className="st-creature-param-row">
-                        <div className="st-creature-param-head">
-                          <span>{p.label}</span>
-                          <span className="st-rate-val">{formatCreatureParam(cur, p)}</span>
-                        </div>
-                        <input
-                          className="st-slider"
-                          type="range"
-                          min={0}
-                          max={1000}
-                          step={1}
-                          value={Math.round(Math.max(0, Math.min(1, norm)) * 1000)}
-                          style={{ "--pct": `${pct}%` } as React.CSSProperties}
-                          onChange={(e) => {
-                            const tNorm = Number(e.target.value) / 1000;
-                            const nextVal = useLog
-                              ? p.min * Math.pow(p.max / p.min, tNorm)
-                              : p.min + (p.max - p.min) * tNorm;
-                            setCParam(p.key, nextVal);
-                          }}
-                        />
-                      </label>
-                    );
-                  })}
-                </div>
-              </section>
+                  <div className="st-creature-param-list">
+                    {activeCreature.params.map((p) => {
+                      const calling = Boolean(liveCreature?.call);
+                      const mine = cparams[activeCreature.id]?.[p.key] ?? p.default;
+                      const cur = calling ? (liveCreature?.params[p.key] ?? mine) : mine;
+                      const useLog = Boolean(p.log && p.min > 0 && p.max > p.min);
+                      const norm = useLog
+                        ? (Math.log(Math.max(p.min, cur)) - Math.log(p.min)) / (Math.log(p.max) - Math.log(p.min))
+                        : (cur - p.min) / Math.max(1e-9, p.max - p.min);
+                      const pct = Math.max(0, Math.min(100, norm * 100));
+                      return (
+                        <label key={p.key} className="st-creature-param-row">
+                          <div className="st-creature-param-head">
+                            <span>{CREATURE_PARAM_LABELS[uiLang][p.key] ?? p.label}</span>
+                            <span className="st-rate-val">{formatCreatureParam(cur, p)}</span>
+                          </div>
+                          <input
+                            className="st-slider"
+                            type="range"
+                            min={0}
+                            max={1000}
+                            step={1}
+                            value={Math.round(Math.max(0, Math.min(1, norm)) * 1000)}
+                            style={{ "--pct": `${pct}%` } as React.CSSProperties}
+                            onChange={(e) => {
+                              const tNorm = Number(e.target.value) / 1000;
+                              const nextVal = useLog
+                                ? p.min * Math.pow(p.max / p.min, tNorm)
+                                : p.min + (p.max - p.min) * tNorm;
+                              setCParam(p.key, nextVal);
+                            }}
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
             </>
           ) : isBeatbox ? (
             <>

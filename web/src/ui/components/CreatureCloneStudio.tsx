@@ -1208,6 +1208,7 @@ export function CreatureCloneStudio() {
   const [fusedCount, setFusedCount] = useState(1);
   const [sourceClip, setSourceClip] = useState<SourceMediaClip | null>(null);
   const [trimOpen, setTrimOpen] = useState(false);
+  const [showFineTune, setShowFineTune] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const fuseInputRef = useRef<HTMLInputElement | null>(null);
@@ -1521,6 +1522,7 @@ export function CreatureCloneStudio() {
     setNameInput("");
     setDiagText(null);
     activatePack(pack);
+    setShowFineTune(true);
     playCustomCall(pack.call);
   };
 
@@ -1589,51 +1591,30 @@ export function CreatureCloneStudio() {
         <div className="st-section-title-group">
           <h2 className="st-section-title">{copy.title}</h2>
         </div>
-      </div>
-      <p className="st-cc-sub">{copy.subtitle}</p>
-
-      {/* 1. Target Species Selector (Dog / Cat / Songbird) */}
-      <div className="st-cc-species-row" role="group" aria-label={copy.title}>
-        {CLONE_SPECIES_IDS.map((sp) => (
-          <button
-            key={sp}
-            type="button"
-            className={`st-cc-species-btn${species === sp ? " active" : ""}`}
-            aria-pressed={species === sp}
-            onClick={() => selectSpecies(sp)}
-          >
-            <span aria-hidden="true">{copy.species[sp].emoji}</span>
-            <span>{copy.species[sp].label}</span>
-          </button>
-        ))}
+        <span className="st-cc-target-pill">
+          {copy.species[species].emoji} {copy.species[species].label}
+        </span>
       </div>
 
-      {/* 1b. Mainstream Breed Presets Grid (8 Dog / 7 Cat / 3 Bird) */}
-      <div className="st-cc-breeds">
-        <span className="st-cc-breeds-title">{copy.breedsTitle}</span>
-        <div className="st-cc-breed-grid">
-          {breedsForSpecies(species).map((b) => {
-            const on = selectedBreedId === b.id;
-            return (
-              <button
-                key={b.id}
-                type="button"
-                className={`st-cc-breed-btn${on ? " active" : ""}`}
-                aria-pressed={on}
-                onClick={() => handleSelectBreed(b)}
-              >
-                <span className="st-cc-breed-head">
-                  <span aria-hidden="true">{b.emoji}</span>
-                  <span className="st-cc-breed-name">{b.name[uiLang]}</span>
-                </span>
-                <span className="st-cc-breed-tag">{b.tag[uiLang]}</span>
-              </button>
-            );
-          })}
+      {/* Show quick target toggle ONLY if top Hero is currently on a non-pet species (e.g. Frog/Seal) */}
+      {!isCloneSpecies(creature) && (
+        <div className="st-cc-species-row" role="group" aria-label={copy.title}>
+          {CLONE_SPECIES_IDS.map((sp) => (
+            <button
+              key={sp}
+              type="button"
+              className={`st-cc-species-btn${species === sp ? " active" : ""}`}
+              aria-pressed={species === sp}
+              onClick={() => selectSpecies(sp)}
+            >
+              <span aria-hidden="true">{copy.species[sp].emoji}</span>
+              <span>{copy.species[sp].label}</span>
+            </button>
+          ))}
         </div>
-      </div>
+      )}
 
-      {/* 2. Capture / Upload Controls */}
+      {/* 1. Capture / Upload Controls (front & center — no duplicate species/breed grids!) */}
       <div className="st-cc-capture">
         <input
           className="st-cc-name-input"
@@ -1788,9 +1769,7 @@ export function CreatureCloneStudio() {
         ))}
       </div>
 
-      {!activePack ? (
-        <p className="st-cc-empty">{copy.emptyHint}</p>
-      ) : (
+      {!activePack ? null : (
         <div className="st-cc-active">
           <div className="st-cc-active-bar">
             <span className="st-cc-badge">{copy.activeBodyBadge}</span>
@@ -1871,20 +1850,44 @@ export function CreatureCloneStudio() {
             </div>
           </div>
 
-          {/* 5. Interactive Visual Curve Editor */}
-          <CallTimelineEditor
-            pack={activePack}
-            copy={copy}
-            onChange={(keys, dur) =>
-              updateActivePack((p) => ({ ...p, call: { ...p.call, keys, duration: dur } }), false)
-            }
-            onCommit={(keys, dur) =>
-              updateActivePack((p) => ({ ...p, call: { ...p.call, keys, duration: dur } }), true)
-            }
-          />
+          {/* 5. Collapsible Curve Editor + Body / EQ Sculpting (clean by default!) */}
+          <button
+            type="button"
+            className="st-cc-finetune-toggle"
+            aria-expanded={showFineTune}
+            onClick={() => setShowFineTune((v) => !v)}
+          >
+            <span>
+              {uiLang === "zh"
+                ? showFineTune
+                  ? "收起曲线与声道微调"
+                  : "🎛 展开曲线编辑与声道微调"
+                : uiLang === "ja"
+                  ? showFineTune
+                    ? "カーブ・声道調整を閉じる"
+                    : "🎛 カーブ編集・声道微調整を開く"
+                  : showFineTune
+                    ? "Hide Curve & Body Fine-Tune"
+                    : "🎛 Curve Editor & Body Fine-Tune"}
+            </span>
+            <span>{showFineTune ? "▴" : "▾"}</span>
+          </button>
 
-          {/* 6. Live Individual Body / Timbre Sliders */}
-          <div className="st-cc-body-box">
+          {showFineTune && (
+            <>
+              <CallTimelineEditor
+                pack={activePack}
+                copy={copy}
+                onChange={(keys, dur) =>
+                  updateActivePack((p) => ({ ...p, call: { ...p.call, keys, duration: dur } }), false)
+                }
+                onCommit={(keys, dur) =>
+                  updateActivePack((p) => ({ ...p, call: { ...p.call, keys, duration: dur } }), true)
+                }
+              />
+
+              {/* 6. Live Individual Body / Timbre Sliders */}
+              <div className="st-cc-body-box">
             <div className="st-cc-body-head">
               <span className="st-cc-editor-title">{copy.bodyTitle}</span>
               <button
@@ -2064,6 +2067,8 @@ export function CreatureCloneStudio() {
               </div>
             </div>
           </div>
+          </>
+          )}
         </div>
       )}
     </section>

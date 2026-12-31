@@ -236,7 +236,6 @@ export function CreatureEthogramPad() {
                   <span aria-hidden="true">{entry.emoji}</span>
                   <span className="st-etho-name">{playing ? `⏹ ${copy.stop}` : entry.name[uiLang]}</span>
                 </span>
-                <span className="st-etho-note">{entry.acousticNote[uiLang]}</span>
               </button>
               <button
                 type="button"
@@ -277,7 +276,6 @@ export function CreatureEthogramPad() {
         </div>
       )}
 
-      <p className="st-cc-hint">{copy.hint}</p>
     </section>
   );
 }
