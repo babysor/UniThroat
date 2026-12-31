@@ -67,6 +67,14 @@ Instead of predicting waveforms through gigabytes of neural weights, **Universal
       <sub><strong>My Real Cat · 0.7s Physical Throat Clone (Click to Play 8s Demo, Sound On)</strong> — real meow → rapid A/B clone similarity → greeting trill &amp; sweet meow → singing <em>Ode to Joy</em>, 100% in-browser WASM · <a href="https://babysor.github.io/UniversalThroat/?mode=bestiary&amp;lang=en">Upload a ≤15s video of your pet ↗</a></sub>
     </td>
   </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-en.mp4">
+        <img src="docs/assets/demo-cat-dog-duet-en.jpg" alt="Cross-species Cat & Dog Physical Throat Duet — clone cat throat + clone dog throat → 2-part Jingle Bells duet with pure-FDTD beatbox (Click to watch 12s demo, Sound On)" width="100%" />
+      </a>
+      <sub><strong>Cat &amp; Dog Physical Throat Duet (Click to Play 12s Demo, Sound On)</strong> — clone a cat + clone a dog → 2-part <em>Jingle Bells</em> duet over pure-FDTD physical beatbox, 100% zero-sample synthesis · <a href="https://babysor.github.io/UniversalThroat/?species=dog&amp;breed=dog_corgi&amp;song=jingle&amp;style=bark&amp;lang=en">Try animal singing ↗</a></sub>
+    </td>
+  </tr>
 </table>
 
 ---

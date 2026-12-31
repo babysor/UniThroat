@@ -18,6 +18,14 @@
 
 <sub><strong>作者自家猫 · 0.7 秒物理喉咙克隆实测（点击播放 8 秒有声视频）</strong> — 真猫原声 → 快速 A/B 相似度对比 → 同一声道打招呼 / 撒娇 → 唱《欢乐颂》，100% 浏览器免安装直跑 · <a href="https://babysor.github.io/UniversalThroat/?mode=bestiary&amp;lang=zh">上传 15 秒内主子视频试试 ↗</a></sub>
 
+<br /><br />
+
+<a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-zh.mp4">
+  <img src="docs/assets/demo-cat-dog-duet-zh.jpg" alt="猫狗物理喉咙双声部合唱《铃儿响叮当》：猫声道克隆 + 犬声道克隆 → 纯物理 FDTD 鼓点双声部合唱（点击播放 12 秒有声视频）" width="100%" />
+</a>
+
+<sub><strong>猫 × 狗 物理喉咙跨物种合唱（点击播放 12 秒有声视频）</strong> — 猫声道克隆 + 犬声道克隆 → 纯物理 FDTD Beatbox 鼓点双声部合唱《铃儿响叮当》 · <a href="https://babysor.github.io/UniversalThroat/?species=dog&amp;breed=dog_corgi&amp;song=jingle&amp;style=bark&amp;lang=zh">试试动物唱歌 ↗</a></sub>
+
 </div>
 
 ---
