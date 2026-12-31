@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://babysor.github.io/UniversalThroat/sitemap.xml

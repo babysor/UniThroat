@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.babysor/universal-throat",
+  "description": "Zero-GPU offline 3D physical vocal tract MCP server (Rust FDTD): human speech, 6 character voices, beatbox, and 8 living animal species.",
+  "version": "2.0.2",
+  "repository": {
+    "url": "https://github.com/babysor/UniversalThroat",
+    "source": "github"
+  },
+  "homepage": "https://babysor.github.io/UniversalThroat/",
+  "license": "MIT",
+  "tools": [
+    "speak",
+    "creature_call",
+    "beatbox",
+    "list_voices_and_species"
+  ]
+}

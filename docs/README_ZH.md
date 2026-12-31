@@ -126,6 +126,7 @@ node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --v
 
 | 集成 / 目标 | 命令或指南 |
 | :--- | :--- |
+| **零依赖 MCP Server** *（Claude Code / Cursor / Codex / Antigravity）* | `node tools/mcp-server/server.mjs` · [docs/mcp.md](mcp.md) · [Agent 跨物种 RFC #1049](https://github.com/babysor/UniversalThroat/issues/1049) |
 | **ComfyUI 自定义节点** *（0 MB 显存，零额外 pip 依赖）* | `cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniversalThroat.git` · [docs/comfyui.md](comfyui.md) |
 | **Open WebUI &amp; SillyTavern** | [docs/open-webui.md](open-webui.md) · [docs/sillytavern.md](sillytavern.md) · [6 角色声线包](../examples/character_voices/README.md) |
 | **AI Agent 语音 Skill** *（Claude Code / Cursor / Codex）* | `npx skills add .` *（或 `npx skills add babysor/UniversalThroat`）* |

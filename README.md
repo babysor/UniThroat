@@ -130,6 +130,7 @@ node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --v
 
 | Integration / Target | Command or Guide |
 | :--- | :--- |
+| **MCP Server** *(zero npm deps · Claude Code / Cursor / Codex)* | `node tools/mcp-server/server.mjs` · [docs/mcp.md](docs/mcp.md) · [RFC #1049](https://github.com/babysor/UniversalThroat/issues/1049) |
 | **ComfyUI Custom Nodes** *(0 MB VRAM, zero pip deps)* | `cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniversalThroat.git` · [docs/comfyui.md](docs/comfyui.md) |
 | **Open WebUI &amp; SillyTavern** | [docs/open-webui.md](docs/open-webui.md) · [docs/sillytavern.md](docs/sillytavern.md) · [6-Character Voice Pack](examples/character_voices/README.md) |
 | **AI Agent Voice Skill** *(Claude Code / Cursor / Codex)* | `npx skills add .` *(or `npx skills add babysor/UniversalThroat`)* |

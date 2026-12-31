@@ -50,8 +50,8 @@ cd UniversalThroat
 ./tools/quickstart.sh --serve
 node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --output speech.wav
 
-# 3. 安装为 ComfyUI 零显存节点（详见 docs/comfyui.md）或 AI Agent 离线语音 Skill
-cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniversalThroat.git
+# 3. 零依赖接入 MCP Server（Claude Code / Cursor / Codex，见 docs/mcp.md）或 ComfyUI / Agent Skill
+node tools/mcp-server/server.mjs
 npx skills add .   # 或远程直装: npx skills add babysor/UniversalThroat
 ```
 
