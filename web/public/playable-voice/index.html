@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Playable 3D Physical Vocal Tract &amp; 67-Byte Gesture Instrument — Universal Throat</title>
+    <meta name="description" content="Play a 3D FDTD physical vocal tract like a live instrument in your browser. Pinch lips (M), round vowels (O), seal the nasal port (X) mid-syllable with <5 ms interrupt, and share 67-byte deterministic performance files." />
+    <link rel="canonical" href="https://babysor.github.io/UniversalThroat/playable-voice/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Universal Throat — Play a 3D Physical Vocal Tract Like an Instrument" />
+    <meta property="og:description" content="13 coupled anatomical structures solved in real-time Rust/WASM FDTD with 67-byte shareable gesture files and pure-FDTD beatbox." />
+    <meta property="og:url" content="https://babysor.github.io/UniversalThroat/playable-voice/" />
+    <meta property="og:image" content="https://babysor.github.io/UniversalThroat/atlas-social.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="../favicon.svg?v=2" type="image/svg+xml" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Universal Throat Playable Vocal Instrument",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web, macOS, Linux, Windows (CLAP / VST3 / AU)",
+        "softwareVersion": "2.0.2",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://babysor.github.io/UniversalThroat/playable-voice/",
+        "codeRepository": "https://github.com/babysor/UniversalThroat",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+    <style>
+      :root{color-scheme:dark}
+      body{margin:0;background:#050408;color:#f4f0f2;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}
+      .wrap{max-width:860px;margin:0 auto;padding:36px 20px 64px}
+      .nav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px;border-bottom:1px solid rgba(255,255,255,.09);padding-bottom:14px}
+      .brand{font-weight:800;letter-spacing:.1em;color:#fff;text-decoration:none;font-size:15px}
+      .brand span{color:#ff6b81}
+      .nav-links{display:flex;flex-wrap:wrap;gap:12px;font-size:13px}
+      .nav-links a{color:#cbd5e1;text-decoration:none}
+      .nav-links a:hover{color:#fff}
+      .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(167,139,250,.16);color:#ddd6fe;border:1px solid rgba(167,139,250,.4)}
+      h1{font-size:clamp(28px,4.5vw,42px);line-height:1.15;margin:14px 0 12px;letter-spacing:-.02em}
+      .lead{font-size:17px;color:#cbd5e1;margin:0 0 22px}
+      .cta-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:28px}
+      .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:700;text-decoration:none;font-size:14px}
+      .btn-primary{background:#0e7c66;color:#fff}
+      .btn-star{background:rgba(251,191,36,.16);color:#fde68a;border:1px solid rgba(251,191,36,.55)}
+      .btn-ghost{background:#12101a;color:#e2e8f0;border:1px solid rgba(255,255,255,.14)}
+      .card{background:#0e0c14;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:20px 22px;margin:18px 0}
+      h2{font-size:20px;margin:0 0 10px}
+      ul{margin:0;padding-left:20px;color:#cbd5e1}
+      li{margin:7px 0}
+      footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(255,255,255,.09);font-size:13px;color:#94a3b8;display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
+      footer a{color:#cbd5e1;text-decoration:none}
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <nav class="nav">
+        <a class="brand" href="../">UNIVERSAL <span>THROAT</span></a>
+        <div class="nav-links">
+          <a href="../mcp-tts/">MCP Server</a>
+          <a href="../offline-rust-tts/">Offline Rust TTS</a>
+          <a href="../pet-voice-clone/">Pet Cloning</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="https://github.com/babysor/UniversalThroat">GitHub ↗</a>
+        </div>
+      </nav>
+
+      <span class="badge">13-Structure CGS Fluid Mechanics · 67-Byte Replay · CLAP / VST3 / AU</span>
+      <h1>A Voice You Can Play Like a Physical Instrument</h1>
+      <p class="lead">
+        Instead of freezing speech into static audio blobs, Universal Throat solves lungs, dynamic zipper glottis,
+        yielding soft-tissue walls, piriform fossae, nasal coupling, tongue, jaw, and lips in real time.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="../?mode=sing&amp;lang=en">Play the Voice (67 B) →</a>
+        <a class="btn btn-ghost" href="../?mode=beatbox&amp;lang=en">Try Pure-FDTD Beatbox →</a>
+        <a class="btn btn-star" href="https://github.com/babysor/UniversalThroat">★ Star on GitHub</a>
+      </div>
+
+      <section class="card">
+        <h2>Live Articulatory Controls</h2>
+        <ul>
+          <li><strong>Real-Time <code>M / O / X</code> Performance Gestures:</strong> Pinch lips closed to hum (<code>M</code>), round lips (<code>O</code>), or occlude lips + velum (<code>X</code>, -26.4 dB physical attenuation) mid-syllable.</li>
+          <li><strong>67-Byte Shareable Gesture Files:</strong> Deterministic audio-thread replay with zero audio clips stored.</li>
+          <li><strong>Cross-Platform DAW Plugin:</strong> Compile native CLAP, VST3, and AU plugins straight from Rust (<code>cargo build --profile plugin -p chimera-plugin</code>).</li>
+        </ul>
+      </section>
+
+      <footer>
+        <span>Zero cookies · Zero third-party trackers · MIT License</span>
+        <span>
+          <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4">Watch Film (Sound On)</a> ·
+          <a href="../offline-rust-tts/">Offline Rust TTS</a> ·
+          <a href="../llms.txt">llms.txt</a>
+        </span>
+      </footer>
+    </main>
+  </body>
+</html>

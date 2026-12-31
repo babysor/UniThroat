@@ -40,6 +40,12 @@ node tools/mcp-server/test.mjs
 claude mcp add universal-throat -- node /ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs
 ```
 
+### VS Code CLI One-Liner
+
+```bash
+code --add-mcp '{"name":"universal-throat","command":"node","args":["/ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs"]}'
+```
+
 ### Codex CLI (`~/.codex/config.toml`)
 
 ```toml

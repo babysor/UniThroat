@@ -61,6 +61,7 @@ import { BEAT_PRESETS, BEAT_SOUNDS, CREATURES, creatureById, getAssetDownloadSta
 import { orderedCreatures } from "./creatureVisuals.ts";
 import { useLiveCreature } from "./creatureLive.ts";
 import { CreatureCloneStudio } from "./components/CreatureCloneStudio.tsx";
+import { CreatureDuetStudio } from "./components/CreatureDuetStudio.tsx";
 import { CreatureEthogramPad } from "./components/CreatureEthogramPad.tsx";
 import { CreatureSingStudio } from "./components/CreatureSingStudio.tsx";
 import { WOLF_DEFAULT_BARK_KEYS, WOLF_DEFAULT_BARK_PITCH_REF, breedById, breedsForSpecies, matchClosestBreed } from "./creatureBreeds.ts";
@@ -1920,7 +1921,7 @@ export function SpeakStudio() {
                 {(
                   [
                     { id: "express", label: { zh: "🎭 逗宠 · 表情", en: "🎭 Reactions", ja: "🎭 反応・感情" } },
-                    { id: "music", label: { zh: "🎵 动物唱歌", en: "🎵 Sing", ja: "🎵 歌う" } },
+                    { id: "music", label: { zh: "🎵 唱歌 · 合唱", en: "🎵 Sing & Duet", ja: "🎵 歌・二重唱" } },
                     { id: "clone", label: { zh: "🎙 克隆主子", en: "🎙 Clone Pet", ja: "🎙 クローン" } },
                     { id: "physics", label: { zh: "⚙️ 物理参数", en: "⚙️ Physics", ja: "⚙️ 物理調整" } },
                   ] as const
@@ -2029,7 +2030,18 @@ export function SpeakStudio() {
                 </>
               )}
 
-              {bestiaryTab === "music" && <CreatureSingStudio />}
+              {bestiaryTab === "music" &&
+                (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("duet") ? (
+                  <>
+                    <CreatureDuetStudio />
+                    <CreatureSingStudio />
+                  </>
+                ) : (
+                  <>
+                    <CreatureSingStudio />
+                    <CreatureDuetStudio />
+                  </>
+                ))}
 
               {bestiaryTab === "clone" && <CreatureCloneStudio />}
 

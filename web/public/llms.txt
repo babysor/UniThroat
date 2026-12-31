@@ -1,0 +1,39 @@
+# Universal Throat
+
+> Real-time 3D physical vocal tract synthesizer in Rust, WASM SIMD128 & WebGPU — 100% offline, zero GPU, zero audio-thread heap allocations, zero recorded samples.
+
+Universal Throat replaces gigabyte neural vocoders with a deterministic 96–192 kHz branched staggered-grid FDTD airway model (lungs, dynamic zipper glottis or dual-voice avian syrinx, soft-tissue walls, side cavities, tongue, jaw, and lips). It runs natively in the browser, as a prebuilt CLI (`v2.0.2`), as an OpenAI-compatible zero-GPU REST API, as ComfyUI zero-VRAM custom nodes, as a DAW plugin (CLAP/VST3/AU), and as a zero-dependency stdio MCP server for AI coding agents.
+
+## Live Studio & Topic Pages
+
+- [Live 3D Web Studio](https://babysor.github.io/UniversalThroat/): Zero-install browser studio with real-time 3D CT airway, pure-physics V7 English speech, offline Mandarin/Japanese, 5s voice cloning, and 8 living animal species.
+- [Zero-GPU Offline MCP TTS Server](https://babysor.github.io/UniversalThroat/mcp-tts/): Connect Universal Throat to Claude Code, Cursor, Codex CLI, VS Code, Windsurf, or Claude Desktop via zero-dependency stdio JSON-RPC 2.0 (`node tools/mcp-server/server.mjs`).
+- [Offline Rust/WASM TTS & OpenAI Local API](https://babysor.github.io/UniversalThroat/offline-rust-tts/): Drop-in OpenAI `/v1/audio/speech` local server, prebuilt `v2.0.2` CLI binaries (no Rust needed), Docker / Open WebUI / SillyTavern, and zero-VRAM ComfyUI nodes.
+- [Pet Voice Cloning, Cat × Dog Duet & 26-Expression Ethogram](https://babysor.github.io/UniversalThroat/pet-voice-clone/): Upload a <=15s pet video with auto-trim waveform cloning, live dual-worklet Cat × Dog singing duet, pet dialogue, 1-tap pet reaction test, and 26-expression composable pet ethogram.
+- [Playable 3D Physical Vocal Tract (67-Byte Gestures)](https://babysor.github.io/UniversalThroat/playable-voice/): Pinch lips (`M`), round (`O`), or seal the nasal port (`X`) mid-syllable with `<5 ms` interrupt and 67-byte deterministic replay files.
+
+## Core Documentation (Raw Markdown)
+
+- [README (English)](https://raw.githubusercontent.com/babysor/UniversalThroat/main/README.md): Project overview, benchmarks, quick start, and architecture.
+- [README (简体中文)](https://raw.githubusercontent.com/babysor/UniversalThroat/main/docs/README_ZH.md): Full Chinese documentation and benchmarks.
+- [README (日本語)](https://raw.githubusercontent.com/babysor/UniversalThroat/main/docs/README_JA.md): Full Japanese documentation and benchmarks.
+- [MCP Server Guide](https://raw.githubusercontent.com/babysor/UniversalThroat/main/docs/mcp.md): Zero-dependency MCP server setup for Claude Code, Cursor, VS Code, Codex CLI, and Claude Desktop.
+- [AI Agent Voice Skill](https://raw.githubusercontent.com/babysor/UniversalThroat/main/skills/speak/SKILL.md): Installable agent skill (`npx skills add babysor/UniversalThroat`).
+- [ComfyUI Zero-VRAM Nodes](https://raw.githubusercontent.com/babysor/UniversalThroat/main/docs/comfyui.md): Custom nodes for speech, 8 animal species, singing melodies, and FDTD beatbox.
+- [Open WebUI Integration](https://raw.githubusercontent.com/babysor/UniversalThroat/main/docs/open-webui.md): Turnkey zero-GPU OpenAI-compatible TTS backend with Docker Compose.
+- [SillyTavern Integration](https://raw.githubusercontent.com/babysor/UniversalThroat/main/docs/sillytavern.md): 6-character `~400 B` physical voice pack and OpenAI TTS bridge.
+- [Open Pet Ethogram Spec](https://raw.githubusercontent.com/babysor/UniversalThroat/main/docs/pet-ethogram.md): 26 composable feline, canine, and avian expressions with physical vocal events (`!click`, `!sneeze`, `!pant`, `!sniff`, `!spit`, `!snap`).
+- [Engineering Deep Dive](https://raw.githubusercontent.com/babysor/UniversalThroat/main/docs/engineering-no-vocoder-fdtd.md): How we simulated a 3D physical vocal tract in Rust without a neural vocoder (`0 B` audio-thread heap alloc, `0.42%` held16 WER).
+
+## Quick Commands for Coding Agents
+
+- Shallow clone & verify prebuilt CLI (no Rust required): `git clone --depth 1 https://github.com/babysor/UniversalThroat.git && cd UniversalThroat && ./tools/quickstart.sh`
+- Start OpenAI-compatible local TTS server (`http://127.0.0.1:8780/v1/audio/speech`): `./tools/quickstart.sh --serve`
+- Add MCP server to Claude Code: `claude mcp add universal-throat -- node /ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs`
+- Run MCP self-test: `node tools/mcp-server/test.mjs`
+
+## Community & Collaboration
+
+- [GitHub Repository (MIT License)](https://github.com/babysor/UniversalThroat): Source code, prebuilt `v2.0.2` binaries, issues, and discussions.
+- [RFC #1049 — Agent Cross-Species Throat](https://github.com/babysor/UniversalThroat/issues/1049): Build multi-agent pet dialogue, companion agents, and embodied robot/NPC lifelong vocal tracts.
+- [Start Here & Roadmap (#1045)](https://github.com/babysor/UniversalThroat/issues/1045): Newcomer guide and good first issues.

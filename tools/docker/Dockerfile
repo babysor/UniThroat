@@ -26,6 +26,7 @@ COPY --from=builder /src/target/release/chimera ./target/release/chimera
 COPY tools/api-server/server.py ./tools/api-server/server.py
 COPY web/src/ui/voicePresets.ts ./web/src/ui/voicePresets.ts
 COPY web/public/data ./web/public/data
+COPY examples/character_voices ./examples/character_voices
 
 ENV UT_VOICE_STORE=/data/voices
 RUN mkdir -p /data/voices

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline Rust &amp; WASM TTS (Zero GPU, OpenAI API, ComfyUI) — Universal Throat</title>
+    <meta name="description" content="Run a zero-GPU, zero-vocoder 3D physical vocal tract TTS engine in Rust and WASM. Prebuilt v2.0.2 CLI binaries, OpenAI-compatible /v1/audio/speech server, Open WebUI, SillyTavern, and zero-VRAM ComfyUI nodes." />
+    <link rel="canonical" href="https://babysor.github.io/UniversalThroat/offline-rust-tts/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Universal Throat — Zero-GPU Offline Rust/WASM TTS &amp; OpenAI-Compatible API" />
+    <meta property="og:description" content="0 B audio-thread allocations, 0.42% held16 WER pure-physics V7 English + offline Mandarin &amp; Japanese, ~700 B physical voice cloning, and zero-VRAM ComfyUI nodes." />
+    <meta property="og:url" content="https://babysor.github.io/UniversalThroat/offline-rust-tts/" />
+    <meta property="og:image" content="https://babysor.github.io/UniversalThroat/atlas-social.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="../favicon.svg?v=2" type="image/svg+xml" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "Universal Throat Offline Rust TTS",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Web, macOS, Linux, Windows",
+            "softwareVersion": "2.0.2",
+            "license": "https://opensource.org/licenses/MIT",
+            "url": "https://babysor.github.io/UniversalThroat/offline-rust-tts/",
+            "codeRepository": "https://github.com/babysor/UniversalThroat",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How is Universal Throat different from neural TTS like Piper, Kokoro, or F5-TTS?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Instead of predicting audio waveforms through neural vocoder weights, Universal Throat solves a deterministic 96-192 kHz 3D FDTD fluid-mechanics vocal tract in Rust with zero audio-thread heap allocations, ~700 B portable voice anatomy files, and real-time mid-syllable articulatory control."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I use it as a drop-in OpenAI TTS endpoint for Open WebUI or SillyTavern?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Run ./tools/quickstart.sh --serve to expose an OpenAI-compatible POST /v1/audio/speech endpoint at http://127.0.0.1:8780/v1 with zero GPU usage."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <style>
+      :root{color-scheme:dark}
+      body{margin:0;background:#050408;color:#f4f0f2;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}
+      .wrap{max-width:860px;margin:0 auto;padding:36px 20px 64px}
+      .nav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px;border-bottom:1px solid rgba(255,255,255,.09);padding-bottom:14px}
+      .brand{font-weight:800;letter-spacing:.1em;color:#fff;text-decoration:none;font-size:15px}
+      .brand span{color:#ff6b81}
+      .nav-links{display:flex;flex-wrap:wrap;gap:12px;font-size:13px}
+      .nav-links a{color:#cbd5e1;text-decoration:none}
+      .nav-links a:hover{color:#fff}
+      .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(255,107,129,.16);color:#fda4af;border:1px solid rgba(255,107,129,.4)}
+      h1{font-size:clamp(28px,4.5vw,42px);line-height:1.15;margin:14px 0 12px;letter-spacing:-.02em}
+      .lead{font-size:17px;color:#cbd5e1;margin:0 0 22px}
+      .cta-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:30px}
+      .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:700;text-decoration:none;font-size:14px}
+      .btn-primary{background:#0e7c66;color:#fff}
+      .btn-star{background:rgba(251,191,36,.16);color:#fde68a;border:1px solid rgba(251,191,36,.55)}
+      .btn-ghost{background:#12101a;color:#e2e8f0;border:1px solid rgba(255,255,255,.14)}
+      .card{background:#0e0c14;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:20px 22px;margin:18px 0}
+      h2{font-size:20px;margin:0 0 10px}
+      pre{background:#07060b;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:14px;overflow-x:auto;font-size:13px;line-height:1.5;color:#e2e8f0}
+      code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+      .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-top:12px}
+      .stat{background:#14121d;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px 14px}
+      .stat b{display:block;font-size:20px;color:#6ee7b7}
+      .stat span{font-size:12.5px;color:#cbd5e1}
+      footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(255,255,255,.09);font-size:13px;color:#94a3b8;display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
+      footer a{color:#cbd5e1;text-decoration:none}
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <nav class="nav">
+        <a class="brand" href="../">UNIVERSAL <span>THROAT</span></a>
+        <div class="nav-links">
+          <a href="../mcp-tts/">MCP Server</a>
+          <a href="../pet-voice-clone/">Pet Cloning</a>
+          <a href="../playable-voice/">Playable 3D Voice</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="https://github.com/babysor/UniversalThroat">GitHub ↗</a>
+        </div>
+      </nav>
+
+      <span class="badge">Pure Rust · WASM SIMD128 · 0 MB VRAM · OpenAI API</span>
+      <h1>Zero-GPU Offline Rust/WASM TTS Without a Neural Vocoder</h1>
+      <p class="lead">
+        Drop-in local speech synthesis for <strong>OpenAI SDKs</strong>, <strong>Open WebUI</strong>,
+        <strong>SillyTavern</strong>, <strong>ComfyUI</strong>, and native CLI/DAW pipelines — powered by a
+        deterministic 96–192 kHz FDTD physical vocal tract in pure Rust.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-star" href="https://github.com/babysor/UniversalThroat">★ Star on GitHub (36.8k+)</a>
+        <a class="btn btn-primary" href="../?mode=speak&amp;lang=en">Launch Browser Speech Studio →</a>
+        <a class="btn btn-ghost" href="https://github.com/babysor/UniversalThroat/releases/latest">Download v2.0.2 CLI ↗</a>
+      </div>
+
+      <section class="card">
+        <h2>Verified Benchmarks (Zero MOS/UTMOS Training Loss)</h2>
+        <div class="stats">
+          <div class="stat"><b>0.42% WER</b><span>Pure-Physics V7 English (~12 MB on-demand, 0 B post-filter)</span></div>
+          <div class="stat"><b>0 B alloc</b><span>Audio-thread heap allocations at 16–96 kHz</span></div>
+          <div class="stat"><b>~700 B</b><span>Portable 5s physical voice clone (.voice.json)</span></div>
+          <div class="stat"><b>&lt; 5 ms</b><span>Live mid-syllable interrupt &amp; M/O/X articulation</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>30-Second OpenAI-Compatible Local Server</h2>
+        <pre><code>git clone --depth 1 https://github.com/babysor/UniversalThroat.git
+cd UniversalThroat
+./tools/quickstart.sh --serve  # Swagger UI at http://127.0.0.1:8780/docs</code></pre>
+        <pre><code>from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8780/v1", api_key="local")
+with client.audio.speech.with_streaming_response.create(
+    model="universal-throat", voice="nova", input="Every sound comes from air and geometry."
+) as resp:
+    resp.stream_to_file("speech.wav")</code></pre>
+      </section>
+
+      <section class="card">
+        <h2>Zero-VRAM ComfyUI Custom Nodes</h2>
+        <pre><code>cd ComfyUI/custom_nodes
+git clone --depth 1 https://github.com/babysor/UniversalThroat.git</code></pre>
+        <p style="margin:0;color:#cbd5e1;font-size:14px">
+          Generates speech, 6 character voices, 8 animal species, singing melodies, and FDTD beatbox on CPU alongside Wan / LTX / Flux video pipelines with zero pip dependencies.
+        </p>
+      </section>
+
+      <footer>
+        <span>Zero cookies · Zero third-party trackers · MIT License</span>
+        <span>
+          <a href="https://github.com/babysor/UniversalThroat/blob/main/docs/engineering-no-vocoder-fdtd.md">Engineering Deep Dive</a> ·
+          <a href="../mcp-tts/">MCP Server</a> ·
+          <a href="../llms.txt">llms.txt</a>
+        </span>
+      </footer>
+    </main>
+  </body>
+</html>
