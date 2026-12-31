@@ -122,9 +122,12 @@
 
       <section class="card">
         <h2>30-Second OpenAI-Compatible Local Server</h2>
-        <pre><code>git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat
-./tools/quickstart.sh --serve  # Swagger UI at http://127.0.0.1:8780/docs</code></pre>
+        <pre><code># Zero-clone 1-line Docker (CPU-only, Swagger UI at http://127.0.0.1:8780/docs)
+docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest
+
+# Or shallow clone &amp; native prebuilt binary
+git clone --depth 1 https://github.com/babysor/UniversalThroat.git
+cd UniversalThroat &amp;&amp; ./tools/quickstart.sh --serve</code></pre>
         <pre><code>from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8780/v1", api_key="local")

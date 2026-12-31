@@ -105,7 +105,10 @@ python3 examples/character_voices/render_scene.py   # 6 distinct ~400 B voices +
 ### 2. OpenAI-Compatible Local TTS API (Zero GPU)
 
 ```bash
-./tools/quickstart.sh --serve  # Swagger UI at http://127.0.0.1:8780/docs
+# Zero-clone 1-line Docker (CPU-only, Swagger UI at http://127.0.0.1:8780/docs):
+docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest
+# Or run locally from repo:
+./tools/quickstart.sh --serve
 # Or Docker Compose with Open WebUI (http://localhost:3000):
 docker compose -f tools/docker/docker-compose.openwebui.yml up --build
 ```

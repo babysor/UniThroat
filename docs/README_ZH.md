@@ -105,7 +105,10 @@ python3 examples/character_voices/render_scene.py   # 6 个 ~400 B 物理角色�
 ### 2. 兼容 OpenAI 的本地 TTS API（零 GPU）
 
 ```bash
-./tools/quickstart.sh --serve  # 启动服务，Swagger 文档位于 http://127.0.0.1:8780/docs
+# 免克隆一键 Docker（纯 CPU，Swagger 文档位于 http://127.0.0.1:8780/docs）：
+docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest
+# 或在本地仓库启动：
+./tools/quickstart.sh --serve
 # 或一条命令通过 Docker Compose 拉起 Open WebUI（http://localhost:3000）：
 docker compose -f tools/docker/docker-compose.openwebui.yml up --build
 ```

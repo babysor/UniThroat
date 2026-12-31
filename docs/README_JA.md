@@ -105,7 +105,10 @@ python3 examples/character_voices/render_scene.py   # 約 400 B の 6 キャラ�
 ### 2. OpenAI 互換ローカル TTS API（GPU 不要）
 
 ```bash
-./tools/quickstart.sh --serve  # Swagger UI: http://127.0.0.1:8780/docs
+# クローン不要の 1 行 Docker（CPU のみ、Swagger UI: http://127.0.0.1:8780/docs）：
+docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest
+# またはリポジトリからローカル起動：
+./tools/quickstart.sh --serve
 # または Docker Compose で Open WebUI を起動（http://localhost:3000）：
 docker compose -f tools/docker/docker-compose.openwebui.yml up --build
 ```
