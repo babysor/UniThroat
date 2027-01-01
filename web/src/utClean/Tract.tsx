@@ -140,12 +140,24 @@ function mountStage(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement) {
   };
 }
 
-export function Tract({ frame, live }: { frame: TractFrame; live: boolean }) {
+export function Tract({
+  frame,
+  live,
+  labels: controlledLabels,
+  onToggleLabels,
+}: {
+  frame: TractFrame;
+  live: boolean;
+  labels?: boolean;
+  onToggleLabels?: () => void;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ReturnType<typeof mountStage>>(undefined);
-  const [labels, setLabels] = useState(false);
+  const [localLabels, setLocalLabels] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  const labels = controlledLabels ?? localLabels;
+  const toggleLabels = onToggleLabels ?? (() => setLocalLabels(v => !v));
 
   useEffect(() => {
     stage.current = mountStage(canvas.current!, overlay.current!);
@@ -173,7 +185,7 @@ export function Tract({ frame, live }: { frame: TractFrame; live: boolean }) {
 
         {/* Top-right floating glass view controls */}
         <div className="st-stage-tools" role="group" aria-label="Anatomy view controls">
-          <button type="button" className={`st-chip${labels ? " on" : ""}`} aria-pressed={labels} onClick={() => setLabels(v => !v)}>
+          <button type="button" className={`st-chip${labels ? " on" : ""}`} aria-pressed={labels} onClick={toggleLabels}>
             Labels
           </button>
         </div>

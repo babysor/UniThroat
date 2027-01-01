@@ -1,10 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import type { Stream } from "../wasm/utClean.ts";
+import { organSnapshot, type TractFrame } from "./utCleanAnatomyAdapter.ts";
 import { assetUrl } from "./voiceCards.ts";
 
-function Trajectory({ stream, time }: { stream: Stream; time: number }) {
+export type StudySpeed = 1 | 0.5 | 0.25;
+
+const QUICK_SAMPLES = [
+  { label: "Female · calm", hint: "Clear vowels & tongue arch", file: "demos/demo_f01.wav" },
+  { label: "Male · warm", hint: "Deep larynx & jaw sweep", file: "demos/demo_m01.wav" },
+  { label: "Female · bright", hint: "Fast lips, teeth & sibilants", file: "demos/demo_f02.wav" },
+] as const;
+
+function Trajectory({
+  stream,
+  time,
+  onSeek,
+}: {
+  stream: Stream;
+  time: number;
+  onSeek: (seconds: number) => void;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const scrubbing = useRef(false);
   const { ctrl } = stream.drive, frames = ctrl.length / 136;
+  const totalSec = frames / 200;
+
   useEffect(() => {
     const c = canvas.current!, ctx = c.getContext("2d")!;
     const image = ctx.createImageData(frames, 36);
@@ -20,31 +41,208 @@ function Trajectory({ stream, time }: { stream: Stream; time: number }) {
     }
     ctx.putImageData(image, 0, 0);
   }, [ctrl, frames]);
+
+  function seekFromEvent(e: React.PointerEvent<HTMLDivElement>) {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect || !rect.width || totalSec <= 0) return;
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    onSeek(ratio * totalSec);
+  }
+
   return (
-    <div className="st-trajectory">
-      <canvas ref={canvas} width={frames} height={36} aria-label="Tract cell areas over time"/>
-      <div className="st-cursor" style={{ left: (time * 20000 / frames) + "%" }}/>
+    <div className="st-traj-wrap">
+      <div className="st-traj-axis" aria-hidden="true">
+        <span>Lips</span>
+        <span>Tongue</span>
+        <span>Pharynx</span>
+        <span>Glottis</span>
+      </div>
+      <div
+        ref={trackRef}
+        className="st-trajectory interactive"
+        role="slider"
+        tabIndex={0}
+        aria-label="Scrub vocal-tract trajectory over time"
+        aria-valuemin={0}
+        aria-valuemax={Number(totalSec.toFixed(2))}
+        aria-valuenow={Number(time.toFixed(2))}
+        onPointerDown={e => {
+          scrubbing.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          seekFromEvent(e);
+        }}
+        onPointerMove={e => {
+          if (scrubbing.current) seekFromEvent(e);
+        }}
+        onPointerUp={e => {
+          scrubbing.current = false;
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          }
+        }}
+        onKeyDown={e => {
+          const step = e.shiftKey ? 0.05 : 0.01;
+          if (e.key === "ArrowLeft") onSeek(Math.max(0, time - step));
+          if (e.key === "ArrowRight") onSeek(Math.min(totalSec, time + step));
+        }}
+      >
+        <canvas ref={canvas} width={frames} height={36} aria-hidden="true"/>
+        <div className="st-cursor" style={{ left: `${Math.min(100, Math.max(0, time * 20000 / frames))}%` }}/>
+      </div>
     </div>
   );
 }
 
-export function Mimic({ available, busy, name, stream, time, analyze, stop, report }: {
-  available: boolean; busy: boolean; name?: string; stream?: Stream; time: number;
-  analyze: (audio: Blob, name: string) => void; stop: () => void; report: (error: string) => void;
+function OrganMotionGrid({ frame, live }: { frame: TractFrame; live: boolean }) {
+  const o = organSnapshot(frame);
+  const breathPct = Math.min(100, Math.round((o.lungCmH2O / 12) * 100));
+  return (
+    <div className="st-organ-grid" aria-label="Live vocal organs and muscles">
+      <div className={`st-organ-card${o.voicing > 0.35 ? " hot" : ""}`}>
+        <div className="st-organ-top">
+          <span className="st-organ-name">Vocal Folds</span>
+          <span className={`st-organ-pill${o.voicing > 0.35 ? " voiced" : ""}`}>
+            {o.f0Hz > 0 ? `${Math.round(o.f0Hz)} Hz` : live ? "Breath" : "Rest"}
+          </span>
+        </div>
+        <div className="st-organ-bar"><i style={{ width: `${Math.round(o.voicing * 100)}%` }}/></div>
+        <span className="st-organ-sub">{o.voicing > 0.35 ? "Vibrating · voiced tone" : "Open · unvoiced / pause"}</span>
+      </div>
+
+      <div className={`st-organ-card${o.tongueTightPct > 0.55 ? " hot" : ""}`}>
+        <div className="st-organ-top">
+          <span className="st-organ-name">Tongue</span>
+          <span className="st-organ-pill">{o.tongueZone}</span>
+        </div>
+        <div className="st-organ-bar"><i style={{ width: `${Math.round(o.tongueTightPct * 100)}%` }}/></div>
+        <span className="st-organ-sub">Narrowest gap {o.tongueMinCm2.toFixed(2)} cm²</span>
+      </div>
+
+      <div className="st-organ-card">
+        <div className="st-organ-top">
+          <span className="st-organ-name">Jaw</span>
+          <span className="st-organ-pill mono">{o.jawCm.toFixed(1)} cm</span>
+        </div>
+        <div className="st-organ-bar"><i style={{ width: `${Math.round(o.jawPct * 100)}%` }}/></div>
+        <span className="st-organ-sub">{o.jawPct > 0.55 ? "Wide open (vowels)" : "Compact opening"}</span>
+      </div>
+
+      <div className={`st-organ-card${o.lipState === "Sealed" ? " hot" : ""}`}>
+        <div className="st-organ-top">
+          <span className="st-organ-name">Lips</span>
+          <span className="st-organ-pill">{o.lipState}</span>
+        </div>
+        <div className="st-organ-bar"><i style={{ width: `${Math.round(o.lipOpenPct * 100)}%` }}/></div>
+        <span className="st-organ-sub">
+          {o.lipState === "Sealed" ? "Closed (/p, b, m/)" : o.lipState === "Rounded" ? "Protruded (/o, u, w/)" : "Open radiation"}
+        </span>
+      </div>
+
+      <div className={`st-organ-card${o.nasalOpen ? " hot" : ""}`}>
+        <div className="st-organ-top">
+          <span className="st-organ-name">Soft Palate</span>
+          <span className={`st-organ-pill${o.nasalOpen ? " nasal" : ""}`}>
+            {o.nasalOpen ? "Nasal" : "Oral"}
+          </span>
+        </div>
+        <div className="st-organ-bar"><i style={{ width: `${Math.round(o.velumPct * 100)}%` }}/></div>
+        <span className="st-organ-sub">{o.nasalOpen ? "Velum lowered (/m, n, ŋ/)" : "Nasal port sealed"}</span>
+      </div>
+
+      <div className="st-organ-card">
+        <div className="st-organ-top">
+          <span className="st-organ-name">Lung Airflow</span>
+          <span className="st-organ-pill mono">{o.lungCmH2O.toFixed(1)} cmH₂O</span>
+        </div>
+        <div className="st-organ-bar"><i style={{ width: `${breathPct}%` }}/></div>
+        <span className="st-organ-sub">{o.lungCmH2O > 2.5 ? "Active subglottal drive" : "Low / resting airflow"}</span>
+      </div>
+    </div>
+  );
+}
+
+export function Mimic({
+  available,
+  busy,
+  name,
+  stream,
+  frame,
+  time,
+  playing,
+  studySpeed,
+  labels,
+  originalUrl,
+  onSetSpeed,
+  onToggleLabels,
+  onSeek,
+  onOpenLab,
+  analyze,
+  stop,
+  report,
+}: {
+  available: boolean;
+  busy: boolean;
+  name?: string;
+  stream?: Stream;
+  frame: TractFrame;
+  time: number;
+  playing: boolean;
+  studySpeed: StudySpeed;
+  labels: boolean;
+  originalUrl?: string;
+  onSetSpeed: (speed: StudySpeed) => void;
+  onToggleLabels: () => void;
+  onSeek: (seconds: number) => void;
+  onOpenLab: () => void;
+  analyze: (audio: Blob, name: string, autoplay?: boolean) => void;
+  stop: () => void;
+  report: (error: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
+  const origAudio = useRef<HTMLAudioElement | null>(null);
   const active = useRef(true);
   const [recording, setRecording] = useState(false);
   const [asking, setAsking] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [playingOrig, setPlayingOrig] = useState(false);
+
   useEffect(() => {
     active.current = true;
     return () => {
       active.current = false;
       recorder.current?.stream.getTracks().forEach(t => t.stop());
+      origAudio.current?.pause();
     };
   }, []);
+
+  useEffect(() => {
+    origAudio.current?.pause();
+    origAudio.current = null;
+    setPlayingOrig(false);
+  }, [originalUrl]);
+
+  function toggleOriginal() {
+    if (!originalUrl) return;
+    if (playingOrig) {
+      origAudio.current?.pause();
+      setPlayingOrig(false);
+      return;
+    }
+    stop();
+    const audio = new Audio(originalUrl);
+    origAudio.current = audio;
+    audio.onended = () => setPlayingOrig(false);
+    audio.onerror = () => {
+      setPlayingOrig(false);
+      report("Could not play original audio.");
+    };
+    setPlayingOrig(true);
+    void audio.play().catch(e => {
+      setPlayingOrig(false);
+      report(String(e));
+    });
+  }
 
   async function record() {
     if (recording) {
@@ -67,7 +265,7 @@ export function Mimic({ available, busy, name, stream, time, analyze, stop, repo
         rec.stream.getTracks().forEach(t => t.stop());
         if (!active.current) return;
         setRecording(false);
-        analyze(new Blob(chunks, { type: rec.mimeType }), "Microphone");
+        analyze(new Blob(chunks, { type: rec.mimeType }), "Your Voice", true);
       };
       rec.start();
       setRecording(true);
@@ -82,84 +280,157 @@ export function Mimic({ available, busy, name, stream, time, analyze, stop, repo
   const disabled = !available || busy || asking;
   return (
     <section className="st-mimic">
-      <div className="st-sec-head">
-        <h2>Physical Voice Analyzer</h2>
-        <span className="mono">6.52M · Local STFT</span>
+      {/* ---- Plain-English Onboarding Banner ---- */}
+      <div className="st-mimic-hero">
+        <div className="st-sec-head" style={{ marginBottom: 4 }}>
+          <h2>Watch How a Throat Speaks</h2>
+          <span className="mono">200 Hz · 3D Organs</span>
+        </div>
+        <p className="st-mimic-lead">
+          Tap any sample or speak into your mic to invert real human speech into live 3D tongue, jaw, lip, soft-palate &amp; vocal-fold motion.
+        </p>
       </div>
-      <input
-        ref={input}
-        hidden
-        type="file"
-        accept=".wav,audio/wav,audio/x-wav"
-        aria-label="Upload WAV"
-        disabled={disabled || recording}
-        onChange={e => {
-          const f = e.target.files?.[0];
-          if (f) analyze(f, f.name);
-          e.target.value = "";
-        }}
-      />
-      <button
-        type="button"
-        className={`st-drop${dragging ? " over" : ""}`}
-        disabled={disabled || recording}
-        onClick={() => input.current?.click()}
-        onDragOver={e => { e.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={e => {
-          e.preventDefault();
-          setDragging(false);
-          const f = e.dataTransfer.files[0];
-          if (f && !disabled && !recording) analyze(f, f.name);
-        }}
-      >
-        <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 16V3M6 9l6-6 6 6M4 15v4q0 2 2 2h12q2 0 2-2v-4"/>
-        </svg>
-        <b>{name || "Drop a WAV recording or click to browse"}</b>
-        <span>{name ? "Choose another recording to re-analyze" : "Inverts speech into 200 Hz physical vocal-tract gestures on device"}</span>
-      </button>
 
-      <div className="st-demo-row" aria-label="Quick demo samples">
-        <span className="st-demo-lbl">Quick samples</span>
-        {[
-          { label: "Female · calm", file: "demos/demo_f01.wav" },
-          { label: "Male · warm", file: "demos/demo_m01.wav" },
-          { label: "Female · bright", file: "demos/demo_f02.wav" },
-        ].map(d => (
+      {/* ---- Primary 1-Click Action Row: Instant Samples + Live Mic ---- */}
+      <div className="st-demo-grid" aria-label="One-click voice samples">
+        {QUICK_SAMPLES.map(d => (
           <button
             key={d.file}
             type="button"
-            className="st-chip"
+            className={`st-demo-card${name === d.label ? " active" : ""}`}
             disabled={disabled || recording}
             onClick={async () => {
               try {
                 const res = await fetch(assetUrl(d.file));
-                if (!res.ok) throw Error(`Demo sample missing (${res.status}). Upload a local WAV.`);
-                analyze(await res.blob(), d.label);
+                if (!res.ok) throw Error(`Demo sample missing (${res.status}). Upload a local audio file.`);
+                analyze(await res.blob(), d.label, true);
               } catch (e) { report(String(e)); }
             }}
           >
-            {d.label}
+            <div className="st-demo-card-top">
+              <span className="st-demo-play" aria-hidden="true">▶</span>
+              <b>{d.label}</b>
+            </div>
+            <span>{d.hint}</span>
           </button>
         ))}
       </div>
 
-      <button type="button" className={`st-rec-full${recording ? " recording" : ""}`} disabled={disabled} aria-pressed={recording} onClick={record}>
-        <i/>
-        <span>{recording ? "Stop recording" : asking ? "Waiting for microphone…" : "Record live with microphone"}</span>
-      </button>
+      <div className="st-mimic-actions">
+        <button
+          type="button"
+          className={`st-rec-full${recording ? " recording" : ""}`}
+          disabled={disabled}
+          aria-pressed={recording}
+          onClick={record}
+        >
+          <i/>
+          <span>{recording ? "Stop & animate my throat" : asking ? "Waiting for microphone…" : "Speak with microphone"}</span>
+        </button>
 
-      <div className="st-sec-head" style={{ marginTop: 6 }}>
-        <h2>Tract Trajectory</h2>
-        <span className="mono">36 cells · 200 Hz</span>
+        <input
+          ref={input}
+          hidden
+          type="file"
+          accept="audio/*,.wav,.mp3,.m4a,.ogg"
+          aria-label="Upload audio recording"
+          disabled={disabled || recording}
+          onChange={e => {
+            const f = e.target.files?.[0];
+            if (f) analyze(f, f.name, true);
+            e.target.value = "";
+          }}
+        />
+        <button
+          type="button"
+          className={`st-drop compact${dragging ? " over" : ""}`}
+          disabled={disabled || recording}
+          onClick={() => input.current?.click()}
+          onDragOver={e => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={e => {
+            e.preventDefault();
+            setDragging(false);
+            const f = e.dataTransfer.files[0];
+            if (f && !disabled && !recording) analyze(f, f.name, true);
+          }}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 16V3M6 9l6-6 6 6M4 15v4q0 2 2 2h12q2 0 2-2v-4"/>
+          </svg>
+          <span>{name ? `Loaded: ${name} · Drop another audio` : "Or drop WAV / MP3 / M4A"}</span>
+        </button>
       </div>
+
+      {/* ---- Live Organ & Muscle Motion Inspector ---- */}
+      <div className="st-sec-head" style={{ marginTop: 4 }}>
+        <h2>Live Organ &amp; Muscle Motion</h2>
+        <div className="st-mimic-tools">
+          <div className="st-speed-pills" role="group" aria-label="Inspection speed">
+            {([1, 0.5, 0.25] as const).map(spd => (
+              <button
+                key={spd}
+                type="button"
+                className={`st-chip${studySpeed === spd ? " on" : ""}`}
+                disabled={!stream}
+                title={spd === 1 ? "Real-time physical audio + 3D motion" : `${spd}× slow-motion 3D visual organ study`}
+                onClick={() => onSetSpeed(spd)}
+              >
+                {spd === 1 ? "1× Audio" : `${spd}× Slow`}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className={`st-chip${labels ? " on" : ""}`}
+            onClick={onToggleLabels}
+            title="Show/hide 13 3D anatomical part callouts on the throat"
+          >
+            13 Organs
+          </button>
+        </div>
+      </div>
+
+      <OrganMotionGrid frame={frame} live={playing}/>
+
+      {/* ---- Interactive Scrubbable Airway Heatmap + A/B Compare ---- */}
+      <div className="st-sec-head" style={{ marginTop: 4 }}>
+        <h2>Airway Cross-Section Timeline</h2>
+        <div className="st-mimic-tools">
+          {originalUrl && (
+            <button
+              type="button"
+              className={`st-chip${playingOrig ? " on" : ""}`}
+              onClick={toggleOriginal}
+              title="Listen to the original recording for A/B comparison"
+            >
+              {playingOrig ? "■ Original" : "▶ Original"}
+            </button>
+          )}
+          {stream && (
+            <button
+              type="button"
+              className="st-chip"
+              onClick={onOpenLab}
+              title="Reshape this speaker's 78 physical anatomy parameters"
+            >
+              Sculpt 78-D
+            </button>
+          )}
+        </div>
+      </div>
+
       {stream && name ? (
-        <Trajectory stream={stream} time={time}/>
+        <>
+          <Trajectory stream={stream} time={time} onSeek={onSeek}/>
+          <p className="st-traj-hint">
+            Drag across the heatmap to freeze &amp; inspect any consonant or vowel in 3D · bright = wide airway, dark = tongue/lip closure
+          </p>
+        </>
       ) : (
         <p className="st-notice">
           {available
-            ? "Record or upload any human voice to invert it into real physical vocal-tract motion, then sculpt its 78 anatomical parameters in the Lab."
+            ? "Pick a quick sample above (instant auto-play) or record your own voice to see tongue, jaw, lips, soft palate & vocal folds move in 3D."
             : "Analyzer weights not loaded yet. Place b2_stft_analyzer.onnx & models.json in ut-clean/ to activate live physical mimic."}
         </p>
       )}

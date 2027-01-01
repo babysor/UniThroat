@@ -63,6 +63,85 @@ function articulation(t: TractFrame): HumanArtic {
   };
 }
 
+export interface OrganSnapshot {
+  /** Fundamental frequency in Hz (0 when silent/unvoiced) */
+  f0Hz: number;
+  /** Voicing probability / glottal vibration strength [0, 1] */
+  voicing: number;
+  /** Subglottal lung driving pressure in cmH2O */
+  lungCmH2O: number;
+  /** Estimated jaw opening in cm */
+  jawCm: number;
+  /** Normalized jaw opening [0, 1] for meter display */
+  jawPct: number;
+  /** Tongue place label based on front-back constriction */
+  tongueZone: "Front" | "Mid" | "Back";
+  /** Narrowest oral/tongue constriction area in cm² */
+  tongueMinCm2: number;
+  /** Normalized tongue constriction tightness [0, 1] (1 = tight closure) */
+  tongueTightPct: number;
+  /** Lip posture description */
+  lipState: "Sealed" | "Rounded" | "Open";
+  /** Normalized lip aperture [0, 1] */
+  lipOpenPct: number;
+  /** Velopharyngeal (soft palate) port area in cm² */
+  velumCm2: number;
+  /** True when the soft palate drops open for nasal sounds (m/n/ŋ) */
+  nasalOpen: boolean;
+  /** Normalized velum opening [0, 1] */
+  velumPct: number;
+}
+
+/** Human-readable live organ & muscle telemetry derived from the exact same 200 Hz frame that drives the 3D CT tract. */
+export function organSnapshot(t: TractFrame): OrganSnapshot {
+  const k = t.k || 1;
+  const a = articulation(t);
+  const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+  // Find narrowest constriction across pharyngeal + oral tongue cells (8..32)
+  let minArea = Number.POSITIVE_INFINITY;
+  let minCell = 23;
+  for (let i = 8; i <= 32; i++) {
+    const area = t.words[i];
+    if (area > 0 && area < minArea) {
+      minArea = area;
+      minCell = i;
+    }
+  }
+  if (!Number.isFinite(minArea)) minArea = 0;
+  const tongueZone: OrganSnapshot["tongueZone"] = minCell >= 26 ? "Front" : minCell <= 17 ? "Back" : "Mid";
+  const normMin = minArea / (k * k);
+  const tongueTightPct = clamp01(1 - normMin / 2.4);
+
+  const lipAreaNorm = t.orAreas[17] / (k * k);
+  const lipState: OrganSnapshot["lipState"] =
+    a.lipAp < 0.14 || lipAreaNorm < 0.18 ? "Sealed" : a.lipWidth < 0.56 ? "Rounded" : "Open";
+  const lipOpenPct = clamp01(a.lipAp / 1.4);
+
+  const velumCm2 = Math.max(0, t.Av);
+  const nasalOpen = velumCm2 / (k * k) > 0.12;
+  const velumPct = clamp01((velumCm2 / (k * k)) / 1.1);
+
+  const lungCmH2O = Math.max(0, t.pSub) / 980.665;
+  const voicing = clamp01(t.voicing);
+  const f0Hz = voicing > 0.25 && t.f0 > 40 ? t.f0 : 0;
+
+  return {
+    f0Hz,
+    voicing,
+    lungCmH2O,
+    jawCm: Math.max(0, a.jaw),
+    jawPct: clamp01(a.jaw / 2.0),
+    tongueZone,
+    tongueMinCm2: minArea,
+    tongueTightPct,
+    lipState,
+    lipOpenPct,
+    velumCm2,
+    nasalOpen,
+    velumPct,
+  };
+}
+
 /** Quasi-steady visualization only. Treat the glottis and narrowest pharynx
  * as orifices in series with parallel oral and nasal exits. In cgs, Psub
  * (dyn/cm²) and air density (g/cm³) give speed in cm/s and flow in cm³/s. */

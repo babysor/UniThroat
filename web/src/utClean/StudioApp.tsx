@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import "./studio.css";
 import type { Stream } from "../wasm/utClean.ts";
 import { Anatomy } from "./Anatomy.tsx";
-import { Mimic } from "./Mimic.tsx";
+import { Mimic, type StudySpeed } from "./Mimic.tsx";
 import { PlanEditor } from "./PlanEditor.tsx";
 import { Tract, staticFrame } from "./Tract.tsx";
 import { makeStream, preview } from "./drive.ts";
@@ -21,6 +21,7 @@ type Resources = { voices: VoiceAssetCard[]; pipeline: OrtPipeline | null };
 type Speech = { card: VoiceAssetCard; plan: Plan; profile: Float32Array; text: string; planned: boolean };
 type Recording = {
   name: string;
+  originalUrl: string;
   input: Awaited<ReturnType<OrtPipeline["decode"]>>;
   original: Awaited<ReturnType<OrtPipeline["analyze"]>>;
   profile: Float32Array;
@@ -238,6 +239,9 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   const [lastCloned, setLastCloned] = useState<VoiceAssetCard | null>(null);
   const [mimic, setMimic] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
+  const [showLabels, setShowLabels] = useState(false);
+  const [studySpeed, setStudySpeed] = useState<StudySpeed>(1);
+  const [slowPlaying, setSlowPlaying] = useState(false);
   const [text, setText] = useState(initialText);
   const [speech, setSpeech] = useState<Speech>({
     card: voices[0], profile: voices[0].profile_u, plan: defaultPlan(sampleIPA),
@@ -267,6 +271,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
 
   function stop() {
     autoplay.current = false;
+    setSlowPlaying(false);
     transport.stop();
     report("");
   }
@@ -316,15 +321,21 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
     await planSpeech(enrolled, false, DEFAULT_C1_SEED);
   }
 
-  async function analyze(file: Blob, name: string) {
+  async function analyze(file: Blob, name: string, play = true) {
     if (!analyzer) return;
     stop();
-    setBusy("Analyzing recording…");
+    setBusy("Analyzing vocal-tract motion…");
     let active = true;
     try {
+      const originalUrl = URL.createObjectURL(file);
       const input = await analyzer.decode(await file.arrayBuffer());
       const original = await analyzer.analyze(input, new Float32Array(78), msg => { if (active) setBusy(msg); });
-      setClip({ name, input, original, profile: original.profile });
+      autoplay.current = play;
+      setShowLabels(true);
+      setClip(prev => {
+        if (prev?.originalUrl) URL.revokeObjectURL(prev.originalUrl);
+        return { name, originalUrl, input, original, profile: original.profile };
+      });
     } catch (e) {
       report(String(e));
     } finally {
@@ -332,6 +343,10 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
       setBusy("");
     }
   }
+
+  useEffect(() => () => {
+    if (clip?.originalUrl) URL.revokeObjectURL(clip.originalUrl);
+  }, [clip?.originalUrl]);
 
   useEffect(() => {
     if (tts) void planSpeech(voices[0], false, DEFAULT_C1_SEED);
@@ -388,9 +403,39 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   useEffect(() => {
     if (stream && (transport.playing || autoplay.current)) {
       autoplay.current = false;
-      transport.play(stream);
+      if (mimic && studySpeed < 1) {
+        transport.stop();
+        setSlowPlaying(true);
+      } else {
+        setSlowPlaying(false);
+        transport.play(stream);
+      }
     }
   }, [stream]);
+
+  // Smooth slow-motion visual organ study loop (0.5x / 0.25x) in Physical Mimic
+  useEffect(() => {
+    if (!slowPlaying || !mimic || !stream || studySpeed >= 1) return;
+    const total = lengthSeconds(stream);
+    if (total <= 0) { setSlowPlaying(false); return; }
+    let raf = 0;
+    let last = performance.now();
+    let pos = transport.seconds >= total ? 0 : transport.seconds;
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      pos += dt * studySpeed;
+      if (pos >= total) {
+        transport.seek(stream, 0);
+        setSlowPlaying(false);
+        return;
+      }
+      transport.seek(stream, pos);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [slowPlaying, mimic, stream, studySpeed]);
 
   useEffect(() => {
     if (!labOpen) return;
@@ -417,11 +462,26 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   }
 
   function togglePlayback() {
-    if (transport.playing) stop();
+    if (transport.playing || slowPlaying) stop();
     else if (!mimic && dirty) {
       seedRef.current = DEFAULT_C1_SEED;
       void planSpeech(speech.card, true, seedRef.current);
-    } else if (stream) transport.play(stream);
+    } else if (stream) {
+      if (mimic && studySpeed < 1) setSlowPlaying(true);
+      else transport.play(stream);
+    }
+  }
+
+  function handleStudySpeed(next: StudySpeed) {
+    setStudySpeed(next);
+    if (!mimic || !stream) return;
+    if (next < 1) {
+      transport.stop();
+      setSlowPlaying(true);
+    } else {
+      setSlowPlaying(false);
+      transport.play(stream);
+    }
   }
 
   function handleUpdate() {
@@ -431,7 +491,8 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   }
 
   const { plan, card } = speech;
-  const { playing, seconds } = transport;
+  const playing = transport.playing || slowPlaying;
+  const { seconds } = transport;
   const time = stream ? lengthSeconds(stream) : 0;
   const index = !mimic && !seconds ? startFrame(plan, selected) + Math.floor(plan.phones[selected].frames / 2)
     : Math.floor(seconds * 200);
@@ -518,7 +579,12 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
 
       {/* ---- Main 2-Column Studio: Left Full-Bleed 3D CT Organ Hero + Right Obsidian Studio ---- */}
       <main id="workspace" className="st-main" role="tabpanel" aria-labelledby={"mode-" + Number(mimic)}>
-        <Tract frame={frame} live={playing}/>
+        <Tract
+          frame={frame}
+          live={playing}
+          labels={showLabels}
+          onToggleLabels={() => setShowLabels(v => !v)}
+        />
 
         <div className="st-studio-col">
           <div className="st-studio-scroll">
@@ -528,7 +594,19 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
                 busy={!!busy}
                 name={clip?.name}
                 stream={stream}
+                frame={frame}
                 time={seconds}
+                playing={playing}
+                studySpeed={studySpeed}
+                labels={showLabels}
+                originalUrl={clip?.originalUrl}
+                onSetSpeed={handleStudySpeed}
+                onToggleLabels={() => setShowLabels(v => !v)}
+                onSeek={sec => {
+                  setSlowPlaying(false);
+                  if (stream) transport.seek(stream, sec);
+                }}
+                onOpenLab={() => setLabOpen(true)}
                 analyze={analyze}
                 stop={stop}
                 report={report}
@@ -636,7 +714,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
               <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true">
                 <path fill="currentColor" stroke="none" d={playing ? "M4 4h12v12H4z" : "M5 3l12 7-12 7z"}/>
               </svg>
-              <span>{playing ? "Stop" : mimic ? "Replay" : "Speak"}</span>
+              <span>{playing ? "Stop" : mimic ? (studySpeed < 1 ? `Study ${studySpeed}×` : "Replay") : "Speak"}</span>
             </button>
             <span className="mono st-time">{seconds.toFixed(2)} s</span>
             <input

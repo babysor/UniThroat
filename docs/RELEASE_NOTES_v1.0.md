@@ -41,7 +41,7 @@
 | :--- | :--- | :--- |
 | **1. Pure Physical TTS（纯物理英文朗读）** | 输入任意英文或显式 `ipa:`，在 **8 张真实音色卡**（Maya / Arthur / Clara / Owen / Iris / Leo / Elena / Reid）间切换，直接拖拽 **Plan Editor** 里的单个音素时长与 F0 曲线，实时看左侧 3D CT 喉咙同步发声。 | `c1_prosody.onnx` (12 MB) + `c2_renderer.onnx` (28 MB) + `ut_clean_wasm.wasm` (159 KB)，64 kHz FDTD，音频线程 **0 B 堆分配** |
 | **2. 3 秒零样本物理克隆（`+ Clone Voice`）** | 点音色网格里的 **`+ Clone Voice`**，拖入 3–10 秒音频或直接麦克风录一句话 → 浏览器本地提取 Slaney 80-mel、F0 统计与 4 维说话习惯 → 立刻生成带 `Clone` 徽章的新音色卡并朗读任意新文本。 | `mel_enroll.onnx` (5.1 MB)，产出便携二进制 `VoiceAssetCard`（C2 卡 `11,072 B` + C1 卡 `6,976 B`，合计仅 **~18 KB**，零原始录音留存） |
-| **3. Physical Mimic（语音反演物理喉咙）** | 切到 **`Physical Mimic`** Tab，直接点内置 3 条快速样本（Female · calm / Male · warm / Female · bright）或对着麦说一句 → 反演成 **36 格 × 200 Hz 物理声道轨迹热力图** + 78 维解剖参数，再完全由物理引擎重建声音。 | `b2_stft_analyzer.onnx` (14 MB)，输出可编辑的 200 Hz 运动平面 + 78 维 `profile_u` |
+| **3. Physical Mimic（语音反演 3D 器官运动）** | 切到 **`Physical Mimic`** Tab，一键点内置 3 条快速样本自动播放（或对着麦说话）→ 自动开启 **13 解剖标注** + **6 大器官实时仪表盘（声带 / 舌肌 / 下颌 / 双唇 / 软腭 / 肺气压）**，支持 **`0.5×` / `0.25×` 慢放逐帧看肌肉动作**、**直接在 `Lips / Tongue / Pharynx / Glottis` 热力图上拖拽定格**，以及一键 **▶ Original 原声对比**。 | `b2_stft_analyzer.onnx` (14 MB)，输出可编辑的 200 Hz 运动平面 + 78 维 `profile_u` |
 | **4. 78 维物理器官实验室（`Anatomy Lab · 78`）** | 点击右上角 **`Anatomy Lab 78`** 抽屉，在 TTS 或 Mimic 模式下直接拉动声道尺度、咽/口比例、声带参数、鼻腔与共鸣腔，并一键开启 **3D CT 13 解剖部位标注（Labels）**。 | **78 维**连续规范化解剖参数 `profile_u ∈ [0, 1]^78`（BODY[49] / GLOT[25] / PROP[9]） |
 
 ### 1.3 全仓库纯净推理工程结构（MIT 开源，零训练废料）
