@@ -7,12 +7,12 @@
 <br />
 
 <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4">
-  <img src="docs/banner.jpg" alt="UniThroat — A Voice You Can Play (Click to Watch Film, Sound On)" width="100%" />
+  <img src="docs/banner.jpg" alt="UniThroat — Clone the voices of the world (watch with sound)" width="100%" />
 </a>
 
-<h3>UniThroat — A voice you can play.</h3>
+<h3>UniThroat · Clone the voices of the world.</h3>
 
-Real-time 3D physical vocal tract in **Rust, WASM SIMD128 &amp; WebGPU** — **100% offline**, **0 B audio-thread allocations**, zero recorded samples.
+We started with **0.7 seconds of our cat’s meow**. Then we gave the cat a duet partner. A dog.
 
 [![Try Live 3D Studio](https://img.shields.io/badge/Try_Live_3D_Studio-Zero_Install-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniThroat/)
 &nbsp;
@@ -22,12 +22,12 @@ Real-time 3D physical vocal tract in **Rust, WASM SIMD128 &amp; WebGPU** — **1
 
 <sub>
 Jump straight into the browser studio:
-<a href="https://babysor.github.io/UniThroat/?mode=en-v1"><strong>EN v1 Pure-Physical (NEW)</strong></a> ·
-<a href="https://babysor.github.io/UniThroat/?mode=speak">Speak &amp; 5s Clone</a> ·
-<a href="https://babysor.github.io/UniThroat/?mode=sing">Play the Voice (67 B)</a> ·
-<a href="https://babysor.github.io/UniThroat/?duet=newyear&amp;lang=en">2027 Cat × Dog Duet</a> ·
-<a href="https://babysor.github.io/UniThroat/?mode=bestiary">8 Species &amp; Pet Breeds</a> ·
-<a href="https://babysor.github.io/UniThroat/?mode=beatbox">FDTD Beatbox</a>
+<a href="https://babysor.github.io/UniThroat/?mode=en-v1">Voice X-Ray</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=speak">Clone your voice</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=sing">Sing</a> ·
+<a href="https://babysor.github.io/UniThroat/?duet=newyear&amp;lang=en"><strong>2027 Cat × Dog Duet</strong></a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=bestiary">Meet 8 species</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=beatbox">Beatbox</a>
 &nbsp;·&nbsp;
 <a href="https://github.com/babysor/UniThroat/stargazers"><img src="https://img.shields.io/github/stars/babysor/UniThroat?style=flat&amp;color=D97706&amp;label=%E2%98%85%20Star" alt="GitHub Stars" align="absmiddle" /></a>
 <a href="https://github.com/babysor/UniThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
@@ -37,36 +37,24 @@ Jump straight into the browser studio:
 
 ---
 
-## Why Simulate the Organ?
+## One meow. A whole song.
 
-Instead of predicting waveforms through gigabytes of neural weights, **UniThroat** solves a deterministic **96–192 kHz branched staggered-grid FDTD airway** (lungs, dynamic zipper glottis or dual-voice avian syrinx, soft-tissue walls, side cavities, tongue, jaw, and lips):
+[Listen to the original and the clone](https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-en.mp4). Then [try a clip of your own cat or dog](https://babysor.github.io/UniThroat/?mode=bestiary&tab=clone&lang=en). The same voice can greet you, sing a melody or trade lines with another animal.
 
-- **NEW — EN v1 Pure-Physical Route A (`?mode=en-v1` · [Release Notes 1.0](docs/RELEASE_NOTES_v1.0.md)):** End-to-end zero-vocoder English TTS (`c1_prosody.onnx` 12 MB + `c2_renderer.onnx` 28 MB), **3-second zero-shot voice cloning** (`mel_enroll.onnx` 5.1 MB → portable `18 KB` `VoiceAssetCard`), **acoustic-to-physical mimic** (`b2_stft_analyzer.onnx` 14 MB), and a live **78-D Physical Anatomy Lab** driving a `159 KB` zero-alloc Rust/WASM 64 kHz FDTD vocal tract — MIT open weights included in [`weights/`](weights/), [`engine/`](engine/), and [`brain/`](brain/).
-- **Multi-Language Offline Studio:** Default pure-physics V7 English (~12 MB on-demand, `0.42%` held16 WER), plus offline **Mandarin**, **Japanese**, arbitrary **IPA**, and 5-second WebGPU physical voice cloning (`~700 B .voice.json`, `97.2%` studio Top-1 ID).
-- **Playable Live Instrument (`67 B` gesture files):** Pinch lips (`M`), round (`O`), or seal the nasal port (`X`) mid-syllable with deterministic audio-thread replay ([`Atlas-Hum.json`](docs/examples/Atlas-Hum.json)).
-- **Beyond Human & Agent-Ready:** Pure-FDTD beatbox, **8 living species / 15 cat & dog breeds**, **≤15s pet video upload & auto-trim cloning** (with multi-sample fusion + offline Acoustic X-Ray Decoder), **26-expression composable [Open Pet Ethogram](docs/pet-ethogram.md)** (`ekekek`, `purr-meow`, Husky `woo-wah-roo`, play-sneeze, panting, L/R syrinx duet), **live dual-worklet Cat × Dog duet & dialogue** ([`?duet=jingle`](https://babysor.github.io/UniThroat/?duet=jingle&lang=en)), and **[Agent Cross-Species Throat RFC (#1049)](https://github.com/babysor/UniThroat/issues/1049)**.
+- **Clone your voice.** Record three seconds of speech in EN v1. Give your new voice a line you’ve never said.
+- **Voice X-Ray.** Say “I’ve been waiting for you.” Slow it down to see how your tongue, jaw, lips and vocal folds move together. The animation estimates the movements from your recording.
+- **Every emotion is editable.** Try “You came back!” and “You came back?” Adjust pitch, pace, breath and vocal fold tension independently.
+- **Zero neural networks in the sound engine.** Air and vibration produce the waveform in a simulated vocal tract. Neural networks help analyze recordings and plan speech.
+
+Explore [26 animal calls](docs/pet-ethogram.md) · [Play a vocal gesture](docs/examples/Atlas-Hum.json) · [Cross-species voices for agents](https://github.com/babysor/UniThroat/issues/1049)
 
 <table>
-  <tr>
-    <td width="50%" align="center">
-      <a href="https://babysor.github.io/UniThroat/">
-        <img src="docs/assets/demo-ct-airway.gif" alt="Real-time 3D CT vocal tract and FDTD airflow simulation" width="100%" />
-      </a>
-      <sub><strong>Real-Time 3D CT Airway &amp; Airflow</strong> — live tongue kinematics &amp; particles</sub>
-    </td>
-    <td width="50%" align="center">
-      <a href="https://babysor.github.io/UniThroat/">
-        <img src="docs/assets/demo-13-parts.gif" alt="13 coupled anatomical structures with live EMG and acoustic telemetry" width="100%" />
-      </a>
-      <sub><strong>13 Coupled Structures &amp; Telemetry</strong> — piriform fossae, vallecula, live F0 / F1 / F2</sub>
-    </td>
-  </tr>
   <tr>
     <td colspan="2" align="center">
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-en.mp4">
         <img src="docs/assets/demo-cat-clone-en.jpg" alt="My real cat 0.7s meow cloned into a 3D physical vocal tract — A/B similarity, expressions, and singing Ode to Joy (Click to watch 8s demo, Sound On)" width="100%" />
       </a>
-      <sub><strong>My Real Cat · 0.7s Physical Throat Clone (Click to Play 8s Demo, Sound On)</strong> — real meow → rapid A/B clone similarity → greeting trill &amp; sweet meow → singing <em>Ode to Joy</em>, 100% in-browser WASM · <a href="https://babysor.github.io/UniThroat/?mode=bestiary&amp;lang=en">Upload a ≤15s video of your pet ↗</a></sub>
+      <sub>0.7 seconds of meowing. Then the cat sings <em>Ode to Joy</em>. <a href="https://babysor.github.io/UniThroat/?mode=bestiary&amp;lang=en">Upload a ≤15s video of your pet ↗</a></sub>
     </td>
   </tr>
   <tr>
@@ -74,7 +62,21 @@ Instead of predicting waveforms through gigabytes of neural weights, **UniThroat
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-en.mp4">
         <img src="docs/assets/demo-cat-dog-duet-en.jpg" alt="Cross-species Cat & Dog Physical Throat Duet — clone cat throat + clone dog throat → 2-part Jingle Bells duet with pure-FDTD beatbox (Click to watch 12s demo, Sound On)" width="100%" />
       </a>
-      <sub><strong>Cat &amp; Dog Physical Throat Duet (Click to Play 12s Demo, Sound On)</strong> — clone a cat + clone a dog → 2-part <em>Jingle Bells</em> duet over pure-FDTD physical beatbox, 100% zero-sample synthesis · <a href="https://babysor.github.io/UniThroat/?duet=jingle&amp;lang=en">Play live Cat × Dog duet ↗</a></sub>
+      <sub>A cat and dog sing <em>Jingle Bells</em>. Turn on the sound. <a href="https://babysor.github.io/UniThroat/?duet=jingle&amp;lang=en">Play live Cat × Dog duet ↗</a></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="https://babysor.github.io/UniThroat/">
+        <img src="docs/assets/demo-ct-airway.gif" alt="Real-time 3D CT vocal tract and FDTD airflow simulation" width="100%" />
+      </a>
+      <sub>Watch the tongue move as air passes through the vocal tract.</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="https://babysor.github.io/UniThroat/">
+        <img src="docs/assets/demo-13-parts.gif" alt="13 coupled anatomical structures with simulated muscle activity and acoustic telemetry" width="100%" />
+      </a>
+      <sub>Follow the action from the vocal folds to the lips.</sub>
     </td>
   </tr>
 </table>
@@ -86,7 +88,7 @@ Instead of predicting waveforms through gigabytes of neural weights, **UniThroat
 
 > Use `--depth 1` to skip legacy history and save ~420 MB.
 
-### 1. EN v1 Pure-Physical Route A (TTS · 3s Voice Clone · Physical Mimic)
+### 1. EN v1 Pure-Physical Route A (TTS · 3s Voice Clone · Voice X-Ray)
 Build the standalone zero-allocation Rust FDTD engine (`engine/`) and run inference with the bundled MIT ONNX weights (`weights/`):
 
 ```bash
@@ -95,10 +97,10 @@ cd UniThroat
 (cd engine && cargo test --release && cargo build --release --bin ut-clean)
 pip install -e brain
 
-# Preset TTS (en_01..en_08), 3-second zero-shot cloning, or acoustic-to-physical mimic:
-python -m universal_throat.infer --mode tts --text "Every sound comes from air and geometry." --voice en_01 --out tts.wav
-python -m universal_throat.infer --mode clone --text "Cloned into a physical throat." --ref speaker_3s.wav --out cloned.wav
-python -m universal_throat.infer --mode mimic --in web/public/ut-clean/demos/demo_f01.wav --out mimic.wav
+# Preset TTS (en_01..en_08), 3-second zero-shot cloning, or voice reconstruction:
+unithroat --mode tts --text "I have been waiting for you." --voice en_01 --out tts.wav
+unithroat --mode clone --text "Do you remember my voice?" --ref speaker_3s.wav --out cloned.wav
+unithroat --mode mimic --in web/public/ut-clean/demos/demo_f01.wav --out mimic.wav
 ```
 
 ### 2. Multi-Language Native CLI (30 Seconds, No Rust Required)
@@ -111,7 +113,7 @@ Prebuilt binaries for Linux (`x86_64`), macOS (`arm64` / `x86_64`), and Windows 
 
 Or run `chimera-cli` / character packs directly:
 ```bash
-cargo run --release -p chimera-cli -- render text speech "Every sound comes from air and geometry." female --conformer
+cargo run --release -p chimera-cli -- render text speech "I have been waiting for you." female --conformer
 cargo run --release -p chimera-cli -- render creature-call wolf howl wolf_howl --bio-cavity
 python3 examples/character_voices/render_scene.py   # 6 distinct ~400 B voices + scene_mix.wav
 ```
@@ -133,14 +135,14 @@ from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8780/v1", api_key="local")
 with client.audio.speech.with_streaming_response.create(
-    model="unithroat", voice="nova", input="Every sound comes from air and geometry."
+    model="unithroat", voice="nova", input="I have been waiting for you."
 ) as resp:
     resp.stream_to_file("speech.wav")
 ```
 
 ```bash
 # Or zero-dependency Node 18+ / Bun (see examples/node-tts/)
-node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --voice nova --output speech.wav
+node examples/node-tts/speech.mjs "I have been waiting for you." --voice nova --output speech.wav
 ```
 
 <a id="integrations"></a>
@@ -163,18 +165,19 @@ node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --v
 
 | Endpoint | Description |
 | :--- | :--- |
-| `GET /health` | Engine, Conformer, and voice-clone backend status |
-| `GET /v1/voices` | Built-in bodies, 6 EN / 5 ZH / 4 JA presets, 6 character voices, and custom clones |
-| `POST /v1/audio/speech` | OpenAI-compatible TTS (`EN`/`ZH`/`JA`/`IPA`, 5 emotions, `.voice.json`, `wav`/`mp3`/`ogg`/`flac`) |
-| `POST /v1/voices/clone` | Invert 2–15 s audio into a `~700 B` `.voice.json` profile and register a `voice_id` |
+| `GET /health` | Route A EN v1 (`ut-clean` + ONNX) and legacy Chimera engine status |
+| `GET /v1/voices` | 8 Route A EN v1 voice cards (`en_01`–`en_08`), cloned cards, legacy ZH/JA & character voices |
+| `POST /v1/audio/speech` | OpenAI-compatible TTS — **Pure-Physical Route A EN v1 default** (`32 kHz` FDTD, zero vocoder) + `ZH`/`JA` fallback |
+| `POST /v1/voices/clone` | In-process 3 s voice cloning (`mel_enroll.onnx`) -> portable `VoiceAssetCard` + `voice_id` |
+| `POST /v1/audio/mimic` | Voice X-Ray — decompose speech via `b2_stft_analyzer` into 78-D vocal-tract geometry & reconstruct via FDTD |
 | `POST /v1/audio/sing` | Physical singing synthesis from lyrics + MIDI `[note, beats]` pairs |
 | `POST /v1/audio/beatbox` | Pure-FDTD beatbox from presets or step notation |
 | `POST /v1/audio/creature` | Cross-species synthesis (`songbird`, `seal`, `alligator`, `elephant`, `wolf`, `cat`, `elk`, `frog`) |
 
 ```bash
-curl -X POST http://127.0.0.1:8780/v1/voices/clone -F "file=@reference.wav" -F "mode=fast" -F "name=my_voice"
+curl -X POST http://127.0.0.1:8780/v1/voices/clone -F "file=@reference_3s.wav" -F "name=my_voice"
+curl -X POST http://127.0.0.1:8780/v1/audio/mimic -F "file=@speech.wav" --output mimic.wav
 cargo run --release -p chimera-cli -- diagnose
-cargo run --release -p chimera --example bench
 ```
 
 </details>

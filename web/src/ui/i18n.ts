@@ -198,7 +198,7 @@ export interface StudioStrings {
   audioOverloaded: string;
   // TopBar (Wall / Plugin)
   tagline: string;
-  modes: Record<"speak" | "play" | "sing" | "beatbox" | "bestiary" | "en-v1", string>;
+  modes: Record<"speak" | "play" | "sing" | "beatbox" | "bestiary", string>;
   volumeFull: string;
   engineLoad: string;
   pluginLink: string;
@@ -286,7 +286,7 @@ export interface StudioStrings {
   modeSpeakShort: string;
   modeBeatboxShort: string;
   modeSpeciesShort: string;
-  modeEnV1Short: string;
+  speakBrandSub: string;
   quickTryLabel: string;
   quickTrySpecies: string;
   quickTryMicClone: string;
@@ -347,7 +347,7 @@ export interface StudioStrings {
 
 const STRINGS: Record<UiLang, StudioStrings> = {
   zh: {
-    brandLead: "声道物理引擎",
+    brandLead: "克隆万物的声音",
     brandSub: "第一性原理仿生声道合成",
     pitchCap: "基频 F0",
     body: { male: "男声", female: "女声", child: "童声" },
@@ -440,7 +440,7 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     audioStartError: (msg) => `音频引擎未能启动：${msg}`,
     audioOverloaded: "当前设备实时负载过高，声音可能卡顿或中断。",
     tagline: "第一性原理声道物理引擎",
-    modes: { speak: "朗读", play: "演奏", sing: "歌唱", beatbox: "口技", bestiary: "生物声道", "en-v1": "EN v1" },
+    modes: { speak: "朗读", play: "演奏", sing: "歌唱", beatbox: "口技", bestiary: "生物声道" },
     volumeFull: "音量",
     engineLoad: "引擎负载",
     pluginLink: "插件",
@@ -531,7 +531,7 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     modeSpeakShort: "说话",
     modeBeatboxShort: "口技",
     modeSpeciesShort: "8 种生灵",
-    modeEnV1Short: "EN v1",
+    speakBrandSub: "物理发声，0 神经网络",
     quickTryLabel: "10 秒上手玩法",
     quickTrySpecies: "8 种动物 & 宠物克隆",
     quickTryMicClone: "5 秒克隆我的声音",
@@ -590,7 +590,7 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     },
   },
   en: {
-    brandLead: "VOCAL PHYSICS ENGINE",
+    brandLead: "Clone a voice. Let it sing.",
     brandSub: "first-principles FDTD airway",
     pitchCap: "PITCH F0",
     body: { male: "male", female: "female", child: "child" },
@@ -683,7 +683,7 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     audioStartError: (msg) => `Audio could not start: ${msg}`,
     audioOverloaded: "This device can't keep up in real time — audio may break up.",
     tagline: "First-principles vocal physics engine",
-    modes: { speak: "Speak", play: "Play", sing: "Sing", beatbox: "Beatbox", bestiary: "Bestiary", "en-v1": "EN v1" },
+    modes: { speak: "Speak", play: "Play", sing: "Sing", beatbox: "Beatbox", bestiary: "Bestiary" },
     volumeFull: "Volume",
     engineLoad: "Engine load",
     pluginLink: "Plugin",
@@ -774,7 +774,7 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     modeSpeakShort: "Speak",
     modeBeatboxShort: "Beatbox",
     modeSpeciesShort: "8 Species",
-    modeEnV1Short: "EN v1",
+    speakBrandSub: "Physical sound · No neural vocoder",
     quickTryLabel: "Try in 1 Click",
     quickTrySpecies: "8 Species & Pet Clone",
     quickTryMicClone: "Clone My Voice (5s)",
@@ -833,7 +833,7 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     },
   },
   ja: {
-    brandLead: "声道物理エンジン",
+    brandLead: "あらゆる声をクローン",
     brandSub: "第一原理 FDTD 声道合成",
     pitchCap: "基本周波数 F0",
     body: { male: "男性", female: "女性", child: "子ども" },
@@ -926,7 +926,7 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     audioStartError: (msg) => `オーディオエンジンを起動できませんでした：${msg}`,
     audioOverloaded: "この端末ではリアルタイム処理負荷が高く、音声が途切れる場合があります。",
     tagline: "第一原理 声道物理エンジン",
-    modes: { speak: "読み上げ", play: "演奏", sing: "歌唱", beatbox: "ビートボックス", bestiary: "生物声道", "en-v1": "EN v1" },
+    modes: { speak: "読み上げ", play: "演奏", sing: "歌唱", beatbox: "ビートボックス", bestiary: "生物声道" },
     volumeFull: "音量",
     engineLoad: "負荷",
     pluginLink: "プラグイン",
@@ -1017,7 +1017,7 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     modeSpeakShort: "発話",
     modeBeatboxShort: "口技",
     modeSpeciesShort: "8 種の生物",
-    modeEnV1Short: "EN v1",
+    speakBrandSub: "発声にニューラルネットワーク不要",
     quickTryLabel: "ワンクリック体験",
     quickTrySpecies: "8 種の動物 & ペットクローン",
     quickTryMicClone: "5 秒で自分の声をクローン",

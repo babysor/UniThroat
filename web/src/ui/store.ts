@@ -11,13 +11,14 @@ import { TUNES } from "../song/tunes.ts";
 import { isPurePhysicsEnglishMode, stopSpeaking, useSpeech, userTuningOverrides } from "./speech.ts";
 import { morphedPresetF0, resolvePresetForMode, voicePresetById } from "./voicePresets.ts";
 import { connectMidi, disconnectMidi, type MidiStatus } from "./midi.ts";
+import { setRouteAVolume, stopRouteAAudio } from "../utClean/audioControl.ts";
 
 // Lazy-loaded Sing module so opening Speak never loads Sing's songs/syllable tables up front
 type SingMod = typeof import("./singing.ts");
 let singMod: SingMod | null = null;
 const loadSing = (): Promise<SingMod> => (singMod ? Promise.resolve(singMod) : import("./singing.ts").then((m) => (singMod = m)));
 
-export type Mode = "play" | "speak" | "sing" | "bestiary" | "beatbox" | "en-v1";
+export type Mode = "play" | "speak" | "sing" | "bestiary" | "beatbox";
 
 export interface BeatState {
   steps: (BeatStep | null)[];
@@ -32,7 +33,7 @@ export interface BeatState {
   hostBpm: number;
 }
 
-export type VisualStyle = "vector" | "realistic";
+export type VisualStyle = "realistic";
 
 export interface ViewOptions {
   pressure: boolean;
@@ -224,7 +225,6 @@ export const useStore = create<State>((set, get) => ({
     const prev = get().mode;
     if (prev === m) return;
     if (inPlugin) {
-      if (m === "en-v1") return;
       // Rust stops the notes and the breath when the mode changes, and sets Beatbox's posture
       set((s) => ({ mode: m, heldNotes: [], hold: false, artic: m === "beatbox" ? { ...s.artic, ...beatReady(s.body) } : s.artic }));
       engine.pluginMode(m);
@@ -241,9 +241,12 @@ export const useStore = create<State>((set, get) => ({
       whisperInPlay = false;
       get().setSource({ voiced: false });
     }
-    // speech belongs to Speak: under a creature the human clock stops and it would resume later
+    // Stop Route A utClean AudioWorklet & Chimera speech cleanly on tab switch
+    if (prev === "speak") stopRouteAAudio();
     if (prev === "speak" || m === "bestiary") stopSpeaking();
     if ((prev === "bestiary") !== (m === "bestiary")) {
+      // Stop any active animal call, song, or dual-worklet Cat x Dog duet before switching away
+      if (prev === "bestiary") engine.stopCall();
       // a sustain belongs to the voice it was started on
       set({ hold: false });
       const s = get();
@@ -262,7 +265,7 @@ export const useStore = create<State>((set, get) => ({
     if (prev === "sing") singMod?.stopSinging();
     if (m === "sing") void loadSing();
     // speech and song breathe by themselves: a held breath would drone under them
-    if (m === "speak" || m === "sing" || m === "en-v1") set({ hold: false });
+    if (m === "speak" || m === "sing") set({ hold: false });
     if (m === "beatbox") {
       // a beatboxer waits with the jaw nearly closed; the sounds bring their own breath
       set({ hold: false });
@@ -270,13 +273,7 @@ export const useStore = create<State>((set, get) => ({
       get().setArtic(beatReady(get().body));
       engine.setMic(get().mic);
     }
-    // Entering Speak uses the speaking register (or active preset's morphed F0); leaving Speak restores defaultF0(body).
-    if (m === "speak") {
-      const sp = useSpeech.getState();
-      const pr = sp.voicePresetId !== "default" ? voicePresetById(sp.voicePresetId) : undefined;
-      const purePhys = isPurePhysicsEnglishMode(sp.modelPrecision);
-      get().setSource({ f0: pr ? morphedPresetF0(pr, get().body, purePhys) : speakingF0(get().body) });
-    } else if (prev === "speak") {
+    if (prev === "speak") {
       engine.setSpokenEnglish(false);
       get().setSource({ f0: defaultF0(get().body) });
     }
@@ -501,6 +498,7 @@ export const useStore = create<State>((set, get) => ({
   setVolume: (v) => {
     set({ volume: v });
     engine.setVolume(v);
+    setRouteAVolume(v);
   },
   setHold: (h) => {
     set({ hold: h });

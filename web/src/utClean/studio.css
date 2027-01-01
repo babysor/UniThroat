@@ -16,6 +16,7 @@
 
 .ut-clean-root h1, .ut-clean-root h2, .ut-clean-root p, .ut-clean-root fieldset { margin: 0; }
 .ut-clean-root button, .ut-clean-root input, .ut-clean-root fieldset { font: inherit; color: inherit; min-width: 0; padding: 0; border: none; background: none; }
+.ut-clean-root input { user-select: text; }
 .ut-clean-root button { cursor: pointer; }
 .ut-clean-root button:disabled, .ut-clean-root input:disabled { cursor: default; opacity: 0.45; }
 .ut-clean-root button:focus-visible, .ut-clean-root input:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
@@ -56,6 +57,13 @@
 }
 
 
+.ut-clean-root.studio.studio-embed {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  user-select: auto;
+}
+
 .ut-clean-root.studio-loading {
   display: grid;
   place-items: center;
@@ -93,10 +101,10 @@
 .ut-clean-root .st-title {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.32em;
+  gap: 0;
   font-weight: 800;
-  font-size: 15.5px;
-  letter-spacing: 0.12em;
+  font-size: 18px;
+  letter-spacing: -0.035em;
   color: var(--ivory);
   white-space: nowrap;
 }
@@ -199,6 +207,10 @@
   box-shadow: 0 0 8px var(--coral-glow);
   display: inline-block;
   flex-shrink: 0;
+  animation: none;
+}
+.ut-clean-root .st-stage-live.speaking .st-live-dot {
+  animation: st-pulse 1.3s ease-in-out infinite;
 }
 
 /* ---------- Custom Clean Coral Sliders ---------- */
@@ -365,8 +377,12 @@
 
 .ut-clean-root .st-stage-hint {
   position: absolute;
+  left: auto;
   right: 20px;
   bottom: 12px;
+  transform: none;
+  padding: 0;
+  background: none;
   z-index: 3;
   font-size: 11.5px;
   color: var(--quiet);
@@ -889,7 +905,7 @@
 .ut-clean-root .st-voicing[aria-checked="true"] i { background: var(--coral); }
 .ut-clean-root .st-voicing[aria-checked="true"] i::after { transform: translateX(14px); }
 
-/* ---------- Tab 2: Physical Mimic ---------- */
+/* ---------- Tab 2: Voice X-Ray ---------- */
 .ut-clean-root .st-mimic {
   display: flex;
   flex-direction: column;
@@ -1018,12 +1034,21 @@
 .ut-clean-root .st-lab-drawer {
   position: absolute;
   inset: 0;
+  width: auto;
+  max-height: none;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
   z-index: 15;
   background: rgba(11, 9, 16, 0.97);
   backdrop-filter: blur(18px);
   display: flex;
   flex-direction: column;
   animation: stSlideIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ut-clean-root .st-lab-drawer::before {
+  content: none;
+  display: none;
 }
 @keyframes stSlideIn {
   from { opacity: 0; transform: translateX(18px); }
@@ -1120,42 +1145,29 @@
 /* ---------- Responsive Mobile/Tablet Stack ---------- */
 @media (max-width: 1040px) {
   .ut-clean-root.studio { height: auto; min-height: 100vh; overflow: auto; grid-template-rows: auto 1fr; }
+  .ut-clean-root.studio.studio-embed { height: auto; min-height: 0; overflow: visible; }
   .ut-clean-root .st-bar { grid-template-columns: 1fr auto; padding: 10px 16px; row-gap: 10px; }
   .ut-clean-root .st-mode-tabs { grid-column: 1 / -1; justify-self: center; }
+  .ut-clean-root .st-speak-subbar { padding: 10px 16px; flex-wrap: wrap; }
   .ut-clean-root .st-main { grid-template-columns: 1fr; height: auto; overflow: visible; }
   .ut-clean-root .st-stage { height: 500px; border-right: none; border-bottom: 1px solid var(--line); }
   .ut-clean-root .st-studio-col { overflow: visible; }
   .ut-clean-root .st-voice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-
-/* ---------- Embedded Switcher Pill (when inside main UniThroat App) ---------- */
-.ut-clean-root .st-app-nav {
-  display: inline-flex;
+/* ---------- Unified Embedded Sub-Mode Header (Text to Speech | Voice X-Ray) ---------- */
+.ut-clean-root .st-speak-subbar {
+  display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 2px;
-  margin-left: 10px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-}
-.ut-clean-root .st-app-nav button {
-  padding: 4px 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-  transition: background 140ms ease, color 140ms ease;
-}
-.ut-clean-root .st-app-nav button:hover { color: var(--ivory); }
-.ut-clean-root .st-app-nav button.on {
-  background: var(--coral-soft);
-  color: var(--ivory);
-  border: 1px solid var(--coral-border);
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 24px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(11, 9, 16, 0.78);
+  flex-shrink: 0;
 }
 
-/* ---------- Enhanced Physical Mimic Organ Inspector ---------- */
+/* ---------- Enhanced Voice X-Ray Organ Inspector ---------- */
 .ut-clean-root .st-mimic-hero {
   padding: 12px 14px;
   border-radius: 12px;
@@ -1169,7 +1181,7 @@
 }
 .ut-clean-root .st-demo-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .ut-clean-root .st-demo-card {

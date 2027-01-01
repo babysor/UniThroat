@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { Stream } from "../wasm/utClean.ts";
+import { getRouteAVolume, onRouteAVolume, registerRouteAStopper } from "./audioControl.ts";
 import { organSnapshot, type TractFrame } from "./utCleanAnatomyAdapter.ts";
 import { assetUrl } from "./voiceCards.ts";
 
 export type StudySpeed = 1 | 0.5 | 0.25;
 
 const QUICK_SAMPLES = [
+  { label: "我一直在等你", hint: "I’ve been waiting for you", file: "demos/unithroat-zh.wav" },
   { label: "Female · calm", hint: "Clear vowels & tongue arch", file: "demos/demo_f01.wav" },
   { label: "Male · warm", hint: "Deep larynx & jaw sweep", file: "demos/demo_m01.wav" },
   { label: "Female · bright", hint: "Fast lips, teeth & sibilants", file: "demos/demo_f02.wav" },
@@ -209,8 +211,19 @@ export function Mimic({
 
   useEffect(() => {
     active.current = true;
+    const unsubVol = onRouteAVolume(v => {
+      if (origAudio.current) origAudio.current.volume = v;
+    });
+    const unsubStop = registerRouteAStopper(() => {
+      if (origAudio.current) {
+        origAudio.current.pause();
+        setPlayingOrig(false);
+      }
+    });
     return () => {
       active.current = false;
+      unsubVol();
+      unsubStop();
       recorder.current?.stream.getTracks().forEach(t => t.stop());
       origAudio.current?.pause();
     };
@@ -231,6 +244,7 @@ export function Mimic({
     }
     stop();
     const audio = new Audio(originalUrl);
+    audio.volume = getRouteAVolume();
     origAudio.current = audio;
     audio.onended = () => setPlayingOrig(false);
     audio.onerror = () => {
@@ -283,11 +297,11 @@ export function Mimic({
       {/* ---- Plain-English Onboarding Banner ---- */}
       <div className="st-mimic-hero">
         <div className="st-sec-head" style={{ marginBottom: 4 }}>
-          <h2>Watch How a Throat Speaks</h2>
-          <span className="mono">200 Hz · 3D Organs</span>
+          <h2>See how you speak</h2>
+          <span className="mono">3D simulation</span>
         </div>
         <p className="st-mimic-lead">
-          Tap any sample or speak into your mic to invert real human speech into live 3D tongue, jaw, lip, soft-palate &amp; vocal-fold motion.
+          Record a sentence or pick a sample. Watch a 3D model of your tongue, jaw, lips and vocal folds move in slow motion. The movements are estimated from the sound.
         </p>
       </div>
 
@@ -364,7 +378,7 @@ export function Mimic({
 
       {/* ---- Live Organ & Muscle Motion Inspector ---- */}
       <div className="st-sec-head" style={{ marginTop: 4 }}>
-        <h2>Live Organ &amp; Muscle Motion</h2>
+        <h2>Inside your voice</h2>
         <div className="st-mimic-tools">
           <div className="st-speed-pills" role="group" aria-label="Inspection speed">
             {([1, 0.5, 0.25] as const).map(spd => (
@@ -395,7 +409,7 @@ export function Mimic({
 
       {/* ---- Interactive Scrubbable Airway Heatmap + A/B Compare ---- */}
       <div className="st-sec-head" style={{ marginTop: 4 }}>
-        <h2>Airway Cross-Section Timeline</h2>
+        <h2>Sound by sound</h2>
         <div className="st-mimic-tools">
           {originalUrl && (
             <button
@@ -414,7 +428,7 @@ export function Mimic({
               onClick={onOpenLab}
               title="Reshape this speaker's 78 physical anatomy parameters"
             >
-              Sculpt 78-D
+              Edit anatomy
             </button>
           )}
         </div>
@@ -424,14 +438,14 @@ export function Mimic({
         <>
           <Trajectory stream={stream} time={time} onSeek={onSeek}/>
           <p className="st-traj-hint">
-            Drag across the heatmap to freeze &amp; inspect any consonant or vowel in 3D · bright = wide airway, dark = tongue/lip closure
+            Drag to pause on a sound. Brighter areas show where the airway opens wider.
           </p>
         </>
       ) : (
         <p className="st-notice">
           {available
-            ? "Pick a quick sample above (instant auto-play) or record your own voice to see tongue, jaw, lips, soft palate & vocal folds move in 3D."
-            : "Analyzer weights not loaded yet. Place b2_stft_analyzer.onnx & models.json in ut-clean/ to activate live physical mimic."}
+            ? "Choose a recording to explore it here."
+            : "Analyzer weights not loaded yet. Place b2_stft_analyzer.onnx & models.json in ut-clean/ to enable Voice X-Ray."}
         </p>
       )}
     </section>

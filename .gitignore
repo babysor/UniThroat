@@ -57,3 +57,6 @@ promo/
 # Cached prebuilt chimera CLI binaries (fetched on demand by quickstart/ComfyUI)
 .cache/
 tools/comfyui/.bin/
+
+# Local artwork drafts
+/generated_images/

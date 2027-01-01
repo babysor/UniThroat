@@ -1,14 +1,16 @@
-# UniThroat — Release Notes 1.0 (EN v1 Pure-Physical Route A + Full Platform)
+# UniThroat 1.0 · 克隆万物的声音
 
-> **版本定位 / Scope:** 合并 `release/en-v1-public`（`6632aed`）纯净推理管线到 `main` 与主 3D Studio GUI，形成开源可完整运行的 **UniThroat 1.0（纯物理 Route A EN v1 + 跨物种 3D 物理声道全平台）**。
-> 本文件同时作为 **官方发版说明** 与 **新宣传片 / 产品演示视频的拍摄分镜与数据依据**。
+## 《我一直在等你》
 
----
+2027 年第一天，给我家猫的一声「喵」配了句字幕。
 
-## 一句话核心（Video Hook）
+**「你回来了。」**
 
-- **中文**：**零神经声码器、零录音拼接——每一个声音采样，都是 3D 物理喉咙里的空气压力、声带振动与声波传播实时算出来的。** 现在 100% 开源、本地直跑：3 秒克隆声线成 18 KB 声道资产卡、实时拖拽 78 维解剖参数、还能反向把任何录音拆解成 200 Hz 物理声道运动。
-- **English**: **Zero neural vocoder. Zero audio collage.** Every output sample is solved physically from air pressure, vocal-fold oscillation, and 36-cell FDTD wave propagation in Rust/WASM — now shipping open-source with **EN v1 Pure-Physical Route A**: local browser TTS, **3-second zero-shot voice cloning** (`18 KB` portable voice cards), **acoustic-to-physical mimic**, and a live **78-D Physical Anatomy Lab**.
+我们开源了 UniThroat，想克隆万物的声音。第一位歌手是我家猫。录了 0.7 秒，够它唱完一首歌。第二位是只狗。
+
+[听猫的原声和克隆声](https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-zh.mp4) · [听猫狗二重唱](https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-zh.mp4) · [试试声音透视](https://babysor.github.io/UniThroat/?mode=speak&sub=mimic&lang=zh)
+
+**物理发声，0 神经网络。** 生成声音靠气流和振动。分析录音和规划发音时仍使用神经网络。
 
 ---
 
@@ -35,14 +37,14 @@
               64 kHz Tick → 32 kHz PCM · 0 B audio-thread heap allocation
 ```
 
-### 1.2 四大可直接录屏的新能力（主 Studio 顶部 **`EN v1`** 标签或 `?mode=en-v1`）
+### 1.2 在 Studio 里试用（`?mode=en-v1`）
 
-| 能力 | 怎么玩 / 怎么拍 | 底层硬核数据 |
+| 能力 | 体验方式 | 实现 |
 | :--- | :--- | :--- |
-| **1. Pure Physical TTS（纯物理英文朗读）** | 输入任意英文或显式 `ipa:`，在 **8 张真实音色卡**（Maya / Arthur / Clara / Owen / Iris / Leo / Elena / Reid）间切换，直接拖拽 **Plan Editor** 里的单个音素时长与 F0 曲线，实时看左侧 3D CT 喉咙同步发声。 | `c1_prosody.onnx` (12 MB) + `c2_renderer.onnx` (28 MB) + `ut_clean_wasm.wasm` (159 KB)，64 kHz FDTD，音频线程 **0 B 堆分配** |
-| **2. 3 秒零样本物理克隆（`+ Clone Voice`）** | 点音色网格里的 **`+ Clone Voice`**，拖入 3–10 秒音频或直接麦克风录一句话 → 浏览器本地提取 Slaney 80-mel、F0 统计与 4 维说话习惯 → 立刻生成带 `Clone` 徽章的新音色卡并朗读任意新文本。 | `mel_enroll.onnx` (5.1 MB)，产出便携二进制 `VoiceAssetCard`（C2 卡 `11,072 B` + C1 卡 `6,976 B`，合计仅 **~18 KB**，零原始录音留存） |
-| **3. Physical Mimic（语音反演 3D 器官运动）** | 切到 **`Physical Mimic`** Tab，一键点内置 3 条快速样本自动播放（或对着麦说话）→ 自动开启 **13 解剖标注** + **6 大器官实时仪表盘（声带 / 舌肌 / 下颌 / 双唇 / 软腭 / 肺气压）**，支持 **`0.5×` / `0.25×` 慢放逐帧看肌肉动作**、**直接在 `Lips / Tongue / Pharynx / Glottis` 热力图上拖拽定格**，以及一键 **▶ Original 原声对比**。 | `b2_stft_analyzer.onnx` (14 MB)，输出可编辑的 200 Hz 运动平面 + 78 维 `profile_u` |
-| **4. 78 维物理器官实验室（`Anatomy Lab · 78`）** | 点击右上角 **`Anatomy Lab 78`** 抽屉，在 TTS 或 Mimic 模式下直接拉动声道尺度、咽/口比例、声带参数、鼻腔与共鸣腔，并一键开启 **3D CT 13 解剖部位标注（Labels）**。 | **78 维**连续规范化解剖参数 `profile_u ∈ [0, 1]^78`（BODY[49] / GLOT[25] / PROP[9]） |
+| **1. Text to Speech（英文朗读）** | 输入任意英文或显式 `ipa:`，在 **8 张真实音色卡**（Maya / Arthur / Clara / Owen / Iris / Leo / Elena / Reid）间切换，直接拖拽 **Plan Editor** 里的单个音素时长与 F0 曲线，实时看左侧 3D CT 喉咙同步发声。 | `c1_prosody.onnx` (12 MB) + `c2_renderer.onnx` (28 MB) + `ut_clean_wasm.wasm` (159 KB)，64 kHz FDTD，音频线程 **0 B 堆分配** |
+| **2. 3 秒零样本物理克隆（`+ Clone Voice`）** | 点音色网格里的 **`+ Clone Voice`**，拖入 3–10 秒音频或直接麦克风录一句话 → 浏览器本地提取 Slaney 80-mel、F0 统计与 4 维说话习惯 → 立刻生成带 `Clone` 徽章的新音色卡并朗读任意新文本。 | `mel_enroll.onnx` (5.1 MB)，产出便携二进制 `VoiceAssetCard`，卡内不保存原始录音 |
+| **3. Voice X-Ray（声音透视，根据录音模拟发声动作）** | 切到 **`Voice X-Ray`** Tab，点「我一直在等你」或另外三条样本，也可以对着麦克风说话→ 自动开启 **13 解剖标注** + **6 大器官实时仪表盘（声带 / 舌肌 / 下颌 / 双唇 / 软腭 / 肺气压）**，支持 **`0.5×` / `0.25×` 慢放逐帧看肌肉动作**、**直接在 `Lips / Tongue / Pharynx / Glottis` 热力图上拖拽定格**，以及一键 **▶ Original 原声对比**。 | `b2_stft_analyzer.onnx` (14 MB)，输出可编辑的 200 Hz 运动平面 + 78 维 `profile_u` |
+| **4. 78 维物理器官实验室（`Anatomy Lab · 78`）** | 点击右上角 **`Anatomy Lab 78`** 抽屉，在 TTS 或 Voice X-Ray 模式下直接拉动声道尺度、咽/口比例、声带参数、鼻腔与共鸣腔，并一键开启 **3D CT 13 解剖部位标注（Labels）**。 | **78 维**连续规范化解剖参数 `profile_u ∈ [0, 1]^78`（BODY[49] / GLOT[25] / PROP[9]） |
 
 ### 1.3 全仓库纯净推理工程结构（MIT 开源，零训练废料）
 
@@ -50,14 +52,12 @@
 - **`brain/`**：纯净推理 Python 包 `unithroat`（PyTorch 前向参考架构 + 78 维 `physics_contract` + `VoiceAssetCard` 读写 + ONNX Runtime CLI：`--mode tts | clone | mimic`）。
 - **`weights/`**：4 个 FP16 存储的 ONNX 权重（总计 **~58 MB**）+ `models.json` + 8 组预置 `VoiceAssetCard`。
 - **`web/`**：
-  - 统一主入口直接新增 **`EN v1`** 模式（懒加载，零影响现有 `8 Species` / `Speak` / `Beatbox` 启动速度，深链 `?mode=en-v1`）。
+  - 从 `?mode=speak&sub=mimic` 直接打开 **Voice X-Ray**，`?mode=en-v1` 保留为语音工作室入口。
   - 同时保留独立极简入口 `web/studio.html`（`npm run studio` / `npm run build:studio`）。
 
 ---
 
-## 2. 同期 `main` 平台已具备的全套亮点（可与 EN v1 联动剪辑）
-
-如果新视频要做「**从人类纯物理喉咙 → 跨物种动物喉咙 → AI Agent 长期可控发声器官**」的完整叙事，下面这些已在 `main` 上线的能力可以直接无缝衔接：
+## 2. 其他能力
 
 1. **多语言离线 & 67 B 可演奏人声**：除 EN v1（Route A）外，`Speak` 模式内置 V7 英文、离线中文、日文与任意 IPA；`Sing` / `Play` 支持实时按 `M` / `O` / `X` 捏嘴唇、闭鼻腔演奏人声并导出 67 B 手势谱。
 2. **8 种生灵 × 15 种猫狗品种 & 15 秒宠物视频克隆**：上传 ≤15 秒手机视频自动裁剪提取叫声、多样本融合、离线声道 X 光解码，让同一只猫/狗的物理喉咙发出 **26 种 Open Pet Ethogram 表达**（看鸟 `ekekek`、边呼噜边撒娇、二哈顶嘴等）或直接唱歌。
@@ -66,24 +66,21 @@
 
 ---
 
-## 3. 新视频制作脚本与分镜参考（可直接照拍）
+## 3. 《我一直在等你》分镜
 
-### 方案 A：60–75 秒主发布片（《我们开源了一只没有声码器的 3D 物理喉咙》）
+| 时间 | 画面与声音 | 片中字幕 |
+| --- | --- | --- |
+| 0–2 秒 | 猫趴着，眼睛看向镜头。先听人声。 | 2027.01.01 · 我一直在等你。 |
+| 2–5 秒 | 猫叫两次，狗叫两次。每次先听原声，再听克隆。 | 克隆万物的声音 |
+| 5–14 秒 | 猫先唱，狗接下一句，两声部合到一起。 | 再让它们对唱。 |
+| 14–23 秒 | 鸟、海豹、鳄鱼、大象依次发声。镜头转入人的喉咙。 | UniThroat · 物理发声，0 神经网络 |
+| 23–31 秒 | “Do you remember my voice?” 英语、中文、日语依次响起，听见开场那句「我一直在等你」。 | 克隆你的声音 |
+| 31–35 秒 | 以半速回看同一句中文，跟着波形看舌肌、声带、双唇和下颌的动作。 | Voice X-Ray · 声音透视 · 根据录音模拟 |
+| 35–47 秒 | 孩子问爷爷还能不能一起唱歌。接 85 岁的声音和沙哑的声音，再从独唱转入合唱。 | You came back. |
+| 47–55 秒 | 同一句话，改音高、重音、气声和语速，最后轻声说 “You came back. After all this time.” | 情绪完全白盒 |
+| 55–60 秒 | 切回开头的猫。听一声原声的「喵」。最后出片名和项目地址。 | 你回来了。 · UniThroat · 克隆万物的声音 |
 
-| 时间 | 画面 / 录屏操作 | 视觉锚点 | 建议字幕 / 旁白（中 / EN） |
-| :--- | :--- | :--- | :--- |
-| **0:00–0:06** | 全屏打开 `?mode=en-v1`，在 **3D CT 透明声道**下播放 Maya 朗读默认句，镜头慢旋展示真实舌肌与声道运动，2 秒后点亮 **Labels（13 解剖部位标注）**。 | 右下角 `FDTD 64 kHz · 0 B` 徽章特写 | **中**：你现在听到的声音，没有神经声码器，也没有录音拼接——全是浏览器里实时算出来的空气和声带振动。<br>**EN**: No neural vocoder. No audio samples. Every wave you hear is air moving through a 3D throat in your browser. |
-| **0:06–0:16** | 保持在 **`EN v1`** 的 **Pure Physical TTS**，拖动 **Plan Editor** 里某个重音音素的时长和 F0 音高点，再点 Speak 立刻回放对比（同一个句子语调瞬间变了）。 | 音素轨道拖动 + 左侧 3D 舌头/嘴唇轨迹即时变化 | **中**：因为发声的是物理器官，你可以像调乐器一样，直接改任何一个音素的时长和音高。<br>**EN**: Edit any phoneme's timing or pitch contour directly—and watch the vocal tract reshape in real time. |
-| **0:16–0:28** | 点击 **`+ Clone Voice`**，拖入一段 3 秒人声（或现场对着麦克风说 3 秒）→ 卡片秒出 `Clone` 徽章 → 输入一句新台词点 Speak 播放。 | `11,072 B / card` + `Enrolled ... Hz` 提示 | **中**：给它听 3 秒声音，本地 5 MB 小模型直接把你的喉咙压缩成一张 18 KB 的物理声道卡，不存任何原声，开口就能说任意新话。<br>**EN**: Give it 3 seconds of voice. A 5 MB local model distills your throat into an 18 KB portable anatomy card—zero audio stored. |
-| **0:28–0:42** | 切到 **`Physical Mimic`** Tab，点一次 Quick sample（或现场录一句）看 36 格 × 200 Hz 声道轨迹热力图生成 → 点开右上角 **`Anatomy Lab 78`**，现场拉动声道长度 / 声带参数，立刻重放同一句话（声音从女声/男声/不同喉咙体型无缝变形）。 | `36 cells · 200 Hz` 轨迹图 + `Anatomy Lab 78` 滑块 | **中**：更酷的是反向拆解：把任何人的说话还原成 200 Hz 肌肉运动，再打开 78 维解剖实验室，直接改造它的喉咙尺寸和声带。<br>**EN**: Invert real speech back into 200 Hz tract motion—then sculpt 78 anatomical parameters live. |
-| **0:42–0:55** | 点顶部导航切回 **`8 Species`**（一键丝滑切换），快速闪切：自家猫 0.7 秒克隆 → 换表情/唱《欢乐颂》 → **猫 × 狗双声部 FDTD Beatbox 合唱**（`?duet=jingle`）。 | 同一个引擎从人类喉咙切到猫狗物理声道 | **中**：同一套物理声学原理，不止能模拟人类——8 种动物、上传 15 秒自家宠物视频，还能让猫和狗用物理喉咙对唱。<br>**EN**: The same physics goes beyond humans—8 species, 15s pet video cloning, and live Cat × Dog physical duets. |
-| **0:55–1:05** | 终端快切一行命令（`unithroat --mode clone` 或 `docker run ...`）→ 收尾定格 GitHub 仓库 + 在线 Studio 二维码/网址 + **MIT Open Source**。 | `~58 MB ONNX + 159 KB WASM · MIT` | **中**：全部 100% 本地离线、MIT 开源，打开浏览器零安装就能试。<br>**EN**: 100% offline. ~58 MB weights + 159 KB WASM. MIT open source—try it live in your browser. |
-
-### 方案 B：30 秒强冲击短视频版（适合 X / 朋友圈 / 小红书 / B 站竖屏）
-1. **0–4s（反常识钩子）**：直接上 `EN v1` 3D 透明喉咙开口说话 + 字幕「**0 声码器，纯靠空气和 3D 喉咙算出来的声音**」。
-2. **4–14s（3 秒克隆 + 78 维变声高潮）**：3 秒克隆自己/素材音色 → 立刻打开 `Anatomy Lab 78` 拉声道长度，同一句话当场变声。
-3. **14–24s（破圈彩蛋）**：一键切 `8 Species` → 宠物视频克隆 + 猫狗物理合唱 6 秒高能片段。
-4. **24–30s（CTA）**：展示浏览器直开链接 + GitHub Star 引导。
+**15 秒版**保留开场、原声和克隆声对比、猫狗对唱。由 “You came back.” 直接转到猫的回应。最后两秒只留 UniThroat 和项目地址。
 
 ---
 
@@ -102,16 +99,16 @@ cd ../brain
 pip install -e .
 
 # 3. 批量生成展示用纯物理 WAV（TTS / 3 秒克隆 / 物理模仿）
-python -m universal_throat.infer --mode tts \
-  --text "Every sound here comes from simulated airflow in a physical vocal tract." \
+unithroat --mode tts \
+  --text "I have been waiting for you." \
   --voice en_01 --out demo_tts_maya.wav
 
-python -m universal_throat.infer --mode clone \
-  --text "This voice was distilled into an eighteen kilobyte physical throat card." \
+unithroat --mode clone \
+  --text "Do you remember my voice?" \
   --ref path/to/3s_ref.wav --save-card ./my_voice --out demo_cloned.wav
 
-python -m universal_throat.infer --mode mimic \
-  --in web/public/ut-clean/demos/demo_f01.wav --out demo_mimic.wav
+unithroat --mode mimic \
+  --in ../web/public/ut-clean/demos/demo_f01.wav --out demo_mimic.wav
 
 # 4. 本地启动完整 3D Studio 录屏（支持 ?mode=en-v1 与 8 Species 一键切换）
 cd ../web
@@ -125,9 +122,10 @@ npm run studio    # 打开 http://127.0.0.1:5173/studio.html
 
 ## 5. 宣传口径核对表（Facts Guardrails）
 
-视频口播与字幕可直接放心使用的**已验证事实**：
+- **物理发声，0 神经网络** 仅指声道合成波形的环节。声音克隆、语音分析和发音规划仍会用到神经网络。
+- **声音透视** 展示从录音推算的发声动作，不能用来测量说话者真实的肌肉活动。
+- **克隆万物的声音** 是项目愿景。片中演示了人声与猫狗声音克隆，鸟、海豹、鳄鱼和大象展示的是物种发声模拟。
 - **核心架构**：纯物理 Route A 36 格（18 咽 + 18 口）+ 22 格鼻腔 + 18 格气管 + 梨状窝与侧腔 FDTD 声学波导；**0 B 神经声码器**、**0 B 音频线程堆分配**（64 kHz 物理步进 → 32 kHz 输出）。
 - **权重与体积**：4 个 FP16 存储 ONNX 模型合计约 **~58 MB**（`c1_prosody.onnx` 12 MB、`c2_renderer.onnx` 28 MB、`b2_stft_analyzer.onnx` 14 MB、`mel_enroll.onnx` 5.1 MB），WASM 物理核仅 **159 KB**。
-- **声道资产卡**：`VoiceAssetCard_v1_MP` 为 `11,072 B`（C2）+ `6,976 B`（C1）≈ **18 KB**（仅含 78 维解剖参数与声纹条件向量，不含原始波形）。
 - **开源协议**：代码、ONNX 权重、预置声道卡与示例音频均为 **MIT License**；BodyParts3D 3D 舌肌网格遵循 **CC BY-SA 2.1 Japan**，CMUdict 遵循其 BSD 协议。
 - **已实测就绪的克隆能力**：`EN v1` 3 秒人声克隆（`mel_enroll.onnx`，实测浏览器端 ~2.1 秒完成注册并合成）与 `8 Species` 15 秒宠物视频上传裁剪克隆均已实测跑通；旧版蓝图（Blueprint / Vector 线框）视图代码已全量清理，全站统一使用 3D CT 写实解剖视图。

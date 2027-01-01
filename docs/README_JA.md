@@ -10,9 +10,9 @@
   <img src="banner.jpg" alt="UniThroat — 映像を再生（音声オン）" width="100%" />
 </a>
 
-<h3>UniThroat — 演奏できる 3D 物理声道</h3>
+<h3>UniThroat · あらゆる声をクローンする</h3>
 
-**Rust · WASM SIMD128 · WebGPU** で動作するリアルタイム物理声道エンジン —— **100% オフライン**・**オーディオスレッド確保 0 B**・録音サンプルゼロ。
+うちの猫の「ニャー」を **0.7 秒**だけ録音。その声をクローンして、犬とデュエットさせてみました。
 
 [![3D Studio を試す](https://img.shields.io/badge/3D_Studio_を試す-インストール不要-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniThroat/)
 &nbsp;
@@ -22,12 +22,12 @@
 
 <sub>
 ブラウザで今すぐ試す：
-<a href="https://babysor.github.io/UniThroat/?mode=en-v1&amp;lang=ja"><strong>EN v1 純物理エンジン (NEW)</strong></a> ·
-<a href="https://babysor.github.io/UniThroat/?mode=speak">読み上げ・5秒クローン</a> ·
-<a href="https://babysor.github.io/UniThroat/?mode=sing">声を演奏 (67 B)</a> ·
-<a href="https://babysor.github.io/UniThroat/?duet=newyear&amp;lang=ja">2027 猫×犬デュエット</a> ·
-<a href="https://babysor.github.io/UniThroat/?mode=bestiary">8種の生物 &amp; 犬猫品種</a> ·
-<a href="https://babysor.github.io/UniThroat/?mode=beatbox">FDTD ビートボックス</a>
+<a href="https://babysor.github.io/UniThroat/?mode=speak&amp;sub=mimic&amp;lang=ja">Voice X-Ray</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=speak">自分の声をクローン</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=sing">声を演奏</a> ·
+<a href="https://babysor.github.io/UniThroat/?duet=newyear&amp;lang=ja"><strong>2027 猫と犬のデュエット</strong></a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=bestiary">8 種の動物の声</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=beatbox">ビートボックス</a>
 &nbsp;·&nbsp;
 <a href="https://github.com/babysor/UniThroat/stargazers"><img src="https://img.shields.io/github/stars/babysor/UniThroat?style=flat&amp;color=D97706&amp;label=%E2%98%85%20Star" alt="GitHub Stars" align="absmiddle" /></a>
 <a href="https://github.com/babysor/UniThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
@@ -37,36 +37,24 @@
 
 ---
 
-## なぜ発声器官そのものをシミュレートするのか？
+## ひと鳴きから、一曲まるごと。
 
-数 GB のニューラルボコーダーで波形を予測する代わりに、**UniThroat** は決定論的な **96–192 kHz 分岐スタガードグリッド FDTD 気道**（肺、動的ジッパー声門／鳥類の双声鳴管、軟組織壁、側腔、舌、顎、唇）をリアルタイムで直接解きます：
+[元の鳴き声とクローンを聴き比べる](https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-ja.mp4)。次は[あなたの家の猫や犬の動画](https://babysor.github.io/UniThroat/?mode=bestiary&tab=clone&lang=ja)で。いつもの鳴き声で挨拶したり、歌ったり、ほかの動物とデュエットしたりできます。
 
-- **NEW — EN v1 純物理 Route A 推論スイート（`?mode=en-v1` · [Release Notes 1.0](RELEASE_NOTES_v1.0.md)）**：ボコーダーゼロの英語 TTS（`c1_prosody.onnx` 12 MB + `c2_renderer.onnx` 28 MB）、**3 秒ゼロショット音声クローン**（`mel_enroll.onnx` 5.1 MB → `18 KB` `VoiceAssetCard`）、**音響→物理声道ミミック**（`b2_stft_analyzer.onnx` 14 MB）、**78 次元リアルタイム解剖ラボ**を `159 KB` のゼロ確保 Rust/WASM 64 kHz FDTD 声道で実行（MIT 公開重みを [`weights/`](../weights/)・[`engine/`](../engine/)・[`brain/`](../brain/) に同梱）。
-- **多言語オフライン Studio**：純物理 V7 英語（オンデマンド約 12 MB、`0.42%` held16 WER）に加え、オフラインの**日本語・中国語**・任意 **IPA** 発話と 5 秒 WebGPU 物理音声クローン（約 700 B `.voice.json`、スタジオ Top-1 ID `97.2%`）に対応。
-- **67 バイトで演奏できる人声**：歌唱中に `M`（閉唇ハミング）／`O`（丸唇）／`X`（口鼻閉鎖）をリアルタイム入力し、3 声部合唱 WAV として書き出し可能（例：[`Atlas-Hum.json`](examples/Atlas-Hum.json)）。
-- **人間を超えて・Agent 対応**：純物理ビートボックス、**8 種の生物 / 15 品種の犬猫**、**15 秒以内のペット動画アップロード自動トリミングクローン**（複数サンプル統合＋オフライン声道 X 線デコーダ）、**26 種の [オープン動物エソグラム](pet-ethogram.md)**（`ekekek`・ゴロゴロ甘え・ハスキーおしゃべり・遊びくしゃみ・ハァハァ・左右鳴管デュエット）、**ブラウザ 2 系統リアルタイム猫×犬デュエット＆会話**（[`?duet=jingle`](https://babysor.github.io/UniThroat/?duet=jingle&lang=ja)）、および **[Agent 異種声道 RFC (#1049)](https://github.com/babysor/UniThroat/issues/1049)**。
+- **自分の声をクローン。** EN v1 で声を 3 秒録音すると、まだ口にしたことのない英語のセリフも、自分の声で話せます。
+- **Voice X-Ray で声の動きを見る。** 「ずっと待ってたよ」と言って、スロー再生。録音から推定した舌、あご、唇、声帯の動きを追えます。
+- **感情を細かく調整。** 「帰ってきたんだ！」と「帰ってきたの？」。声の高さ、話す速さ、息の混ざり方、声帯の張りを一つずつ変えられます。
+- **発声に使うニューラルネットワークはゼロ。** 声の波形は声道内の空気の流れと振動を物理シミュレーションして作ります。録音の分析や発話の設計にはニューラルネットワークを使います。
+
+[動物の鳴き声 26 種](pet-ethogram.md) · [声を演奏する](examples/Atlas-Hum.json) · [エージェントに動物の声を](https://github.com/babysor/UniThroat/issues/1049)
 
 <table>
-  <tr>
-    <td width="50%" align="center">
-      <a href="https://babysor.github.io/UniThroat/">
-        <img src="assets/demo-ct-airway.gif" alt="リアルタイム 3D CT 半透明声道と FDTD 気流シミュレーション" width="100%" />
-      </a>
-      <sub><strong>リアルタイム 3D CT 声道 &amp; 気流粒子</strong> — 舌の立体運動と空力粒子</sub>
-    </td>
-    <td width="50%" align="center">
-      <a href="https://babysor.github.io/UniThroat/">
-        <img src="assets/demo-13-parts.gif" alt="13 の結合解剖構造とリアルタイム EMG・音響テレメトリ" width="100%" />
-      </a>
-      <sub><strong>13 の解剖構造 &amp; テレメトリ</strong> — 梨状陥凹・喉頭蓋谷・リアルタイム F0 / F1 / F2</sub>
-    </td>
-  </tr>
   <tr>
     <td colspan="2" align="center">
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-ja.mp4">
         <img src="assets/demo-cat-clone-ja.jpg" alt="作者の飼い猫 0.7 秒鳴き声の物理声道クローン実演：A/B 類似度比較 → 挨拶・甘え声 → 歓喜の歌（クリックして 8 秒音声付きデモを再生）" width="100%" />
       </a>
-      <sub><strong>作者の飼い猫 · 0.7 秒 物理声道クローン実演（クリックで 8 秒音声付き再生）</strong> — 実録 → A/B クローン類似度比較 → 同じ声道でごあいさつ・甘え声 →「歓喜の歌」歌唱、100% ブラウザ WASM 駆動 · <a href="https://babysor.github.io/UniThroat/?mode=bestiary&amp;lang=ja">15秒以内のペット動画で試す ↗</a></sub>
+      <sub>わずか 0.7 秒の鳴き声から、猫が「歓喜の歌」を歌うまで。 <a href="https://babysor.github.io/UniThroat/?mode=bestiary&amp;lang=ja">15秒以内のペット動画で試す ↗</a></sub>
     </td>
   </tr>
   <tr>
@@ -74,7 +62,21 @@
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-ja.mp4">
         <img src="assets/demo-cat-dog-duet-ja.jpg" alt="猫 × 犬 物理声道デュエット実演：猫の声道クローン + 犬の声道クローン → 純物理 FDTD ビート付きジングルベル合唱（クリックして 12 秒音声付きデモを再生）" width="100%" />
       </a>
-      <sub><strong>猫 × 犬 物理声道デュエット（クリックで 12 秒音声付き再生）</strong> — 猫と犬それぞれの物理声道をクローン → 純物理 FDTD ビートボックスに乗せて「ジングルベル」2声合唱、録音切り貼りゼロ · <a href="https://babysor.github.io/UniThroat/?duet=jingle&amp;lang=ja">ライブ猫×犬デュエットを試す ↗</a></sub>
+      <sub>猫と犬が「ジングルベル」をデュエット。音を出してお楽しみください。 <a href="https://babysor.github.io/UniThroat/?duet=jingle&amp;lang=ja">ライブ猫×犬デュエットを試す ↗</a></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="https://babysor.github.io/UniThroat/">
+        <img src="assets/demo-ct-airway.gif" alt="リアルタイム 3D CT 半透明声道と FDTD 気流シミュレーション" width="100%" />
+      </a>
+      <sub>舌の動きと空気の流れを追う。</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="https://babysor.github.io/UniThroat/">
+        <img src="assets/demo-13-parts.gif" alt="13 の結合解剖構造と筋活動のシミュレーション・音響テレメトリ" width="100%" />
+      </a>
+      <sub>声帯から唇まで、動きをじっくり観察。</sub>
     </td>
   </tr>
 </table>
@@ -86,7 +88,7 @@
 
 > `--depth 1` を付けると旧履歴をスキップし、約 420 MB 節約できます。
 
-### 1. EN v1 純物理 Route A（TTS・3 秒クローン・物理ミミック）
+### 1. EN v1 純物理 Route A（TTS・3 秒クローン・Voice X-Ray）
 独立したゼロ確保 Rust FDTD エンジン（`engine/`）と MIT 同梱 ONNX 重み（`weights/`）でローカル実行できます：
 
 ```bash
@@ -95,9 +97,9 @@ cd UniThroat
 (cd engine && cargo test --release && cargo build --release --bin ut-clean)
 pip install -e brain
 
-python -m universal_throat.infer --mode tts --text "Every sound comes from air and geometry." --voice en_01 --out tts.wav
-python -m universal_throat.infer --mode clone --text "Cloned into a physical throat." --ref speaker_3s.wav --out cloned.wav
-python -m universal_throat.infer --mode mimic --in web/public/ut-clean/demos/demo_f01.wav --out mimic.wav
+unithroat --mode tts --text "I have been waiting for you." --voice en_01 --out tts.wav
+unithroat --mode clone --text "Do you remember my voice?" --ref speaker_3s.wav --out cloned.wav
+unithroat --mode mimic --in web/public/ut-clean/demos/demo_f01.wav --out mimic.wav
 ```
 
 ### 2. 多言語ネイティブ CLI（30 秒・Rust 不要）
@@ -110,7 +112,7 @@ Linux (`x86_64`)・macOS (`arm64` / `x86_64`)・Windows (`x86_64`) 向けビル�
 
 `chimera-cli` や 6 キャラクターパックを直接実行することもできます：
 ```bash
-cargo run --release -p chimera-cli -- render text speech "Every sound comes from air and geometry." female --conformer
+cargo run --release -p chimera-cli -- render text speech "I have been waiting for you." female --conformer
 cargo run --release -p chimera-cli -- render creature-call wolf howl wolf_howl --bio-cavity
 python3 examples/character_voices/render_scene.py   # 約 400 B の 6 キャラクター音声 + ミックス
 ```
@@ -135,7 +137,7 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   --output speech_ja.wav
 
 # Node 18+ / Bun 依存ゼロ実行例（examples/node-tts/）
-node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --voice nova --output speech.wav
+node examples/node-tts/speech.mjs "I have been waiting for you." --voice nova --output speech.wav
 ```
 
 <a id="integrations"></a>
@@ -158,18 +160,19 @@ node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --v
 
 | エンドポイント | 説明 |
 | :--- | :--- |
-| `GET /health` | エンジン・Conformer・音声クローン状態の確認 |
-| `GET /v1/voices` | 基本声道、英語 6・中国語 5・日本語 4 プリセット、6 キャラクター、カスタムクローン一覧 |
-| `POST /v1/audio/speech` | OpenAI 互換 TTS（`EN`/`ZH`/`JA`/`IPA`、5 感情、`.voice.json`、`wav`/`mp3`/`ogg`/`flac`） |
-| `POST /v1/voices/clone` | 2〜15 秒音声から約 700 B の `.voice.json` を抽出し `voice_id` を登録 |
+| `GET /health` | Pure-Physical Route A EN v1（`ut-clean` + ONNX）と legacy Chimera エンジンの状態確認 |
+| `GET /v1/voices` | Route A EN v1 ボイスカード 8 種（`en_01`–`en_08`）、クローンカード、中/日本語・キャラクター一覧 |
+| `POST /v1/audio/speech` | OpenAI 互換 TTS — **Pure-Physical Route A EN v1 デフォルト**（`32 kHz` FDTD、ニューラルボコーダー不要）+ 中/日フォールバック |
+| `POST /v1/voices/clone` | インプロセス 3 秒ボイスクローン（`mel_enroll.onnx`）-> `VoiceAssetCard` + `voice_id` |
+| `POST /v1/audio/mimic` | Voice X-Ray — `b2_stft_analyzer` で 78 次元声道軌跡に分解し純 FDTD で再合成 |
 | `POST /v1/audio/sing` | 歌詞 + MIDI `[note, beats]` による物理歌唱合成 |
 | `POST /v1/audio/beatbox` | プリセットまたはステップ記法による純物理ビートボックス |
 | `POST /v1/audio/creature` | 異種生物発声（`songbird`, `seal`, `alligator`, `elephant`, `wolf`, `cat`, `elk`, `frog`） |
 
 ```bash
-curl -X POST http://127.0.0.1:8780/v1/voices/clone -F "file=@reference.wav" -F "mode=fast" -F "name=my_voice"
+curl -X POST http://127.0.0.1:8780/v1/voices/clone -F "file=@reference_3s.wav" -F "name=my_voice"
+curl -X POST http://127.0.0.1:8780/v1/audio/mimic -F "file=@speech.wav" --output mimic.wav
 cargo run --release -p chimera-cli -- diagnose
-cargo run --release -p chimera --example bench
 ```
 
 </details>

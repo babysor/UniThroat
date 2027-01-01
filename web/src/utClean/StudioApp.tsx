@@ -10,10 +10,10 @@ import { textPlan } from "./english.ts";
 import { DEFAULT_C1_SEED, models, type OrtPipeline } from "./ortPipeline.ts";
 import { defaultPlan, sampleIPA, startFrame, type Plan } from "./plan.ts";
 import { lengthSeconds, useTransport } from "./transport.ts";
-import { CARD_BYTES, loadVoiceCard, syntheticCard, voiceManifest, type VoiceAssetCard } from "./voiceCards.ts";
+import { loadVoiceCard, syntheticCard, voiceManifest, type VoiceAssetCard } from "./voiceCards.ts";
 
-const modes = ["Pure Physical TTS", "Physical Mimic"];
-const initialText = "The physical vocal tract generates speech directly from airflow.";
+const modes = ["Text to Speech", "Voice X-Ray"];
+const initialText = "I've been waiting for you.";
 const neutral = syntheticCard();
 const reference = makeStream(preview(defaultPlan("ə"), neutral, neutral.profile_u));
 
@@ -27,6 +27,44 @@ type Recording = {
   profile: Float32Array;
 };
 type RenderedStream = { source: Speech | Recording; stream: Stream };
+
+interface SavedSession {
+  voiceList: VoiceAssetCard[];
+  lastCloned: VoiceAssetCard | null;
+  mimic: boolean;
+  showLabels: boolean;
+  studySpeed: StudySpeed;
+  text: string;
+  speech: Speech;
+  clip?: Recording;
+  selected: number;
+  rendered?: RenderedStream;
+  seed: number;
+}
+
+// Persist loaded ONNX pipeline, voice asset cards, and active studio session across top-level tab switches
+let resourcesCache: Resources | null = null;
+let resourcesPromise: Promise<Resources> | null = null;
+let sessionCache: SavedSession | null = null;
+const sharedStreamCache = new WeakMap<Speech | Recording, Stream>();
+
+function loadResources(): Promise<Resources> {
+  if (resourcesCache) return Promise.resolve(resourcesCache);
+  if (!resourcesPromise) {
+    const cards = voiceManifest().then(entries => Promise.all(entries.map(loadVoiceCard)));
+    resourcesPromise = Promise.all([cards, models()])
+      .then(([voices, pipeline]) => {
+        const res = { voices, pipeline };
+        resourcesCache = res;
+        return res;
+      })
+      .catch(err => {
+        resourcesPromise = null;
+        throw err;
+      });
+  }
+  return resourcesPromise;
+}
 
 function VoiceCard({ voice, selected, choose }: { voice: VoiceAssetCard; selected: boolean; choose: () => void }) {
   return (
@@ -131,7 +169,7 @@ function CloneDrawer({
     <div className="st-clone-drawer" role="region" aria-label="Clone Voice">
       <div className="st-clone-head">
         <div className="st-clone-title">
-          <span>Zero-Shot Voice Cloning</span>
+          <span>Clone a voice</span>
           <span className="mono">3–10 s · On device</span>
         </div>
         <button type="button" className="st-clone-close" aria-label="Close voice cloning" onClick={onClose}>
@@ -198,7 +236,7 @@ function CloneDrawer({
       {lastCloned && (
         <div className="st-clone-preview" role="status">
           <span className="st-live-dot" aria-hidden="true" />
-          <span className="st-clone-prev-name">Enrolled {lastCloned.label}</span>
+          <span className="st-clone-prev-name">{lastCloned.label} is ready</span>
           <span className="st-voice-tag">{lastCloned.is_female ? "F" : "M"}</span>
           <span className="mono">{Math.round(lastCloned.f0_med_hz)} Hz</span>
         </div>
@@ -212,50 +250,104 @@ function profileChanged(a: Float32Array, b: Float32Array) {
   return false;
 }
 
-export interface EmbeddedNav {
-  onSelectMode: (mode: "bestiary" | "speak" | "beatbox") => void;
-  labels?: { bestiary: string; speak: string; beatbox: string; enV1: string };
+export interface EmbeddedStudioProps {
+  labOpen: boolean;
+  onLabOpenChange: (open: boolean) => void;
+  onHasEditsChange?: (hasEdits: boolean) => void;
+  initialMimic?: boolean;
 }
 
-export function StudioApp({ embedded }: { embedded?: EmbeddedNav } = {}) {
-  const [resources, setResources] = useState<Resources>();
+export function StudioApp({ embedded }: { embedded?: EmbeddedStudioProps } = {}) {
+  const [resources, setResources] = useState<Resources | null>(() => resourcesCache);
   const [error, report] = useState("");
   useEffect(() => {
-    const cards = voiceManifest().then(entries => Promise.all(entries.map(loadVoiceCard)));
-    Promise.all([cards, models()]).then(([voices, pipeline]) => setResources({ voices, pipeline }))
-      .catch(e => report(String(e)));
-  }, []);
+    if (resources) return;
+    let active = true;
+    loadResources()
+      .then(res => { if (active) setResources(res); })
+      .catch(e => { if (active) report(String(e)); });
+    return () => { active = false; };
+  }, [resources]);
   return resources ? <Studio {...resources} embedded={embedded}/> :
-    <div className="ut-clean-root studio studio-loading" role="status">{error || "Loading physical vocal tract…"}</div>;
+    <div className={`ut-clean-root studio${embedded ? " studio-embed" : ""} studio-loading`} role="status">
+      {error || "Loading physical vocal tract…"}
+    </div>;
 }
 
-function Studio({ voices, pipeline, embedded }: Resources & { embedded?: EmbeddedNav }) {
+function ModeTabs({
+  mimic,
+  busy,
+  onSwitch,
+}: {
+  mimic: boolean;
+  busy: boolean;
+  onSwitch: (next: boolean) => void;
+}) {
+  return (
+    <nav className="st-mode-tabs" role="tablist" aria-label="Studio mode">
+      {modes.map((mode, i) => (
+        <button
+          role="tab"
+          id={"mode-" + i}
+          key={mode}
+          type="button"
+          className={`st-mode-tab${mimic === !!i ? " on" : ""}`}
+          aria-selected={mimic === !!i}
+          aria-controls="workspace"
+          disabled={busy}
+          onClick={() => onSwitch(!!i)}
+          onKeyDown={e => {
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+              onSwitch(!mimic);
+              document.getElementById("mode-" + (1 - i))?.focus();
+            }
+          }}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={i
+              ? "M8 6a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"
+              : "M2 10v4M6 6v12M10 3v18M14 7v10M18 5v14M22 10v4"}/>
+          </svg>
+          <span>{mode}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function Studio({ voices, pipeline, embedded }: Resources & { embedded?: EmbeddedStudioProps }) {
   const tts = pipeline?.files.c1 && pipeline.files.c2 ? pipeline : null;
   const analyzer = pipeline?.files.b2 ? pipeline : null;
   const cfg = tts?.files.c1.default_cfg_scale ?? 2.0;
   const canClone = Boolean(tts?.supportsCloning);
-  const [voiceList, setVoiceList] = useState<VoiceAssetCard[]>(voices);
+
+  const [voiceList, setVoiceList] = useState<VoiceAssetCard[]>(() => sessionCache?.voiceList ?? voices);
   const [cloneOpen, setCloneOpen] = useState(false);
-  const [lastCloned, setLastCloned] = useState<VoiceAssetCard | null>(null);
-  const [mimic, setMimic] = useState(false);
-  const [labOpen, setLabOpen] = useState(false);
-  const [showLabels, setShowLabels] = useState(false);
-  const [studySpeed, setStudySpeed] = useState<StudySpeed>(1);
+  const [lastCloned, setLastCloned] = useState<VoiceAssetCard | null>(() => sessionCache?.lastCloned ?? null);
+  const [mimic, setMimic] = useState<boolean>(() => sessionCache?.mimic ?? (embedded?.initialMimic ?? new URLSearchParams(location.search).get("sub") === "mimic"));
+  const [localLabOpen, setLocalLabOpen] = useState(false);
+  const labOpen = embedded ? embedded.labOpen : localLabOpen;
+  const setLabOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    const resolved = typeof next === "function" ? next(labOpen) : next;
+    if (embedded) embedded.onLabOpenChange(resolved);
+    else setLocalLabOpen(resolved);
+  };
+  const [showLabels, setShowLabels] = useState<boolean>(() => sessionCache?.showLabels ?? false);
+  const [studySpeed, setStudySpeed] = useState<StudySpeed>(() => sessionCache?.studySpeed ?? 1);
   const [slowPlaying, setSlowPlaying] = useState(false);
-  const [text, setText] = useState(initialText);
-  const [speech, setSpeech] = useState<Speech>({
+  const [text, setText] = useState<string>(() => sessionCache?.text ?? initialText);
+  const [speech, setSpeech] = useState<Speech>(() => sessionCache?.speech ?? {
     card: voices[0], profile: voices[0].profile_u, plan: defaultPlan(sampleIPA),
     text: initialText, planned: !tts,
   });
-  const [clip, setClip] = useState<Recording>();
-  const [selected, select] = useState(3);
-  const [busy, setBusy] = useState(tts ? "Planning speech…" : "");
+  const [clip, setClip] = useState<Recording | undefined>(() => sessionCache?.clip);
+  const [selected, select] = useState<number>(() => sessionCache?.selected ?? 3);
+  const [busy, setBusy] = useState<string>(() => (tts && !sessionCache?.speech.planned ? "Planning speech…" : ""));
   const [rendering, setRendering] = useState(false);
   const [renderStatus, setRenderStatus] = useState("");
   const [error, report] = useState("");
-  const [rendered, setRendered] = useState<RenderedStream>();
-  const streamCache = useRef(new WeakMap<Speech | Recording, Stream>());
-  const seedRef = useRef(DEFAULT_C1_SEED);
+  const [rendered, setRendered] = useState<RenderedStream | undefined>(() => sessionCache?.rendered);
+  const seedRef = useRef(sessionCache?.seed ?? DEFAULT_C1_SEED);
   const transport = useTransport(report);
   const autoplay = useRef(false);
   const queue = useRef(Promise.resolve());
@@ -269,12 +361,37 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   const activeProfile = source?.profile ?? neutral.profile_u;
   const hasEdits = profileChanged(activeProfile, baseProfile);
 
+  useEffect(() => {
+    embedded?.onHasEditsChange?.(hasEdits);
+  }, [embedded, hasEdits]);
+
+  useEffect(() => {
+    sessionCache = {
+      voiceList,
+      lastCloned,
+      mimic,
+      showLabels,
+      studySpeed,
+      text,
+      speech,
+      clip,
+      selected,
+      rendered,
+      seed: seedRef.current,
+    };
+  }, [voiceList, lastCloned, mimic, showLabels, studySpeed, text, speech, clip, selected, rendered]);
+
   function stop() {
     autoplay.current = false;
     setSlowPlaying(false);
     transport.stop();
     report("");
   }
+
+  useEffect(() => () => {
+    autoplay.current = false;
+    transport.stop();
+  }, []);
 
   async function planSpeech(card: VoiceAssetCard, play = false, seed = DEFAULT_C1_SEED) {
     stop();
@@ -344,18 +461,14 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
     }
   }
 
-  useEffect(() => () => {
-    if (clip?.originalUrl) URL.revokeObjectURL(clip.originalUrl);
-  }, [clip?.originalUrl]);
-
   useEffect(() => {
-    if (tts) void planSpeech(voices[0], false, DEFAULT_C1_SEED);
+    if (tts && !speech.planned) void planSpeech(speech.card, false, DEFAULT_C1_SEED);
   }, [tts]);
 
   useEffect(() => {
     if (!source) return;
     if (!("input" in source) && !source.planned) return;
-    const cached = streamCache.current.get(source);
+    const cached = sharedStreamCache.get(source);
     if (cached) {
       setRendered({ source, stream: cached });
       setRendering(false);
@@ -388,7 +501,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
           if (!current) return;
           next = makeStream(planes);
         }
-        streamCache.current.set(source, next);
+        sharedStreamCache.set(source, next);
         report("");
         setRendered({ source, stream: next });
       } catch (e) {
@@ -413,7 +526,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
     }
   }, [stream]);
 
-  // Smooth slow-motion visual organ study loop (0.5x / 0.25x) in Physical Mimic
+  // Smooth slow-motion visual organ study loop (0.5x / 0.25x) in Voice X-Ray
   useEffect(() => {
     if (!slowPlaying || !mimic || !stream || studySpeed >= 1) return;
     const total = lengthSeconds(stream);
@@ -493,89 +606,49 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   const { plan, card } = speech;
   const playing = transport.playing || slowPlaying;
   const { seconds } = transport;
-  const time = stream ? lengthSeconds(stream) : 0;
-  const index = !mimic && !seconds ? startFrame(plan, selected) + Math.floor(plan.phones[selected].frames / 2)
+  const safeSelected = Math.min(selected, Math.max(0, plan.phones.length - 1));
+  const index = !mimic && !seconds ? startFrame(plan, safeSelected) + Math.floor(plan.phones[safeSelected].frames / 2)
     : Math.floor(seconds * 200);
+  const time = stream ? lengthSeconds(stream) : 0;
   const frame = transport.frame ?? staticFrame(visualStream, index);
   const statusText = error || busy || renderStatus || (rendering ? "Rendering vocal tract…" : "");
   const cloneWide = voiceList.length % 4 === 0;
 
   return (
-    <div className="ut-clean-root studio style-realistic">
-      {/* ---- Minimal Obsidian Top Bar ---- */}
-      <header className="st-bar">
-        <div className="st-brand">
-          <span className="st-title">
-            <span>UNI</span>
-            <span className="st-title-accent">THROAT</span>
-          </span>
-          <span className="st-brand-sub">Pure Physical Vocal Tract · EN v1</span>
-          {embedded && (
-            <div className="st-app-nav" role="navigation" aria-label="Switch Studio">
-              <button type="button" onClick={() => { stop(); embedded.onSelectMode("bestiary"); }}>
-                {embedded.labels?.bestiary ?? "8 Species"}
-              </button>
-              <button type="button" onClick={() => { stop(); embedded.onSelectMode("speak"); }}>
-                {embedded.labels?.speak ?? "Speak"}
-              </button>
-              <button type="button" onClick={() => { stop(); embedded.onSelectMode("beatbox"); }}>
-                {embedded.labels?.beatbox ?? "Beatbox"}
-              </button>
-              <button type="button" className="on" aria-current="page">
-                {embedded.labels?.enV1 ?? "EN v1"}
-              </button>
-            </div>
-          )}
-        </div>
+    <div className={`ut-clean-root studio${embedded ? " studio-embed" : ""} style-realistic`}>
+      {/* ---- Standalone Top Bar (omitted when embedded inside Unified UniThroat Studio) ---- */}
+      {!embedded && (
+        <header className="st-bar">
+          <div className="st-brand">
+            <span className="st-title">
+              <span>Uni</span>
+              <span className="st-title-accent">Throat</span>
+            </span>
+            <span className="st-brand-sub">Studio · EN v1</span>
+          </div>
 
-        <nav className="st-mode-tabs" role="tablist" aria-label="Studio mode">
-          {modes.map((mode, i) => (
+          <ModeTabs mimic={mimic} busy={!!busy} onSwitch={switchMode} />
+
+          <div className="st-right-bar">
             <button
-              role="tab"
-              id={"mode-" + i}
-              key={mode}
               type="button"
-              className={`st-mode-tab${mimic === !!i ? " on" : ""}`}
-              aria-selected={mimic === !!i}
-              aria-controls="workspace"
-              disabled={!!busy}
-              onClick={() => switchMode(!!i)}
-              onKeyDown={e => {
-                if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                  switchMode(!mimic);
-                  document.getElementById("mode-" + (1 - i))?.focus();
-                }
-              }}
+              className={`st-ghost-btn${labOpen ? " on" : ""}`}
+              aria-expanded={labOpen}
+              onClick={() => setLabOpen(o => !o)}
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
-                <path d={i
-                  ? "M8 6a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"
-                  : "M2 10v4M6 6v12M10 3v18M14 7v10M18 5v14M22 10v4"}/>
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                <path fill="currentColor" stroke="none" d="M2 4h6.2a2 2 0 013.6 0H14v1.4h-2.2a2 2 0 01-3.6 0H2V4zm0 6.6h2.2a2 2 0 013.6 0H14V12H7.8a2 2 0 01-3.6 0H2v-1.4z"/>
               </svg>
-              <span>{mode}</span>
+              <span>Anatomy Lab</span>
+              <span className="st-pill-num">78</span>
+              {hasEdits && <span className="st-badge-dot" aria-hidden="true"/>}
             </button>
-          ))}
-        </nav>
-
-        <div className="st-right-bar">
-          <button
-            type="button"
-            className={`st-ghost-btn${labOpen ? " on" : ""}`}
-            aria-expanded={labOpen}
-            onClick={() => setLabOpen(o => !o)}
-          >
-            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-              <path fill="currentColor" stroke="none" d="M2 4h6.2a2 2 0 013.6 0H14v1.4h-2.2a2 2 0 01-3.6 0H2V4zm0 6.6h2.2a2 2 0 013.6 0H14V12H7.8a2 2 0 01-3.6 0H2v-1.4z"/>
-            </svg>
-            <span>Anatomy Lab</span>
-            <span className="st-pill-num">78</span>
-            {hasEdits && <span className="st-badge-dot" aria-hidden="true"/>}
-          </button>
-          <span className="st-local-pill" title="Runs 100% locally via WASM · 0 B audio-thread allocation">
-            <i className="st-live-dot"/>On device · 0 B
-          </span>
-        </div>
-      </header>
+            <span className="st-local-pill" title="Your voice stays on this device">
+              <i className="st-live-dot"/>On device
+            </span>
+          </div>
+        </header>
+      )}
 
       {/* ---- Main 2-Column Studio: Left Full-Bleed 3D CT Organ Hero + Right Obsidian Studio ---- */}
       <main id="workspace" className="st-main" role="tabpanel" aria-labelledby={"mode-" + Number(mimic)}>
@@ -587,6 +660,16 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
         />
 
         <div className="st-studio-col">
+          {/* ---- Unified Embedded Sub-Mode Header (Text to Speech | Voice X-Ray) ---- */}
+          {embedded && (
+            <div className="st-speak-subbar">
+              <ModeTabs mimic={mimic} busy={!!busy} onSwitch={switchMode} />
+              <span className="st-local-pill" title="Your voice stays on this device">
+                <i className="st-live-dot"/>On device
+              </span>
+            </div>
+          )}
+
           <div className="st-studio-scroll">
             {mimic ? (
               <Mimic
@@ -636,8 +719,8 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
                     </div>
 
                     <div className="st-sec-head">
-                      <h2>Voice Assets</h2>
-                      <span className="mono">{CARD_BYTES.toLocaleString("en-US")} B / card</span>
+                      <h2>Voices</h2>
+                      <span className="st-sec-hint">{canClone ? "Clone from 3–10 s of audio" : "Choose a voice"}</span>
                     </div>
                     <div className="st-voice-grid">
                       {voiceList.map(v => (
@@ -659,7 +742,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
                           className={`st-voice-card st-clone-card${cloneWide ? " wide" : ""}${cloneOpen ? " open" : ""}`}
                           aria-expanded={cloneOpen}
                           onClick={() => setCloneOpen(o => !o)}
-                          title="Zero-shot voice cloning from 3–10 s audio or microphone"
+                          title="Clone a voice from a recording or your microphone"
                         >
                           <div className="st-clone-card-main">
                             <span className="st-clone-plus" aria-hidden="true">+</span>
@@ -687,7 +770,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
                 <fieldset disabled={!!busy} className="st-plan-wrap">
                   <PlanEditor
                     plan={plan}
-                    selected={selected}
+                    selected={safeSelected}
                     card={card}
                     seconds={seconds}
                     select={select}

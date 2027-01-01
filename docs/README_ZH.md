@@ -10,9 +10,9 @@
   <img src="banner.jpg" alt="UniThroat — 点击播放宣传片（请打开声音）" width="100%" />
 </a>
 
-<h3>UniThroat — 可演奏的 3D 物理声道</h3>
+<h3>UniThroat · 克隆万物的声音</h3>
 
-基于 **Rust · WASM SIMD128 · WebGPU** 的实时物理声道引擎 —— **100% 离线**、**音频线程 0 堆分配**、零录音采样。
+我录下了自家猫 **0.7 秒**的一声「喵」，克隆了它的声音。然后，我给它找了只狗对唱。
 
 [![在线体验 3D Studio](https://img.shields.io/badge/在线体验_3D_Studio-零安装直玩-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniThroat/)
 &nbsp;
@@ -22,12 +22,12 @@
 
 <sub>
 直达在线体验：
-<a href="https://babysor.github.io/UniThroat/?mode=en-v1&amp;lang=zh"><strong>EN v1 纯物理引擎 (NEW)</strong></a> ·
-<a href="https://babysor.github.io/UniThroat/?mode=speak">朗读与 5 秒克隆</a> ·
-<a href="https://babysor.github.io/UniThroat/?mode=sing">演奏人声 (67 B)</a> ·
-<a href="https://babysor.github.io/UniThroat/?duet=newyear&amp;lang=zh">2027 猫×狗拜年合唱</a> ·
-<a href="https://babysor.github.io/UniThroat/?mode=bestiary">8 种动物与猫狗品种</a> ·
-<a href="https://babysor.github.io/UniThroat/?mode=beatbox">纯物理口技</a>
+<a href="https://babysor.github.io/UniThroat/?mode=speak&amp;sub=mimic&amp;lang=zh">声音透视</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=speak">克隆你的声音</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=sing">演奏人声</a> ·
+<a href="https://babysor.github.io/UniThroat/?duet=newyear&amp;lang=zh"><strong>2027 猫狗合唱</strong></a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=bestiary">听 8 种动物的声音</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=beatbox">口技</a>
 &nbsp;·&nbsp;
 <a href="https://github.com/babysor/UniThroat/stargazers"><img src="https://img.shields.io/github/stars/babysor/UniThroat?style=flat&amp;color=D97706&amp;label=%E2%98%85%20Star" alt="GitHub Stars" align="absmiddle" /></a>
 <a href="https://github.com/babysor/UniThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
@@ -37,36 +37,24 @@
 
 ---
 
-## 为什么要模拟发声器官？
+## 这一声「喵」，够它唱完一首歌。
 
-不同于依赖数 GB 神经声码器的传统 TTS，**UniThroat** 直接用确定性的 **96–192 kHz 分支交错网格 FDTD 气道** 实时求解肺部、动态拉链声门 / 鸣禽双声道鸣管、软组织壁、侧腔、舌头、下颌与双唇：
+[先听原声和克隆声](https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-zh.mp4)，再[换成你家猫或狗的视频](https://babysor.github.io/UniThroat/?mode=bestiary&tab=clone&lang=zh)。用你最熟悉的那副嗓子，听它打招呼、唱歌，或者和另一只动物对唱。
 
-- **NEW — EN v1 纯物理 Route A 推理套件（`?mode=en-v1` · [Release Notes 1.0](RELEASE_NOTES_v1.0.md)）**：完整零声码器英文 TTS（`c1_prosody.onnx` 12 MB + `c2_renderer.onnx` 28 MB）、**3 秒零样本物理声音克隆**（`mel_enroll.onnx` 5.1 MB → `18 KB` 便携 `VoiceAssetCard`）、**语音反演物理模仿**（`b2_stft_analyzer.onnx` 14 MB）与 **78 维实时物理器官实验室**，驱动 `159 KB` 零分配 Rust/WASM 64 kHz FDTD 声道，MIT 开源权重已内置在 [`weights/`](../weights/)、[`engine/`](../engine/) 与 [`brain/`](../brain/)。
-- **多语种离线 Studio**：默认纯物理 V7 英文（~12 MB 按需加载，`0.42%` held16 WER），内置离线**中文**、**日文**、任意 **IPA** 以及 5 秒本地 WebGPU 物理克隆（`~700 B .voice.json`，录音棚 Top-1 ID `97.2%`）。
-- **67 字节可演奏人声**：演唱中实时按住 `M`（闭唇哼唱）/ `O`（拢唇）/ `X`（闭唇闭鼻），确定性重演并导出三声部合唱 WAV（示例：[`Atlas-Hum.json`](examples/Atlas-Hum.json)）。
-- **超越人声 & 面向 Agent**：纯物理 FDTD 口技、**8 种生灵 / 15 种主流猫狗品种**、**15 秒内手机视频上传自动裁剪克隆**（支持多样本融合如呼噜+喵叫、离线声道 X 光解码与同嗓安全回话）、**26 种可组合 [开放宠物行为声学图谱](pet-ethogram.md)**（看鸟 `ekekek`、边呼噜边撒娇、二哈顶嘴、邀玩打喷嚏、吐舌喘气、双鸣管对唱）、**浏览器双引擎实时猫 × 狗合唱与对话**（[`?duet=jingle`](https://babysor.github.io/UniThroat/?duet=jingle&lang=zh)），以及 **[Agent 跨物种物理喉咙 RFC (#1049)](https://github.com/babysor/UniThroat/issues/1049)**。
+- **克隆你的声音。** 在 EN v1 里录 3 秒人声，让它用你的嗓音，说一句你从没说过的英文。
+- **声音透视 · Voice X-Ray。** 说一句「我一直在等你」，再慢放。看舌头怎么抬起、双唇怎么开合，声带又在哪一刻开始振动。肌肉和器官的动作由录音推算。
+- **情绪完全白盒。** 同一句「你回来了」，尾音一抬，像是不敢相信。语速慢一点，多留一口气，又像等了很久。音高、语速、气声和声带张力都能单独调。
+- **物理发声，0 神经网络。** 声音来自模拟声道里的气流和振动。分析录音、安排发音时仍会用到神经网络。
+
+[听 26 种动物叫声](pet-ethogram.md) · [演奏一段人声](examples/Atlas-Hum.json) · [给 Agent 一副跨物种的嗓子](https://github.com/babysor/UniThroat/issues/1049)
 
 <table>
-  <tr>
-    <td width="50%" align="center">
-      <a href="https://babysor.github.io/UniThroat/">
-        <img src="assets/demo-ct-airway.gif" alt="实时 3D CT 透明声道与 FDTD 气流粒子仿真" width="100%" />
-      </a>
-      <sub><strong>实时 3D CT 透明声道与气流仿真</strong> — 真实舌肌运动与流体粒子</sub>
-    </td>
-    <td width="50%" align="center">
-      <a href="https://babysor.github.io/UniThroat/">
-        <img src="assets/demo-13-parts.gif" alt="13 层耦合解剖结构、实时肌肉 EMG 与声学遥测" width="100%" />
-      </a>
-      <sub><strong>13 层耦合器官与实时遥测</strong> — 梨状窝、会厌谷与实时 F0 / F1 / F2</sub>
-    </td>
-  </tr>
   <tr>
     <td colspan="2" align="center">
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-zh.mp4">
         <img src="assets/demo-cat-clone-zh.jpg" alt="作者自家猫 0.7 秒实录物理克隆演示：原声快速 A/B 对比相似度 → 打招呼与撒娇表达 → 唱《欢乐颂》（点击播放 8 秒有声演示）" width="100%" />
       </a>
-      <sub><strong>作者自家猫 · 0.7 秒物理喉咙克隆实测（点击播放 8 秒有声视频）</strong> — 真猫原声 → 快速 A/B 相似度对比 → 同一声道打招呼 / 撒娇 → 唱《欢乐颂》，100% 浏览器纯物理驱动 · <a href="https://babysor.github.io/UniThroat/?mode=bestiary&amp;lang=zh">上传 15 秒内主子视频试试 ↗</a></sub>
+      <sub>从 0.7 秒的猫叫，到一首《欢乐颂》。点开听原声和克隆声。 <a href="https://babysor.github.io/UniThroat/?mode=bestiary&amp;lang=zh">上传猫狗视频试试 ↗</a></sub>
     </td>
   </tr>
   <tr>
@@ -74,7 +62,21 @@
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-zh.mp4">
         <img src="assets/demo-cat-dog-duet-zh.jpg" alt="猫狗物理喉咙双声部合唱《铃儿响叮当》：猫声道克隆 + 犬声道克隆 → 纯物理 FDTD 鼓点双声部合唱（点击播放 12 秒有声视频）" width="100%" />
       </a>
-      <sub><strong>猫 × 狗 物理喉咙跨物种合唱（点击播放 12 秒有声视频）</strong> — 先各自物理克隆猫声道与犬声道 → 叠加纯物理 FDTD Beatbox 鼓点双声部合唱《铃儿响叮当》，全链路零录音拼接 · <a href="https://babysor.github.io/UniThroat/?duet=jingle&amp;lang=zh">在线体验猫狗实时合唱 / 对话 ↗</a></sub>
+      <sub>猫和狗合唱《铃儿响叮当》。打开声音，听听谁先开口。 <a href="https://babysor.github.io/UniThroat/?duet=jingle&amp;lang=zh">试试合唱或对话 ↗</a></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="https://babysor.github.io/UniThroat/">
+        <img src="assets/demo-ct-airway.gif" alt="实时 3D CT 透明声道与 FDTD 气流粒子仿真" width="100%" />
+      </a>
+      <sub>看气流怎样经过舌头和双唇。</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="https://babysor.github.io/UniThroat/">
+        <img src="assets/demo-13-parts.gif" alt="13 层耦合解剖结构、模拟肌肉活动 与声学遥测" width="100%" />
+      </a>
+      <sub>从声带到嘴唇，跟着声音看每个部位怎么动。</sub>
     </td>
   </tr>
 </table>
@@ -86,7 +88,7 @@
 
 > 建议加 `--depth 1` 浅克隆，跳过旧版历史大包，省约 **420 MB** 下载流量。
 
-### 1. EN v1 纯物理 Route A 推理（TTS · 3 秒克隆 · 物理模仿）
+### 1. EN v1 纯物理 Route A 推理（TTS · 3 秒克隆 · 声音透视）
 直接编译零分配 Rust 物理引擎（`engine/`），用仓库内置 MIT ONNX 权重（`weights/`）即可本地跑通全链路：
 
 ```bash
@@ -95,10 +97,10 @@ cd UniThroat
 (cd engine && cargo test --release && cargo build --release --bin ut-clean)
 pip install -e brain
 
-# 预置音色朗读（en_01..en_08）、3 秒零样本克隆或语音反演物理模仿：
-python -m universal_throat.infer --mode tts --text "Every sound comes from air and geometry." --voice en_01 --out tts.wav
-python -m universal_throat.infer --mode clone --text "Cloned into a physical throat." --ref speaker_3s.wav --out cloned.wav
-python -m universal_throat.infer --mode mimic --in web/public/ut-clean/demos/demo_f01.wav --out mimic.wav
+# 预置音色朗读（en_01..en_08）、3 秒零样本克隆或声音重建：
+unithroat --mode tts --text "I have been waiting for you." --voice en_01 --out tts.wav
+unithroat --mode clone --text "Do you remember my voice?" --ref speaker_3s.wav --out cloned.wav
+unithroat --mode mimic --in web/public/ut-clean/demos/demo_f01.wav --out mimic.wav
 ```
 
 ### 2. 多语种 30 秒原生 CLI 发声（免装 Rust，预编译即用）
@@ -111,7 +113,7 @@ python -m universal_throat.infer --mode mimic --in web/public/ut-clean/demos/dem
 
 也可以直接调用 `chimera-cli` 或 6 角色声音包：
 ```bash
-cargo run --release -p chimera-cli -- render text speech "Every sound comes from air and geometry." female --conformer
+cargo run --release -p chimera-cli -- render text speech "I have been waiting for you." female --conformer
 cargo run --release -p chimera-cli -- render creature-call wolf howl wolf_howl --bio-cavity
 python3 examples/character_voices/render_scene.py   # 6 个 ~400 B 物理角色声线 + 混音 scene_mix.wav
 ```
@@ -136,7 +138,7 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   --output speech_zh.wav
 
 # Node 18+ / Bun 零依赖调用示例（见 examples/node-tts/）
-node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --voice nova --output speech.wav
+node examples/node-tts/speech.mjs "I have been waiting for you." --voice nova --output speech.wav
 ```
 
 <a id="integrations"></a>
@@ -159,18 +161,19 @@ node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --v
 
 | 端点 | 说明 |
 | :--- | :--- |
-| `GET /health` | 引擎、Conformer 与声音克隆后端状态 |
-| `GET /v1/voices` | 基础体型、6 英文 / 5 中文 / 4 日文预设、6 角色声线与自定义克隆 |
-| `POST /v1/audio/speech` | OpenAI 兼容 TTS（`EN`/`ZH`/`JA`/`IPA`、5 情绪、`.voice.json`、`wav`/`mp3`/`ogg`/`flac`） |
-| `POST /v1/voices/clone` | 2–15 秒音频反演为 `~700 B` `.voice.json` 并注册 `voice_id` |
+| `GET /health` | Pure-Physical Route A EN v1（`ut-clean` + ONNX）与 legacy Chimera 引擎状态 |
+| `GET /v1/voices` | 8 张 Route A EN v1 音色卡（`en_01`–`en_08`）、克隆卡、中/日文与角色声线 |
+| `POST /v1/audio/speech` | OpenAI 兼容 TTS — **默认 Pure-Physical Route A EN v1**（`32 kHz` FDTD 零神经声码器）+ 中/日文回退 |
+| `POST /v1/voices/clone` | 进程内 3 秒声音克隆（`mel_enroll.onnx`）-> 便携音色卡 + `voice_id` |
+| `POST /v1/audio/mimic` | 声音透视 — 经 `b2_stft_analyzer` 分解 78 维声道轨迹并纯 FDTD 重建 |
 | `POST /v1/audio/sing` | 歌词 + MIDI `[note, beats]` 物理歌唱合成 |
 | `POST /v1/audio/beatbox` | 预设或自定义步进纯物理口技 |
 | `POST /v1/audio/creature` | 跨物种发声（`songbird`、`seal`、`alligator`、`elephant`、`wolf`、`cat`、`elk`、`frog`） |
 
 ```bash
-curl -X POST http://127.0.0.1:8780/v1/voices/clone -F "file=@reference.wav" -F "mode=fast" -F "name=my_voice"
+curl -X POST http://127.0.0.1:8780/v1/voices/clone -F "file=@reference_3s.wav" -F "name=my_voice"
+curl -X POST http://127.0.0.1:8780/v1/audio/mimic -F "file=@speech.wav" --output mimic.wav
 cargo run --release -p chimera-cli -- diagnose
-cargo run --release -p chimera --example bench
 ```
 
 </details>

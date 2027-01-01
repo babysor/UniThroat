@@ -108,13 +108,16 @@ function phone(token: string) {
   return stress + (ipa[base] ?? base.toLowerCase());
 }
 
-let dictionary: Promise<Map<string, string>>;
+let dictionary: Promise<Map<string, string>> | undefined;
 async function loadDictionary() {
   const response = await fetch(import.meta.env.BASE_URL + "data/cmudict.txt.gz");
-  if (!response.ok || !response.body) throw Error("English pronunciation dictionary unavailable");
-  const data = response.body.pipeThrough(new DecompressionStream("gzip"));
+  if (!response.ok) throw Error("English pronunciation dictionary unavailable");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const text = bytes.byteLength >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b
+    ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
+    : new TextDecoder().decode(bytes);
   const words = new Map<string, string>();
-  for (const line of (await new Response(data).text()).split("\n")) {
+  for (const line of text.split("\n")) {
     const [word, phones] = line.split("\t");
     if (phones) words.set(word, phones);
   }
@@ -126,7 +129,10 @@ export async function textPlan(text: string) {
   const normalized = normalizeEnglish(text).toLowerCase();
   const matches = [...normalized.matchAll(/([\p{L}]+(?:'[\p{L}]+)*)([^\p{L}\s]*)/gu)];
   if (!matches.length) throw Error("Enter English text or space-separated IPA phones.");
-  const lexicon = await (dictionary ??= loadDictionary());
+  const lexicon = await (dictionary ??= loadDictionary().catch(err => {
+    dictionary = undefined;
+    throw err;
+  }));
 
   const words = matches.map(m => ({ word: m[1], punct: punctCode(m[2]) }));
   const meta: WordMeta[] = words.map(w => ({ intonation: 1, punct: w.punct, pos: posId(w.word) }));

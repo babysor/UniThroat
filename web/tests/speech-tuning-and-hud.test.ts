@@ -481,19 +481,19 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
 
     setUiLang("zh");
     expect(getUiLang()).toBe("zh");
-    expect(uiText().brandLead).toBe("声道物理引擎");
+    expect(uiText().brandLead).toBe("克隆万物的声音");
     expect(uiText().parts).toBe("部位标注");
     expect(uiText().speak).toContain("朗读");
 
     toggleUiLang();
     expect(getUiLang()).toBe("en");
-    expect(uiText().brandLead).toBe("VOCAL PHYSICS ENGINE");
+    expect(uiText().brandLead).toBe("Clone a voice. Let it sing.");
     expect(uiText().parts).toBe("Parts");
     expect(uiText().speak).toContain("Speak");
 
     toggleUiLang();
     expect(getUiLang()).toBe("ja");
-    expect(uiText().brandLead).toBe("声道物理エンジン");
+    expect(uiText().brandLead).toBe("あらゆる声をクローン");
     expect(uiText().parts).toBe("部位ラベル");
     expect(uiText().speak).toContain("再生");
     expect(uiText().emotions.happy).toContain("喜び");
@@ -848,16 +848,35 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
     }
   });
 
-  test("SpeakStudio formats blended BodyMix cleanly and replaces legacy BodyPad with a vocal Age slider", async () => {
+  test("Unified SpeakStudio merges Speak and EN v1 into a single 3-tab flagship GUI with zero duplicate legacy Speak UI", async () => {
     const { readFileSync } = await import("node:fs");
+    const appSrc = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
     const studioSrc = readFileSync(new URL("../src/ui/SpeakStudio.tsx", import.meta.url), "utf8");
-    const studioCss = readFileSync(new URL("../src/ui/speakStudio.css", import.meta.url), "utf8");
-    expect(studioSrc).not.toContain('body: "${bodyKey}"');
+    const routeASrc = readFileSync(new URL("../src/utClean/StudioApp.tsx", import.meta.url), "utf8");
+    const mimicSrc = readFileSync(new URL("../src/utClean/Mimic.tsx", import.meta.url), "utf8");
+
+    // 3 crisp top-level tabs (`bestiary`, `speak`, `beatbox`) — no separate `en-v1` mode or duplicate legacy human TTS/clone UI
+    expect(appSrc).not.toContain('mode === "en-v1"');
+    expect(appSrc).toContain('m === "speak" || m === "en-v1" || m === "route-a"');
+    expect(studioSrc).toContain("../utClean/StudioApp.tsx");
+    expect(studioSrc).toContain('aria-label="Anatomy Lab 78"');
+    expect(studioSrc).not.toContain('setMode("en-v1")');
+    expect(studioSrc).not.toContain("cloneVoiceFromClips");
+    expect(studioSrc).not.toContain("deleteChcv8Voice");
+    expect(studioSrc).not.toContain("st-model-seg");
     expect(studioSrc).not.toContain("BodyPad");
-    expect(studioSrc).toContain("morphedPresetF0");
-    expect(studioSrc).toContain("openViewHover");
-    expect(studioSrc).toContain("st-age-row");
-    expect(studioCss).toContain(".st-age-row");
+
+    // Route A unified Speak workspace + Voice X-Ray 6-organ motion inspector
+    expect(routeASrc).toContain("Text to Speech");
+    expect(routeASrc).toContain("Voice X-Ray");
+    expect(mimicSrc).toContain("我一直在等你");
+    const sample = readFileSync(new URL("../public/ut-clean/demos/unithroat-zh.wav", import.meta.url));
+    expect(sample.subarray(0, 4).toString()).toBe("RIFF");
+    expect(sample.subarray(8, 12).toString()).toBe("WAVE");
+    expect(routeASrc).toContain("st-speak-subbar");
+    for (const organ of ["Vocal Folds", "Tongue", "Jaw", "Lips", "Soft Palate", "Lung Airflow"]) {
+      expect(mimicSrc).toContain(organ);
+    }
   });
 
   test("SpeakStudio keeps 3D anatomy uncluttered by default, removes telemetry clutter, and collapses advanced tools", async () => {
@@ -877,46 +896,14 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
     expect(studioSrc).not.toContain("throat.ts");
     expect(studioSrc).not.toContain("LiveWaveCanvas");
     expect(studioSrc).not.toContain("LED_COUNT");
-    expect(studioSrc).toContain("st-voice-card");
+    expect(studioSrc).not.toContain("Blueprint");
     expect(studioSrc).toContain("st-view-popover");
     expect(studioSrc).toContain("st-lab-drawer");
     expect(studioSrc).toContain("openLabHover");
-    expect(studioSrc).toContain("switchUiLang");
-    expect(studioSrc).not.toContain("st-lang-pills");
-    expect(studioSrc).not.toContain('{ id: "tr"');
-    expect(studioSrc).not.toContain('{ id: "fi"');
+    expect(studioSrc).toContain("setUiLang");
   });
 
-  test("Christmas holiday theme strings and SpeakStudio decorations are wired cleanly", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { uiText } = await import("../src/ui/i18n.ts");
-
-    for (const locale of ["zh", "en", "ja"] as const) {
-      const s = uiText(locale);
-      expect(s.christmasBtn.length).toBeGreaterThan(0);
-      expect(s.christmasToggleTitle.length).toBeGreaterThan(0);
-      expect(s.christmasExample.length).toBeGreaterThan(0);
-    }
-
-    const studioSrc = readFileSync(new URL("../src/ui/SpeakStudio.tsx", import.meta.url), "utf8");
-    const studioCss = readFileSync(new URL("../src/ui/speakStudio.css", import.meta.url), "utf8");
-    expect(studioSrc).toContain("is-christmas");
-    expect(studioSrc).toContain("ChristmasSnowCanvas");
-    expect(studioSrc).toContain("ChristmasGarland");
-    expect(studioSrc).toContain("SantaHatIcon");
-    expect(studioSrc).not.toContain("toggleChristmas");
-    expect(studioSrc).not.toContain("st-xmas-btn");
-    expect(studioSrc).not.toContain("st-bestiary-btn");
-    expect(studioSrc).toContain("st-input-wrap");
-    expect(studioSrc).toContain("st-creature-fab");
-    expect(studioCss).toContain(".studio.is-christmas");
-    expect(studioCss).toContain(".st-xmas-snow");
-    expect(studioCss).toContain(".st-xmas-garland");
-    expect(studioCss).toContain(".st-creature-fab");
-    expect(studioCss).toContain("prefers-reduced-motion");
-  });
-
-  test("first-time offline model download progress notice is localized and wired", async () => {
+  test("first-time offline model download progress strings and engine state are localized and wired", async () => {
     const { readFileSync } = await import("node:fs");
     const { uiText } = await import("../src/ui/i18n.ts");
 
@@ -926,18 +913,15 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
       expect(s.firstDownloadHint.length).toBeGreaterThan(0);
       expect(s.firstDownloadInit.length).toBeGreaterThan(0);
       expect(s.downloadingShort.length).toBeGreaterThan(0);
+      expect(s.speakBrandSub.length).toBeGreaterThan(0);
     }
 
-    const studioSrc = readFileSync(new URL("../src/ui/SpeakStudio.tsx", import.meta.url), "utf8");
-    const studioCss = readFileSync(new URL("../src/ui/speakStudio.css", import.meta.url), "utf8");
-    expect(studioSrc).toContain("subscribeAssetDownload");
-    expect(studioSrc).toContain("getAssetDownloadState");
-    expect(studioSrc).toContain("st-dl-notice");
-    expect(studioCss).toContain(".st-dl-notice");
-    expect(studioCss).toContain(".st-dl-fill");
+    const engineSrc = readFileSync(new URL("../src/wasm/engine.ts", import.meta.url), "utf8");
+    expect(engineSrc).toContain("subscribeAssetDownload");
+    expect(engineSrc).toContain("getAssetDownloadState");
   });
 
-  test("Pure-Physics V7 default, V7z switcher, on-demand partial loading, and FP16 removal are wired", async () => {
+  test("Pure-Physics V7 default, on-demand partial loading, and FP16 removal are wired in engine & worker", async () => {
     const { readFileSync } = await import("node:fs");
     const { uiText } = await import("../src/ui/i18n.ts");
 
@@ -952,8 +936,6 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
 
     const engineSrc = readFileSync(new URL("../src/wasm/engine.ts", import.meta.url), "utf8");
     const speechSrc = readFileSync(new URL("../src/ui/speech.ts", import.meta.url), "utf8");
-    const studioSrc = readFileSync(new URL("../src/ui/SpeakStudio.tsx", import.meta.url), "utf8");
-    const studioCss = readFileSync(new URL("../src/ui/speakStudio.css", import.meta.url), "utf8");
     const singingSrc = readFileSync(new URL("../src/ui/singing.ts", import.meta.url), "utf8");
     const duetSrc = readFileSync(new URL("../src/ui/components/DuetPage.tsx", import.meta.url), "utf8");
     expect(uiText("zh").modelV7Label).toContain("V7");
@@ -966,18 +948,12 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
     // Legacy 80 MB FP16 full-precision mode is removed
     expect(engineSrc).not.toContain("prosody-en-f16.chcf.gz");
     expect(engineSrc).not.toContain("FULL_PROSODY_CDN_URL");
-    expect(studioSrc).not.toContain("modelF16Label");
     // Partial/on-demand loading: Singing, Duet, and idle dict warmup load only CMUdict (~0.85 MB)
     expect(singingSrc).toContain("g2p.loadDict()");
     expect(singingSrc).not.toContain("g2p.load()");
     expect(duetSrc).toContain("g2p.loadDict()");
     expect(speechSrc).toContain('return "v7"');
     expect(speechSrc).toContain("setModelPrecision");
-    expect(studioSrc).toContain("modelPrecision");
-    expect(studioSrc).toContain("setModelPrecision");
-    expect(studioSrc).toContain("st-model-seg");
-    expect(studioCss).toContain(".st-model-row");
-    expect(studioCss).toContain(".st-model-seg");
 
     // V7 pure-physics telemetry must preserve the active BodyMix (`job.body`) so `sameBody()`
     // never drops 3D throat animation frames on blended presets like default `fa` ({0.959, 0.041}).
@@ -1006,7 +982,7 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
     const c3dSrc = readFileSync(c3dUrl, "utf8");
     expect(appSrc).toContain('mode === "speak" || mode === "bestiary"');
     expect(studioSrc).toContain("CreatureView3D");
-    expect(studioSrc).toContain("st-creature-grid");
+    expect(studioSrc).toContain("st-creature-pills");
     expect(studioSrc).toContain("st-creature-calls");
     expect(c3dSrc).toContain("ExtrudeGeometry");
     expect(c3dSrc).toContain("OrbitControls");

@@ -28,7 +28,7 @@ cp target/wasm32-unknown-unknown/release/rust_ut_clean.wasm ../web/public/ut_cle
 
 ### Render Neural Brain Stream Output (`--stream`)
 
-Used by the Python `universal_throat` CLI (`brain/universal_throat/infer.py`) to synthesize speech directly from `(body, glot, prop, ctrl, spec)` tensors produced by the ONNX neural brain:
+Used by the Python `unithroat` CLI (`brain/universal_throat/infer.py`) to synthesize speech directly from `(body, glot, prop, ctrl, spec)` tensors produced by the ONNX neural brain:
 
 ```sh
 ./target/release/ut-clean \
