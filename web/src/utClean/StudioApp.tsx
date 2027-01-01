@@ -617,7 +617,14 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
       const base = await textPlan(text);
       if (!mountedRef.current || seq !== opSeqRef.current) return;
       const plan = tts
-        ? await tts.prosody(base, card, 4, cfg, msg => { if (mountedRef.current && seq === opSeqRef.current) setBusy(msg); }, seed)
+        ? await tts.prosody(
+            base,
+            card,
+            await tts.recommendedNfe(),
+            cfg,
+            msg => { if (mountedRef.current && seq === opSeqRef.current) setBusy(msg); },
+            seed,
+          )
         : base;
       if (!mountedRef.current || seq !== opSeqRef.current) return;
       autoplay.current = play;

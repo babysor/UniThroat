@@ -24,6 +24,26 @@ type Feeds = Record<string, Tensor>;
 type Features = ReturnType<typeof spectra>;
 
 let ortWasmBlobPromise: Promise<string> | null = null;
+let webGpuProbePromise: Promise<boolean> | null = null;
+let webGpuDisabled = false;
+
+/** Probe once whether a usable WebGPU adapter is available in this browser. */
+function probeWebGpu(): Promise<boolean> {
+  if (webGpuDisabled) return Promise.resolve(false);
+  if (!webGpuProbePromise) {
+    webGpuProbePromise = (async () => {
+      try {
+        const nav = navigator as Navigator & { gpu?: { requestAdapter?: () => Promise<unknown> } };
+        if (!nav.gpu?.requestAdapter) return false;
+        const adapter = await nav.gpu.requestAdapter();
+        return Boolean(adapter);
+      } catch {
+        return false;
+      }
+    })();
+  }
+  return webGpuProbePromise;
+}
 
 function resolveOrtWasmUrl(onProgress?: ProgressCallback): Promise<string> {
   if (!ortWasmBlobPromise) {
@@ -65,6 +85,7 @@ async function runtime(onProgress?: ProgressCallback) {
   // decode_profile (asyncify build omits float64 Mul/Cast).
   // Automatically scale to multi-threaded WASM when COOP/COEP cross-origin isolation is active.
   const [ort, wasmUrl] = await Promise.all([import("onnxruntime-web"), resolveOrtWasmUrl(onProgress)]);
+  ort.env.logLevel = "error";
   ort.env.wasm.numThreads = globalThis.crossOriginIsolated
     ? Math.min(4, navigator.hardwareConcurrency || 2)
     : 1;
@@ -117,12 +138,19 @@ export async function models() {
 export type ProgressCallback = (message: string) => void;
 
 export class OrtPipeline {
-  private sessions = new Map<string, InferenceSession>();
+  private sessions = new Map<string, { session: InferenceSession; ep: "webgpu" | "wasm" }>();
+  private downloads = new Map<string, Promise<Uint8Array>>();
   private lock: Promise<void> = Promise.resolve();
   constructor(readonly files: ModelFiles) {}
 
   get supportsCloning(): boolean {
     return Boolean(this.files.mel_enroll?.file);
+  }
+
+  /** Use full 4-step prosody flow when WebGPU or multi-threaded WASM is available; 1-step fast mode on 1T CPU. */
+  async recommendedNfe(): Promise<1 | 4> {
+    if (globalThis.crossOriginIsolated) return 4;
+    return (await probeWebGpu()) ? 4 : 1;
   }
 
   private serialize<T>(fn: () => Promise<T>): Promise<T> {
@@ -131,12 +159,14 @@ export class OrtPipeline {
     return next;
   }
 
-  private async fetchModel(file: string, label: string, onProgress?: ProgressCallback): Promise<Uint8Array> {
+  private fetchModel(file: string, label: string, onProgress?: ProgressCallback): Promise<Uint8Array> {
+    const inflight = this.downloads.get(file);
+    if (inflight) return inflight;
     const localUrl = assetUrl(file);
     const cdnUrl = cdnAssetUrl("ut-clean", file);
     const stem = file.replace(/\.[^.]+$/, "");
     const toMB = (bytes: number) => Math.max(0, Math.round(bytes / 1_048_576));
-    return fetchWithCdnFallback(cdnUrl, localUrl, {
+    const promise = fetchWithCdnFallback(cdnUrl, localUrl, {
       contentType: "application/octet-stream",
       cacheStem: stem,
       onProgress: onProgress
@@ -147,7 +177,17 @@ export class OrtPipeline {
                 : `Loading ${label} (${toMB(loaded)} MB)…`,
             )
         : undefined,
+    }).finally(() => {
+      this.downloads.delete(file);
     });
+    this.downloads.set(file, promise);
+    return promise;
+  }
+
+  /** Warm a model file into Cache Storage in the background without blocking active inference. */
+  prefetchModel(file: string): void {
+    if (!file || this.sessions.has(file) || this.downloads.has(file)) return;
+    void this.fetchModel(file, file).catch(() => {});
   }
 
   private run(
@@ -156,22 +196,61 @@ export class OrtPipeline {
     feeds: Feeds,
     onProgress?: ProgressCallback,
     runStatus?: string,
+    allowWebGpu = false,
+    onDownloaded?: () => void,
   ): Promise<Feeds> {
     // Serialize all ORT-Web JSEP create/run calls so overlapping invocations
-    // can never race or trigger "Session already started". Keep execution strictly
-    // on ["wasm"] for deterministic float64 and split-op behavior across browsers.
+    // can never race or trigger "Session already started".
+    // C1 prosody (0 float64 ops, verified maxAbsDiff=7e-7) accelerates on WebGPU with
+    // automatic WASM fallback; C2/B2/mel_enroll stay strictly on WASM because their
+    // float64 decode_profile and >8-output Split ops exceed WebGPU storage buffer limits.
     return this.serialize(async () => {
       const ort = await runtime(onProgress);
-      let session = this.sessions.get(file);
-      if (!session) {
-        const bytes = await this.fetchModel(file, label, onProgress);
-        onProgress?.(`Initializing ${label}…`);
-        session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
-        this.sessions.set(file, session);
+      const wantGpu = allowWebGpu && !webGpuDisabled && (await probeWebGpu());
+      let entry = this.sessions.get(file);
+      let modelBytes: Uint8Array | null = null;
+
+      const createSession = async (useGpu: boolean) => {
+        modelBytes ??= await this.fetchModel(file, label, onProgress);
+        onDownloaded?.();
+        onProgress?.(`Initializing ${label}${useGpu ? " (WebGPU)" : ""}…`);
+        if (useGpu) {
+          try {
+            const s = await ort.InferenceSession.create(modelBytes, { executionProviders: ["webgpu", "wasm"] });
+            return { session: s, ep: "webgpu" as const };
+          } catch {
+            webGpuDisabled = true;
+          }
+        }
+        const s = await ort.InferenceSession.create(modelBytes, { executionProviders: ["wasm"] });
+        return { session: s, ep: "wasm" as const };
+      };
+
+      if (!entry) {
+        entry = await createSession(wantGpu);
+        this.sessions.set(file, entry);
       }
+
       if (runStatus) onProgress?.(runStatus);
       // Pruning removes optional inputs (e.g. habits) unused by this checkpoint.
-      return await session.run(Object.fromEntries(session.inputNames.map(k => [k, feeds[k]]))) as Feeds;
+      const pruned = Object.fromEntries(entry.session.inputNames.map(k => [k, feeds[k]]));
+      try {
+        return await entry.session.run(pruned) as Feeds;
+      } catch (err) {
+        if (entry.ep === "webgpu") {
+          // Runtime WebGPU failure on a quirky driver — seamlessly fall back to WASM once.
+          webGpuDisabled = true;
+          void entry.session.release?.().catch(() => {});
+          this.sessions.delete(file);
+          const fallback = await createSession(false);
+          this.sessions.set(file, fallback);
+          if (runStatus) onProgress?.(runStatus);
+          return await fallback.session.run(
+            Object.fromEntries(fallback.session.inputNames.map(k => [k, feeds[k]])),
+          ) as Feeds;
+        }
+        throw err;
+      }
     });
   }
 
@@ -273,7 +352,7 @@ export class OrtPipeline {
     seed?: number,
     temp = DEFAULT_C1_TEMP,
   ): Promise<Plan> {
-    const { Tensor } = await runtime(), c1 = this.files.c1;
+    const { Tensor } = await runtime(onProgress), c1 = this.files.c1;
     const pause = { base: "_", ipa: "_", frames: 0, wordEnd: false, stress: 0, word: 0 };
     const phones = [pause, ...plan.phones.flatMap(p => p.wordEnd ? [p, pause] : [p])];
     const ipa_tokens = new Tensor("int64", prosodyIds(phones, c1.vocab), [1, phones.length, 14]);
@@ -282,7 +361,7 @@ export class OrtPipeline {
       ipa_tokens, ...cond, z: new Tensor("float32", x, [1, x.length / 3, 3]),
       cfg_scale: new Tensor("float32", Float32Array.of(cfg), [1]),
       step: new Tensor("int64", BigInt64Array.of(BigInt(step)), [1]),
-    }, onProgress, "Planning speech…");
+    }, onProgress, "Planning speech…", true, () => this.prefetchModel(this.files.c2.file));
     const first = await call(new Float32Array(3), 4);
     const frames = first.phone_durs.data as Int32Array;
     let track: Float32Array = noise(frames.reduce((a, b) => a + b, 0), temp, seed);
@@ -291,7 +370,7 @@ export class OrtPipeline {
   }
 
   async render(plan: Plan, card: VoiceAssetCard, profile: Float32Array, onProgress?: ProgressCallback) {
-    const { Tensor } = await runtime(), c2 = this.files.c2, t = duration(plan);
+    const { Tensor } = await runtime(onProgress), c2 = this.files.c2, t = duration(plan);
     const result = await this.run(c2.file, "C2 renderer", {
       ...await this.conditioning("c2", card),
       ipa: new Tensor("int64", rendererIds(plan, c2.vocab), [1, t, 11]),
