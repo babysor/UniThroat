@@ -42,7 +42,7 @@
 | **1. Pure Physical TTS（纯物理英文朗读）** | 输入任意英文或显式 `ipa:`，在 **8 张真实音色卡**（Maya / Arthur / Clara / Owen / Iris / Leo / Elena / Reid）间切换，直接拖拽 **Plan Editor** 里的单个音素时长与 F0 曲线，实时看左侧 3D CT 喉咙同步发声。 | `c1_prosody.onnx` (12 MB) + `c2_renderer.onnx` (28 MB) + `ut_clean_wasm.wasm` (159 KB)，64 kHz FDTD，音频线程 **0 B 堆分配** |
 | **2. 3 秒零样本物理克隆（`+ Clone Voice`）** | 点音色网格里的 **`+ Clone Voice`**，拖入 3–10 秒音频或直接麦克风录一句话 → 浏览器本地提取 Slaney 80-mel、F0 统计与 4 维说话习惯 → 立刻生成带 `Clone` 徽章的新音色卡并朗读任意新文本。 | `mel_enroll.onnx` (5.1 MB)，产出便携二进制 `VoiceAssetCard`（C2 卡 `11,072 B` + C1 卡 `6,976 B`，合计仅 **~18 KB**，零原始录音留存） |
 | **3. Physical Mimic（语音反演物理喉咙）** | 切到 **`Physical Mimic`** Tab，直接点内置 3 条快速样本（Female · calm / Male · warm / Female · bright）或对着麦说一句 → 反演成 **36 格 × 200 Hz 物理声道轨迹热力图** + 78 维解剖参数，再完全由物理引擎重建声音。 | `b2_stft_analyzer.onnx` (14 MB)，输出可编辑的 200 Hz 运动平面 + 78 维 `profile_u` |
-| **4. 78 维物理器官实验室（`Anatomy Lab · 78`）** | 点击右上角 **`Anatomy Lab 78`** 抽屉，在 TTS 或 Mimic 模式下直接拉动声道尺度、咽/口比例、声带参数、鼻腔与共鸣腔，再一键切换 **CT / X-Ray 蓝图** 与 **13 解剖部位标注**。 | **78 维**连续规范化解剖参数 `profile_u ∈ [0, 1]^78`（BODY[49] / GLOT[25] / PROP[9]） |
+| **4. 78 维物理器官实验室（`Anatomy Lab · 78`）** | 点击右上角 **`Anatomy Lab 78`** 抽屉，在 TTS 或 Mimic 模式下直接拉动声道尺度、咽/口比例、声带参数、鼻腔与共鸣腔，并一键开启 **3D CT 13 解剖部位标注（Labels）**。 | **78 维**连续规范化解剖参数 `profile_u ∈ [0, 1]^78`（BODY[49] / GLOT[25] / PROP[9]） |
 
 ### 1.3 全仓库纯净推理工程结构（MIT 开源，零训练废料）
 
@@ -72,7 +72,7 @@
 
 | 时间 | 画面 / 录屏操作 | 视觉锚点 | 建议字幕 / 旁白（中 / EN） |
 | :--- | :--- | :--- | :--- |
-| **0:00–0:06** | 全屏打开 `?mode=en-v1`，先在 **3D CT 模式**下播放 Maya 朗读默认句，镜头慢旋展示透明喉咙与舌头运动，2 秒后一键切 **X-Ray 蓝图**。 | 右下角 `FDTD 64 kHz · 0 B` 徽章特写 | **中**：你现在听到的声音，没有神经声码器，也没有录音拼接——全是浏览器里实时算出来的空气和声带振动。<br>**EN**: No neural vocoder. No audio samples. Every wave you hear is air moving through a 3D throat in your browser. |
+| **0:00–0:06** | 全屏打开 `?mode=en-v1`，在 **3D CT 透明声道**下播放 Maya 朗读默认句，镜头慢旋展示真实舌肌与声道运动，2 秒后点亮 **Labels（13 解剖部位标注）**。 | 右下角 `FDTD 64 kHz · 0 B` 徽章特写 | **中**：你现在听到的声音，没有神经声码器，也没有录音拼接——全是浏览器里实时算出来的空气和声带振动。<br>**EN**: No neural vocoder. No audio samples. Every wave you hear is air moving through a 3D throat in your browser. |
 | **0:06–0:16** | 保持在 **`EN v1`** 的 **Pure Physical TTS**，拖动 **Plan Editor** 里某个重音音素的时长和 F0 音高点，再点 Speak 立刻回放对比（同一个句子语调瞬间变了）。 | 音素轨道拖动 + 左侧 3D 舌头/嘴唇轨迹即时变化 | **中**：因为发声的是物理器官，你可以像调乐器一样，直接改任何一个音素的时长和音高。<br>**EN**: Edit any phoneme's timing or pitch contour directly—and watch the vocal tract reshape in real time. |
 | **0:16–0:28** | 点击 **`+ Clone Voice`**，拖入一段 3 秒人声（或现场对着麦克风说 3 秒）→ 卡片秒出 `Clone` 徽章 → 输入一句新台词点 Speak 播放。 | `11,072 B / card` + `Enrolled ... Hz` 提示 | **中**：给它听 3 秒声音，本地 5 MB 小模型直接把你的喉咙压缩成一张 18 KB 的物理声道卡，不存任何原声，开口就能说任意新话。<br>**EN**: Give it 3 seconds of voice. A 5 MB local model distills your throat into an 18 KB portable anatomy card—zero audio stored. |
 | **0:28–0:42** | 切到 **`Physical Mimic`** Tab，点一次 Quick sample（或现场录一句）看 36 格 × 200 Hz 声道轨迹热力图生成 → 点开右上角 **`Anatomy Lab 78`**，现场拉动声道长度 / 声带参数，立刻重放同一句话（声音从女声/男声/不同喉咙体型无缝变形）。 | `36 cells · 200 Hz` 轨迹图 + `Anatomy Lab 78` 滑块 | **中**：更酷的是反向拆解：把任何人的说话还原成 200 Hz 肌肉运动，再打开 78 维解剖实验室，直接改造它的喉咙尺寸和声带。<br>**EN**: Invert real speech back into 200 Hz tract motion—then sculpt 78 anatomical parameters live. |
@@ -130,4 +130,4 @@ npm run studio    # 打开 http://127.0.0.1:5173/studio.html
 - **权重与体积**：4 个 FP16 存储 ONNX 模型合计约 **~58 MB**（`c1_prosody.onnx` 12 MB、`c2_renderer.onnx` 28 MB、`b2_stft_analyzer.onnx` 14 MB、`mel_enroll.onnx` 5.1 MB），WASM 物理核仅 **159 KB**。
 - **声道资产卡**：`VoiceAssetCard_v1_MP` 为 `11,072 B`（C2）+ `6,976 B`（C1）≈ **18 KB**（仅含 78 维解剖参数与声纹条件向量，不含原始波形）。
 - **开源协议**：代码、ONNX 权重、预置声道卡与示例音频均为 **MIT License**；BodyParts3D 3D 舌肌网格遵循 **CC BY-SA 2.1 Japan**，CMUdict 遵循其 BSD 协议。
-- **请避免混用口径**：EN v1（Route A）当前专注**英文 + IPA**（3 秒克隆 / 物理模仿 / 78 维解剖实验室）；中/日文与 8 种动物 / 宠物视频克隆由同仓库主 Studio 的 `Speak` 与 `8 Species` 模块提供，两者已整合在同一浏览器 Studio 顶栏中一键切换。
+- **已实测就绪的克隆能力**：`EN v1` 3 秒人声克隆（`mel_enroll.onnx`，实测浏览器端 ~2.1 秒完成注册并合成）与 `8 Species` 15 秒宠物视频上传裁剪克隆均已实测跑通；旧版蓝图（Blueprint / Vector 线框）视图代码已全量清理，全站统一使用 3D CT 写实解剖视图。

@@ -8,15 +8,12 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { Anatomy3D } from "../render/anatomy3d.ts";
 import { RealisticAnatomy3D } from "../render/realistic3d.ts";
 import { BiomechTracker, drawRealisticHud } from "../render/realisticHud.ts";
 import { drawPartsOverlay, hitTestPartsOverlay, type ProjectedPartHit } from "../render/partsOverlay3d.ts";
 import { getUiLang } from "../i18n.ts";
-import { Petting } from "../render/petting.ts";
-import { drawReadouts } from "../render/readouts.ts";
 import { recording } from "../../song/record.ts";
-import { Glow, handle, label, ring } from "../render/vector.ts";
+import { handle, label, ring } from "../render/vector.ts";
 import { engine } from "../../audio/AudioEngine.ts";
 import { sameBody } from "../body.ts";
 import { useStore } from "../store.ts";
@@ -24,7 +21,6 @@ import { useSpeech } from "../speech.ts";
 import { VoiceModel } from "../analysis.ts";
 import { useModel } from "../useModel.ts";
 import { cssScale } from "../useCanvas.ts";
-import { V } from "../colors.ts";
 import { articulatorSlots, tractInfo, type InfoFn, type OverlayFn, type SlotsFn } from "./AnatomyView.tsx";
 import { faceHandles, type HandleId, type ViewFlags } from "../render/anatomy.ts";
 import { ARTIC_KEYS, type HumanArtic } from "../../wasm/engine.ts";
@@ -68,7 +64,6 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const model = useModel();
-  const realistic = useStore((s) => !props.feed && s.view.style === "realistic");
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -83,29 +78,15 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
       setFailed(true);
       return;
     }
-    if (realistic) {
-      gl.outputColorSpace = THREE.SRGBColorSpace;
-      gl.toneMapping = THREE.ACESFilmicToneMapping;
-      gl.toneMappingExposure = 1.18;
-    } else {
-      // the palette's sRGB values go straight through, as on the 2D screens
-      gl.outputColorSpace = THREE.LinearSRGBColorSpace;
-    }
+    gl.outputColorSpace = THREE.SRGBColorSpace;
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = 1.18;
     gl.setClearColor(0x000000, 1);
-    const vecRenderer = realistic ? null : new Anatomy3D();
-    const realRenderer = realistic ? new RealisticAnatomy3D() : null;
-    const biomech = realistic ? new BiomechTracker() : null;
-    if (vecRenderer) {
-      vecRenderer.centred = !readoutsRef.current;
-      vecRenderer.facing = feedRef.current?.facing ?? 1;
-    }
-    if (realRenderer) {
-      realRenderer.initEnv(gl);
-      realRenderer.centred = !readoutsRef.current;
-      realRenderer.facing = feedRef.current?.facing ?? 1;
-    }
-    const active = realRenderer ?? vecRenderer!;
-    const glow = realistic ? null : new Glow();
+    const active = new RealisticAnatomy3D();
+    const biomech = new BiomechTracker();
+    active.initEnv(gl);
+    active.centred = !readoutsRef.current;
+    active.facing = feedRef.current?.facing ?? 1;
     const camera = active.camera;
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
@@ -113,8 +94,8 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
     controls.rotateSpeed = 0.7;
     controls.zoomSpeed = 0.8;
     controls.screenSpacePanning = true;
-    controls.minDistance = realistic ? 12 : 20;
-    controls.maxDistance = realistic ? 90 : 220;
+    controls.minDistance = 12;
+    controls.maxDistance = 90;
 
     // camera moves (the opening turn from the side view, double-click home): orbit round the target
     const tween = { on: false, t: 0, dur: 1, p0: new THREE.Vector3(), q0: new THREE.Vector3(), p1: new THREE.Vector3(), q1: new THREE.Vector3() };
@@ -310,26 +291,9 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
     window.addEventListener("pointercancel", onHandleUp);
     canvas.addEventListener("dblclick", onDblClick);
 
-    // petting: a mouse wiggled over the top of the head (no button down: that turns the head)
-    const pet = new Petting();
-    let crown: { x: number; y: number; cmPx: number } | null = null;
-    let lastPt: [number, number] | null = null;
-    const onHover = (e: PointerEvent) => {
-      if (e.buttons !== 0 || e.pointerType === "touch" || !crown) {
-        lastPt = null;
-        return;
-      }
-      const p: [number, number] = [e.offsetX, e.offsetY];
-      // over the crown: within 6 cm of its top, and not below the brow
-      const near = Math.hypot(p[0] - crown.x, p[1] - crown.y) < 6 * crown.cmPx && p[1] < crown.y + 4.5 * crown.cmPx;
-      if (near && lastPt) pet.stroke(Math.hypot(p[0] - lastPt[0], p[1] - lastPt[1]) / crown.cmPx);
-      lastPt = near ? p : null;
-    };
     const offHead = () => {
-      lastPt = null;
       hoverPart = null;
     };
-    canvas.addEventListener("pointermove", onHover);
     canvas.addEventListener("pointerleave", offHead);
 
     let w = 0, h = 0, dpr = 1;
@@ -399,10 +363,6 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
       const view = feed ? feed.view : clean ? { ...st.view, calipers: false, grid: false } : (viewRef.current ?? st.view);
       const partsMap = !feed && !clean && Boolean(st.view.partsMap);
       const activePartId = hoverPart ?? pinnedPart;
-      if (vecRenderer) {
-        vecRenderer.face.content = pet.content;
-        vecRenderer.face.update(tele, elapsed);
-      }
       const m = feed ? feed.model : model.current;
       if (m && w > 0 && h > 0) {
         if (posed !== m) {
@@ -411,7 +371,7 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
             // open on the 2D view's side view, then turn to show the face / tongue sculpture
             camera.position.copy(p.side);
             controls.target.copy(p.target);
-            moveTo(p.home, p.target, realistic ? 1.1 : 1.6);
+            moveTo(p.home, p.target, 1.1);
           } else {
             // another body: keep the view, centred on the new head
             off.copy(p.target).sub(posedTarget);
@@ -430,13 +390,9 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
         const f = m.frame(a);
         const readouts = readoutsRef.current && !clean;
         if (readouts && (++fTick % 4 === 0 || formants.length === 0)) formants = m.transfer(a).formants;
-        const bio = realRenderer && biomech ? biomech.update(a, f, tele, dt) : null;
+        const bio = biomech.update(a, f, tele, dt);
         const activePresetId = !feed && st.mode === "speak" ? speechSt.voicePresetId : null;
-        if (realRenderer) {
-          realRenderer.update(m, f, a, tele, { ...view, nasalOpen: nasalOn, partsMap, hoveredPartId: activePartId, voicePresetId: activePresetId }, dt, bio);
-        } else {
-          vecRenderer!.update(m, f, a, tele, { ...view, partsMap, hoveredPartId: activePartId, voicePresetId: activePresetId }, dt);
-        }
+        active.update(m, f, a, tele, { ...view, nasalOpen: nasalOn, partsMap, hoveredPartId: activePartId, voicePresetId: activePresetId }, dt, bio);
         gl.render(active.scene, camera);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalCompositeOperation = "source-over";
@@ -444,14 +400,10 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(glCanvas, 0, 0, canvas.width, canvas.height);
         cssScale(ctx, w, h);
-        if (vecRenderer?.caliper && !partsMap) {
-          const [cx, cy] = vecRenderer.project(vecRenderer.caliper.x, vecRenderer.caliper.y, vecRenderer.caliper.z);
-          label(ctx, vecRenderer.caliper.area <= 0.0005 ? "CLOSED" : `${vecRenderer.caliper.area.toFixed(2)} CM²`, cx + 10, cy - 6, { size: 11, color: V.white, ls: 0.12 });
-        }
         const uiLang = getUiLang();
-        const hudVisible = Boolean(realRenderer && bio && readouts && view.calipers);
-        if (hudVisible && realRenderer && bio) {
-          const calls = !partsMap ? realRenderer.callouts(a, f, tele, bio.tipSpeed, nasalOn) : [];
+        const hudVisible = Boolean(bio && readouts && view.calipers);
+        if (hudVisible && bio) {
+          const calls = !partsMap ? active.callouts(a, f, tele, bio.tipSpeed, nasalOn) : [];
           const slots = slotsRef.current(m, a, f, formants, tele);
           const soundVal = slots[0]?.label === "Sound" && slots[0].value !== "-" ? slots[0].value : null;
           drawRealisticHud(ctx, w, h, bio, tele, calls, {
@@ -482,9 +434,7 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
         const showHandles = !feed && !clean && (st.view.handles !== false);
         if (showHandles) {
           const hs = faceHandles(m, f, a);
-          const colMap: Record<HandleId, string> = realistic
-            ? { tongue: "#ff7a90", jaw: "#f26464", lips: "#ff9ab2", velum: "#f5efe9", tip: "#c084fc", larynx: "#a78bfa" }
-            : { tongue: V.green, jaw: V.red, lips: V.pink, velum: V.white, tip: V.blueMid, larynx: V.blueMid };
+          const colMap: Record<HandleId, string> = { tongue: "#ff7a90", jaw: "#f26464", lips: "#ff9ab2", velum: "#f5efe9", tip: "#c084fc", larynx: "#a78bfa" };
           const sizeMap: Record<HandleId, number> = { tongue: 8, jaw: 7, lips: 7, velum: 6, tip: 5, larynx: 5 };
           projHandles = [];
           for (const hdl of hs) {
@@ -503,20 +453,7 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
         } else {
           projHandles = [];
         }
-        // Classic WarGames readouts only in Vector style (Realistic uses its own clean bottom telemetry strip)
-        if (readouts && !realistic) {
-          const info = infoRef.current(m, f, tele).map((s) => s.toUpperCase());
-          const slots = slotsRef.current(m, a, f, formants, tele);
-          drawReadouts(ctx, { w, h, compact: active.compact, slotX: w - Math.min(340, w * 0.42), slotY: h - Math.min(236, h * 0.3) }, formantsRef.current ? formants : [], info, slots);
-        }
         overlayRef.current?.(ctx, active.faceView(m, f, a), m, f, a, { w, h, dt });
-        if (vecRenderer) {
-          // the hearts start beside the crown on the side the face looks to, and drift that way
-          crown = vecRenderer.crown(m);
-          pet.update(elapsed, [crown.x + vecRenderer.facing * 7 * crown.cmPx, crown.y + 0.5 * crown.cmPx], crown.cmPx);
-          pet.draw(ctx, vecRenderer.facing, crown.cmPx);
-        }
-        glow?.apply(canvas, ctx, dpr);
       }
       raf = requestAnimationFrame(loop);
     };
@@ -529,7 +466,6 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
       window.removeEventListener("pointerup", onHandleUp);
       window.removeEventListener("pointercancel", onHandleUp);
       canvas.removeEventListener("dblclick", onDblClick);
-      canvas.removeEventListener("pointermove", onHover);
       canvas.removeEventListener("pointerleave", offHead);
       canvas.style.cursor = "";
       controls.dispose();
@@ -538,7 +474,7 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
       // browsers allow few live WebGL contexts: give this one back now, not at garbage collection
       gl.forceContextLoss();
     };
-  }, [model, realistic]);
+  }, [model]);
 
   if (failed)
     return (

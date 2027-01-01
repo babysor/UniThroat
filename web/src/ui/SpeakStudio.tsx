@@ -1390,7 +1390,7 @@ export function SpeakStudio() {
   };
 
   return (
-    <div className={`studio${realistic ? " style-realistic" : " is-vector"}${christmas ? " is-christmas" : ""}${isBestiary ? " is-bestiary" : ""}`}>
+    <div className={`studio style-realistic${christmas ? " is-christmas" : ""}${isBestiary ? " is-bestiary" : ""}`}>
       {/* ---- Clean Minimal Top Bar ---- */}
       <header className="st-bar">
         <div className="st-brand">
@@ -1601,23 +1601,8 @@ export function SpeakStudio() {
                     <div className="st-pop-row">
                       <button
                         type="button"
-                        className={`st-chip${realistic ? " on" : ""}`}
-                        onClick={() => setView({ style: "realistic", threeD: true })}
-                        title={t.realisticTitle}
-                      >
-                        {t.realistic}
-                      </button>
-                      <button
-                        type="button"
-                        className={`st-chip${!realistic ? " on" : ""}`}
-                        onClick={() => setView({ style: "vector" })}
-                      >
-                        {t.vector}
-                      </button>
-                      <button
-                        type="button"
                         className={`st-chip${view.threeD ? " on" : ""}`}
-                        onClick={() => setView({ threeD: !view.threeD })}
+                        onClick={() => setView({ style: "realistic", threeD: !view.threeD })}
                       >
                         3D
                       </button>

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { Anatomy3D } from "../ui/render/anatomy3d.ts";
 import { RealisticAnatomy3D } from "../ui/render/realistic3d.ts";
 import { drawPartsOverlay, hitTestPartsOverlay, type ProjectedPartHit } from "../ui/render/partsOverlay3d.ts";
 import { UtCleanAnatomyAdapter, type TractFrame } from "./utCleanAnatomyAdapter.ts";
@@ -14,9 +13,10 @@ function mountStage(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement) {
   const gl = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
   const ctx = overlay.getContext("2d")!;
   const ct = new RealisticAnatomy3D(null);
-  const xray = new Anatomy3D();
-  ct.centred = xray.centred = true;
+  ct.centred = true;
   ct.initEnv(gl);
+  gl.outputColorSpace = THREE.SRGBColorSpace;
+  gl.toneMapping = THREE.ACESFilmicToneMapping;
   gl.toneMappingExposure = 1.22;
 
   const controls = new OrbitControls(ct.camera, canvas);
@@ -26,7 +26,6 @@ function mountStage(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement) {
   controls.rotateSpeed = 0.65;
   controls.zoomSpeed = 0.8;
 
-  let active: Anatomy3D | RealisticAnatomy3D = ct;
   let model: UtCleanAnatomyAdapter | undefined;
   let source: TractFrame, live = false, labels = false;
   let refit = true, disposed = false, request = 0, previous = 0;
@@ -43,41 +42,36 @@ function mountStage(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement) {
     if (!source?.k || !w || !h) return;
     if (model?.k !== source.k || model.phi !== source.phi) {
       model = new UtCleanAnatomyAdapter(source.k, source.phi);
-      active.resetMotion();
+      ct.resetMotion();
       refit = true;
     }
-    const camera = active.camera;
+    const camera = ct.camera;
     if (refit) {
       refit = false;
-      active.resize(w, h);
-      const { target, home } = active.poses(model);
+      ct.resize(w, h);
+      const { target, home } = ct.poses(model);
       const offset = home.sub(target);
-      if (active === ct) {
-        // Dramatic slightly angled 3/4 side-cutaway framing showing full face shell, tongue, larynx & trachea.
-        target.y = 5.0 * model.k;
-        offset.setLength(Math.max(36, 26.5 * h / w) * model.k);
-      }
+      // Dramatic slightly angled 3/4 side-cutaway framing showing full face shell, tongue, larynx & trachea.
+      target.y = 5.0 * model.k;
+      offset.setLength(Math.max(36, 26.5 * h / w) * model.k);
       controls.object = camera;
       controls.target.copy(target);
       camera.position.copy(target).add(offset);
       controls.minDistance = offset.length() / 3;
       controls.maxDistance = offset.length() * 2.8;
       controls.update();
-      gl.outputColorSpace = active === ct ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace;
-      gl.toneMapping = active === ct ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
     }
 
     const dt = live && previous ? (now - previous) / 1000 : 0;
     previous = live ? now : 0;
     const { a, f, tele } = model.update(source, live);
-    if (active === xray) xray.face.update(tele, dt);
-    active.update(model, f, a, tele, {
+    ct.update(model, f, a, tele, {
       pressure: live, particles: live, grid: true, calipers: false,
       partsMap: labels, hoveredPartId: hover ?? pinned,
     }, dt);
-    gl.render(active.scene, camera);
+    gl.render(ct.scene, camera);
     ctx.clearRect(0, 0, w, h);
-    hits = labels ? drawPartsOverlay(ctx, w, h, active.partsAnchors(), (x, y, z) => active.project(x, y, z), {
+    hits = labels ? drawPartsOverlay(ctx, w, h, ct.partsAnchors(), (x, y, z) => ct.project(x, y, z), {
       visible: true, hudVisible: false, isFemaleOrChild: false, hoveredId: hover, pinnedId: pinned,
       titlePos: { x: 20, y: 54 }, topSafe: 86,
     }) : [];
@@ -118,18 +112,15 @@ function mountStage(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement) {
   void ct.loadGlbUrl(import.meta.env.BASE_URL + "models/tongue-bp3d.glb").then(invalidate);
 
   return {
-    update(frame: TractFrame, playing: boolean, xRay: boolean, showLabels: boolean) {
-      const next = xRay ? xray : ct;
-      if (active !== next || live !== playing) {
-        next.resetMotion();
+    update(frame: TractFrame, playing: boolean, showLabels: boolean) {
+      if (live !== playing) {
+        ct.resetMotion();
         previous = 0;
       }
-      if (active !== next) refit = true;
-      if (labels !== showLabels || active !== next) {
+      if (labels !== showLabels) {
         hover = pinned = null;
         canvas.style.cursor = "";
       }
-      active = next;
       source = frame;
       live = playing;
       labels = showLabels;
@@ -143,18 +134,13 @@ function mountStage(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement) {
       controls.dispose();
       canvas.ondblclick = canvas.onclick = canvas.onpointerleave = canvas.onpointermove = null;
       ct.dispose();
-      xray.dispose();
       gl.dispose();
       gl.forceContextLoss();
     },
   };
 }
 
-export function Tract({
-  frame, live, xRay, setXRay,
-}: {
-  frame: TractFrame; live: boolean; xRay: boolean; setXRay: (next: boolean) => void;
-}) {
+export function Tract({ frame, live }: { frame: TractFrame; live: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ReturnType<typeof mountStage>>(undefined);
@@ -166,7 +152,7 @@ export function Tract({
     if (!stage.current) setUnavailable(true);
     return () => stage.current?.dispose();
   }, []);
-  useEffect(() => stage.current?.update(frame, live, xRay, labels), [frame, live, xRay, labels]);
+  useEffect(() => stage.current?.update(frame, live, labels), [frame, live, labels]);
 
   const areas = [...frame.phAreas, ...frame.orAreas];
   const minArea = areas.reduce((m, a) => (a > 0 && a < m ? a : m), Number.POSITIVE_INFINITY);
@@ -186,13 +172,7 @@ export function Tract({
         </div>
 
         {/* Top-right floating glass view controls */}
-        <div className="st-stage-tools" role="group" aria-label="Anatomy render style">
-          <button type="button" className={`st-chip${!xRay ? " on" : ""}`} aria-pressed={!xRay} onClick={() => setXRay(false)}>
-            CT Anatomy
-          </button>
-          <button type="button" className={`st-chip${xRay ? " on" : ""}`} aria-pressed={xRay} onClick={() => setXRay(true)}>
-            Blueprint
-          </button>
+        <div className="st-stage-tools" role="group" aria-label="Anatomy view controls">
           <button type="button" className={`st-chip${labels ? " on" : ""}`} aria-pressed={labels} onClick={() => setLabels(v => !v)}>
             Labels
           </button>

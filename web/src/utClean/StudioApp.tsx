@@ -237,7 +237,6 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   const [cloneOpen, setCloneOpen] = useState(false);
   const [lastCloned, setLastCloned] = useState<VoiceAssetCard | null>(null);
   const [mimic, setMimic] = useState(false);
-  const [xRay, setXRay] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
   const [text, setText] = useState(initialText);
   const [speech, setSpeech] = useState<Speech>({
@@ -441,7 +440,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   const cloneWide = voiceList.length % 4 === 0;
 
   return (
-    <div className={`ut-clean-root studio${xRay ? " is-vector" : " style-realistic"}`}>
+    <div className="ut-clean-root studio style-realistic">
       {/* ---- Minimal Obsidian Top Bar ---- */}
       <header className="st-bar">
         <div className="st-brand">
@@ -519,7 +518,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
 
       {/* ---- Main 2-Column Studio: Left Full-Bleed 3D CT Organ Hero + Right Obsidian Studio ---- */}
       <main id="workspace" className="st-main" role="tabpanel" aria-labelledby={"mode-" + Number(mimic)}>
-        <Tract frame={frame} live={playing} xRay={xRay} setXRay={setXRay}/>
+        <Tract frame={frame} live={playing}/>
 
         <div className="st-studio-col">
           <div className="st-studio-scroll">

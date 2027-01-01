@@ -128,18 +128,10 @@ function ViewToggles() {
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
   const bestiary = useStore((s) => s.mode === "bestiary");
-  const realistic = view.style === "realistic";
   const t = uiText(useUiLang()).viewToggles;
   return (
     <div className="view-toggles">
-      {!bestiary && (
-        <Toggle
-          label={t.realistic}
-          checked={realistic}
-          onChange={(v) => setView(v ? { style: "realistic", threeD: true } : { style: "vector" })}
-        />
-      )}
-      {!bestiary && realistic && view.threeD && (
+      {!bestiary && view.threeD && (
         <Toggle label={t.throat} checked={view.throat} onChange={(v) => setView({ throat: v })} />
       )}
       {!bestiary && view.threeD && (

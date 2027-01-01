@@ -42,28 +42,6 @@
   user-select: none;
 }
 
-.studio.is-vector {
-  --bg: #010509;
-  --stage-bg: #000000;
-  --surface: #07121c;
-  --surface-2: #0c1c2b;
-  --surface-hover: #112639;
-  --glass: rgba(7, 18, 28, 0.9);
-  --line: rgba(79, 182, 242, 0.16);
-  --line-mid: rgba(79, 182, 242, 0.34);
-  --coral: #4fb6f2;
-  --coral-hot: #8fd3ff;
-  --coral-soft: rgba(79, 182, 242, 0.15);
-  --coral-border: rgba(79, 182, 242, 0.55);
-  --coral-glow: rgba(79, 182, 242, 0.35);
-  --violet: #5be381;
-  --violet-soft: rgba(91, 227, 129, 0.14);
-  --violet-border: rgba(91, 227, 129, 0.45);
-  --ivory: #ebf7ff;
-  --muted: #a6d4ef;
-  --quiet: #7ab4d6;
-}
-
 /* ---------- Minimal Top Header */
 .st-bar {
   position: relative;
@@ -1856,12 +1834,6 @@
   --xmas-gold-soft: rgba(246, 201, 103, 0.14);
   --xmas-gold-border: rgba(246, 201, 103, 0.44);
   --xmas-pine: #2ec486;
-}
-
-.studio.is-vector.is-christmas {
-  --xmas-gold: #ffd97d;
-  --xmas-gold-soft: rgba(255, 217, 125, 0.14);
-  --xmas-gold-border: rgba(255, 217, 125, 0.45);
 }
 
 .studio.is-christmas .st-bar {
