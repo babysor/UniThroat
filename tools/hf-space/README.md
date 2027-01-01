@@ -1,12 +1,12 @@
 ---
-title: UniThroat — 3D Physical Vocal Tract
+title: UniThroat
 emoji: 🎙️
 colorFrom: pink
 colorTo: green
 sdk: static
 pinned: false
 license: mit
-short_description: Real-time 3D physical vocal tract in Rust/WASM (0 GPU, pet cloning & Cat x Dog duet)
+short_description: Real-time 3D physical vocal tract in Rust/WASM (0 GPU)
 tags:
   - tts
   - text-to-speech

@@ -1,0 +1,115 @@
+# Automatically builds and syncs the 100% client-side UniThroat 3D Web Studio
+# to Hugging Face Static Spaces ($0 GPU) on every push to `main`.
+#
+# Required repository secret on `babysor/UniThroat`:
+# - `HF_TOKEN`: Hugging Face User Access Token with `write` permission.
+# Optional repository variable:
+# - `HF_SPACE_ID`: Target Space ID (defaults to `vegachen/universal-throat`).
+name: Sync Hugging Face Static Space
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "web/**"
+      - "crates/**"
+      - "engine/**"
+      - "tools/hf-space/**"
+      - ".github/workflows/sync-hf-space.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "sync-hf-space"
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    if: github.repository == 'babysor/UniThroat'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check HF_TOKEN secret
+        id: auth
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -n "$HF_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::HF_TOKEN secret not set; skipping Hugging Face Static Space sync."
+          fi
+
+      - name: Checkout
+        if: steps.auth.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Rust (wasm32)
+        if: steps.auth.outputs.enabled == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Rust Cache
+        if: steps.auth.outputs.enabled == 'true'
+        uses: Swatinem/rust-cache@v2
+
+      - name: Setup Bun
+        if: steps.auth.outputs.enabled == 'true'
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install web dependencies
+        if: steps.auth.outputs.enabled == 'true'
+        working-directory: web
+        run: bun install --frozen-lockfile
+
+      - name: Build WASM + Vite bundle (relative base, zero trackers)
+        if: steps.auth.outputs.enabled == 'true'
+        working-directory: web
+        env:
+          VITE_BASE: "./"
+          VITE_DATA_BASE: ""
+          VITE_GA4_ID: ""
+        run: |
+          bun run build
+          cp ../tools/hf-space/README.md dist/README.md
+
+      - name: Install huggingface_hub
+        if: steps.auth.outputs.enabled == 'true'
+        run: python3 -m pip install --quiet --upgrade huggingface_hub
+
+      - name: Upload bundle to Hugging Face Static Space
+        if: steps.auth.outputs.enabled == 'true'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_ID: ${{ vars.HF_SPACE_ID || 'vegachen/universal-throat' }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          repo_id = os.environ["HF_SPACE_ID"]
+          sha = os.environ["COMMIT_SHA"][:7]
+
+          api.create_repo(
+              repo_id=repo_id,
+              repo_type="space",
+              space_sdk="static",
+              exist_ok=True,
+              private=False,
+          )
+          api.upload_folder(
+              folder_path="web/dist",
+              repo_id=repo_id,
+              repo_type="space",
+              delete_patterns=["assets/*", "data/*"],
+              commit_message=f"Sync UniThroat Static Space from main ({sha})",
+          )
+          print(f"Synced successfully -> https://huggingface.co/spaces/{repo_id}")
+          PY
