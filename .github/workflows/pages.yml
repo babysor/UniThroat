@@ -50,7 +50,7 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::GCP_CDN_SA_KEY secret not set; skipping automatic sync of web/public/data/*.gz to gs://noiz_voices/universal-throat/v2/."
+            echo "::notice::GCP_CDN_SA_KEY secret not set; skipping automatic sync to gs://noiz_video_public/resource/video/explore/unithroat/."
           fi
 
       - name: Authenticate to Google Cloud (CDN sync)
@@ -63,25 +63,48 @@ jobs:
         if: steps.cdn_auth.outputs.enabled == 'true'
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Sync web/public/data/*.gz to noiz.ai Cloud CDN
+      - name: Sync models, ORT WASM, and data/*.gz to noiz.ai/resource Cloud CDN
         if: steps.cdn_auth.outputs.enabled == 'true'
         run: |
-          gcloud storage rsync web/public/data gs://noiz_voices/universal-throat/v2/ \
+          set -euo pipefail
+          BUCKET="gs://noiz_video_public/resource/video/explore/unithroat"
+          gcloud storage rsync web/public/data "${BUCKET}/data" \
             --exclude='^(?!.*\.gz$).*$' \
             --checksums-only \
             --cache-control="public,max-age=604800" \
             --content-type="application/octet-stream"
-          # Best-effort Cloud CDN invalidation for updated paths (non-fatal if SA only has Storage permissions)
+          upload_gz() {
+            local src="$1" subdir="$2" ctype="$3"
+            local base ext h dst tmp
+            base="$(basename "$src")"
+            ext="${base##*.}"
+            h="$(sha256sum "$src" | cut -c1-10)"
+            dst="${BUCKET}/${subdir}/${base%.*}.${h}.${ext}"
+            if ! gcloud storage ls "$dst" >/dev/null 2>&1; then
+              tmp="$(mktemp)"
+              gzip -9 -c "$src" > "$tmp"
+              gcloud storage cp --content-type="$ctype" --content-encoding="gzip" \
+                --cache-control="public,max-age=31536000,immutable" "$tmp" "$dst"
+              rm -f "$tmp"
+            fi
+          }
+          for f in c2_renderer.onnx c1_prosody.onnx b2_stft_analyzer.onnx mel_enroll.onnx; do
+            upload_gz "weights/${f}" "ut-clean" "application/octet-stream"
+          done
+          upload_gz "web/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm" "ort" "application/wasm"
+          upload_gz "web/public/models/tongue-bp3d.glb" "models" "model/gltf-binary"
+          # Best-effort Cloud CDN invalidation for updated non-hashed data paths
           gcloud compute url-maps invalidate-cdn-cache noiz-lb-demo \
-            --path="/public/universal-throat/v2/*" \
+            --path="/resource/video/explore/unithroat/data/*" \
             --async || true
 
       - name: Build WASM + Vite bundle
         working-directory: web
         env:
           VITE_BASE: ${{ steps.pages.outputs.base_path }}/
-          # Serve web/public/data/*.gz same-origin from GitHub Pages (zero CORS issues on babysor.github.io).
-          VITE_DATA_BASE: ""
+          # Serve heavy ONNX weights, ORT WASM, 3D GLB, and data/*.gz via noiz.ai/resource Cloud CDN (CORS: *, automatic same-origin fallback).
+          VITE_CDN_BASE: "https://noiz.ai/resource/video/explore/unithroat/"
+          VITE_DATA_BASE: "https://noiz.ai/resource/video/explore/unithroat/data/"
           # Optional GA4 Measurement ID (G-XXXXXXXXXX) or GTM Container ID (GTM-XXXXXXXX) set via repo variable.
           VITE_GA4_ID: ${{ vars.GA4_MEASUREMENT_ID }}
         run: |

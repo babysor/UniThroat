@@ -6,7 +6,7 @@
 
 <br />
 
-<a href="https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4">
+<a href="https://noiz.ai/resource/video/explore/Universal-Throat-Atlas-Web.mp4">
   <img src="banner.jpg" alt="UniThroat — 映像を再生（音声オン）" width="100%" />
 </a>
 
@@ -16,7 +16,7 @@
 
 [![3D Studio を試す](https://img.shields.io/badge/3D_Studio_を試す-インストール不要-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniThroat/)
 &nbsp;
-[![映像を再生](https://img.shields.io/badge/映像を再生-音声オン-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
+[![映像を再生](https://img.shields.io/badge/映像を再生-音声オン-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://noiz.ai/resource/video/explore/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
 [![ビルド済み CLI v2.0.2](https://img.shields.io/badge/CLI_ダウンロード-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniThroat/releases/latest)
 
@@ -39,7 +39,7 @@
 
 ## ひと鳴きから、一曲まるごと。
 
-[元の鳴き声とクローンを聴き比べる](https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-ja.mp4)。次は[あなたの家の猫や犬の動画](https://babysor.github.io/UniThroat/?mode=bestiary&tab=clone&lang=ja)で。いつもの鳴き声で挨拶したり、歌ったり、ほかの動物とデュエットしたりできます。
+[元の鳴き声とクローンを聴き比べる](https://noiz.ai/resource/video/explore/unithroat/videos/my-cat-product-demo-ja.mp4)。次は[あなたの家の猫や犬の動画](https://babysor.github.io/UniThroat/?mode=bestiary&tab=clone&lang=ja)で。いつもの鳴き声で挨拶したり、歌ったり、ほかの動物とデュエットしたりできます。
 
 - **自分の声をクローン。** EN v1 で声を 3 秒録音すると、まだ口にしたことのない英語のセリフも、自分の声で話せます。
 - **Voice X-Ray で声の動きを見る。** 「ずっと待ってたよ」と言って、スロー再生。録音から推定した舌、あご、唇、声帯の動きを追えます。
@@ -51,7 +51,7 @@
 <table>
   <tr>
     <td colspan="2" align="center">
-      <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-ja.mp4">
+      <a href="https://noiz.ai/resource/video/explore/unithroat/videos/my-cat-product-demo-ja.mp4">
         <img src="assets/demo-cat-clone-ja.jpg" alt="作者の飼い猫 0.7 秒鳴き声の物理声道クローン実演：A/B 類似度比較 → 挨拶・甘え声 → 歓喜の歌（クリックして 8 秒音声付きデモを再生）" width="100%" />
       </a>
       <sub>わずか 0.7 秒の鳴き声から、猫が「歓喜の歌」を歌うまで。 <a href="https://babysor.github.io/UniThroat/?mode=bestiary&amp;lang=ja">15秒以内のペット動画で試す ↗</a></sub>
@@ -59,7 +59,7 @@
   </tr>
   <tr>
     <td colspan="2" align="center">
-      <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-ja.mp4">
+      <a href="https://noiz.ai/resource/video/explore/unithroat/videos/cat-dog-duet-ja.mp4">
         <img src="assets/demo-cat-dog-duet-ja.jpg" alt="猫 × 犬 物理声道デュエット実演：猫の声道クローン + 犬の声道クローン → 純物理 FDTD ビート付きジングルベル合唱（クリックして 12 秒音声付きデモを再生）" width="100%" />
       </a>
       <sub>猫と犬が「ジングルベル」をデュエット。音を出してお楽しみください。 <a href="https://babysor.github.io/UniThroat/?duet=jingle&amp;lang=ja">ライブ猫×犬デュエットを試す ↗</a></sub>

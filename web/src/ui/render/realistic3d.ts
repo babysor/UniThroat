@@ -14,6 +14,7 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { cdnAssetUrl, fetchWithCdnFallback } from "../../cdn.ts";
 import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
 import type { TelemetryMessage } from "../../worklet/protocol.ts";
 import { pressureLevel } from "../colors.ts";
@@ -335,13 +336,19 @@ export class RealisticAnatomy3D {
     this.scene.environment = this.envMap;
   }
 
-  /** Fetch and bind `/models/tongue-bp3d.glb` asynchronously. */
+  /** Fetch and bind `/models/tongue-bp3d.glb` asynchronously (CDN first with same-origin fallback). */
   async loadGlbUrl(url: string): Promise<void> {
     try {
-      const res = await fetch(url);
-      if (!res.ok) return;
-      const buf = await res.arrayBuffer();
+      const cleanPath = url.split(/[?#]/, 1)[0] ?? "";
+      const filename = cleanPath.slice(cleanPath.lastIndexOf("/") + 1);
+      const cdnUrl = filename ? cdnAssetUrl("models", filename) : null;
+      const bytes = await fetchWithCdnFallback(cdnUrl, url, {
+        contentType: "model/gltf-binary",
+        cacheStem: filename.replace(/\.[^.]+$/, ""),
+      });
       if (this.disposed) return;
+      const buf = new ArrayBuffer(bytes.byteLength);
+      new Uint8Array(buf).set(bytes);
       await this.loadGlbBuffer(buf);
     } catch {
       // keep translucent tract active if model fetch fails

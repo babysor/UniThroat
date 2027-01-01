@@ -6,7 +6,7 @@
 
 <br />
 
-<a href="https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4">
+<a href="https://noiz.ai/resource/video/explore/Universal-Throat-Atlas-Web.mp4">
   <img src="banner.jpg" alt="UniThroat — 点击播放宣传片（请打开声音）" width="100%" />
 </a>
 
@@ -16,7 +16,7 @@
 
 [![在线体验 3D Studio](https://img.shields.io/badge/在线体验_3D_Studio-零安装直玩-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniThroat/)
 &nbsp;
-[![观看演示片](https://img.shields.io/badge/观看演示片-请打开声音-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
+[![观看演示片](https://img.shields.io/badge/观看演示片-请打开声音-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://noiz.ai/resource/video/explore/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
 [![下载预编译 CLI v2.0.2](https://img.shields.io/badge/下载预编译_CLI-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniThroat/releases/latest)
 
@@ -39,7 +39,7 @@
 
 ## 这一声「喵」，够它唱完一首歌。
 
-[先听原声和克隆声](https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-zh.mp4)，再[换成你家猫或狗的视频](https://babysor.github.io/UniThroat/?mode=bestiary&tab=clone&lang=zh)。用你最熟悉的那副嗓子，听它打招呼、唱歌，或者和另一只动物对唱。
+[先听原声和克隆声](https://noiz.ai/resource/video/explore/unithroat/videos/my-cat-product-demo-zh.mp4)，再[换成你家猫或狗的视频](https://babysor.github.io/UniThroat/?mode=bestiary&tab=clone&lang=zh)。用你最熟悉的那副嗓子，听它打招呼、唱歌，或者和另一只动物对唱。
 
 - **克隆你的声音。** 在 EN v1 里录 3 秒人声，让它用你的嗓音，说一句你从没说过的英文。
 - **声音透视 · Voice X-Ray。** 说一句「我一直在等你」，再慢放。看舌头怎么抬起、双唇怎么开合，声带又在哪一刻开始振动。肌肉和器官的动作由录音推算。
@@ -51,7 +51,7 @@
 <table>
   <tr>
     <td colspan="2" align="center">
-      <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-zh.mp4">
+      <a href="https://noiz.ai/resource/video/explore/unithroat/videos/my-cat-product-demo-zh.mp4">
         <img src="assets/demo-cat-clone-zh.jpg" alt="作者自家猫 0.7 秒实录物理克隆演示：原声快速 A/B 对比相似度 → 打招呼与撒娇表达 → 唱《欢乐颂》（点击播放 8 秒有声演示）" width="100%" />
       </a>
       <sub>从 0.7 秒的猫叫，到一首《欢乐颂》。点开听原声和克隆声。 <a href="https://babysor.github.io/UniThroat/?mode=bestiary&amp;lang=zh">上传猫狗视频试试 ↗</a></sub>
@@ -59,7 +59,7 @@
   </tr>
   <tr>
     <td colspan="2" align="center">
-      <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-zh.mp4">
+      <a href="https://noiz.ai/resource/video/explore/unithroat/videos/cat-dog-duet-zh.mp4">
         <img src="assets/demo-cat-dog-duet-zh.jpg" alt="猫狗物理喉咙双声部合唱《铃儿响叮当》：猫声道克隆 + 犬声道克隆 → 纯物理 FDTD 鼓点双声部合唱（点击播放 12 秒有声视频）" width="100%" />
       </a>
       <sub>猫和狗合唱《铃儿响叮当》。打开声音，听听谁先开口。 <a href="https://babysor.github.io/UniThroat/?duet=jingle&amp;lang=zh">试试合唱或对话 ↗</a></sub>

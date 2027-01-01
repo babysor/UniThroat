@@ -1,4 +1,5 @@
 import { defaultPlan, type WordMeta } from "./plan.ts";
+import { CDN_BASE, fetchWithCdnFallback } from "../cdn.ts";
 
 // CMUdict uses ARPAbet with stress on the vowels. Keep word and stress markers for C1.
 const ipa: Record<string, string> = {
@@ -111,11 +112,23 @@ function phone(token: string) {
 
 let dictionary: Promise<Map<string, string>> | undefined;
 async function loadDictionary() {
-  const response = await fetch(import.meta.env.BASE_URL + "data/cmudict.txt.gz");
-  if (!response.ok) throw Error("English pronunciation dictionary unavailable");
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const localUrl = import.meta.env.BASE_URL + "data/cmudict.txt.gz";
+  const envData = ((import.meta as { env?: { VITE_DATA_BASE?: string } }).env?.VITE_DATA_BASE ?? "").trim();
+  const dataBase = envData
+    ? envData.endsWith("/")
+      ? envData
+      : `${envData}/`
+    : CDN_BASE
+      ? `${CDN_BASE}data/`
+      : "";
+  const ver = typeof __UT_DATA_VERSIONS__ !== "undefined" ? __UT_DATA_VERSIONS__?.["cmudict.txt.gz"] : undefined;
+  const cdnUrl = dataBase ? `${dataBase}cmudict.txt.gz${ver ? `?v=${ver}` : ""}` : null;
+  const bytes = await fetchWithCdnFallback(cdnUrl, localUrl, {
+    cacheName: "ut-data-v1",
+    cacheStem: "cmudict.txt.gz",
+  });
   const text = bytes.byteLength >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b
-    ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
+    ? await new Response(new Blob([new Uint8Array(bytes)]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
     : new TextDecoder().decode(bytes);
   const words = new Map<string, string>();
   for (const line of text.split("\n")) {

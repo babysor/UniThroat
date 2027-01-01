@@ -1,6 +1,7 @@
 import type { InferenceSession, Tensor } from "onnxruntime-web";
 import ortMjs from "onnxruntime-web/ort-wasm-simd-threaded.jsep.mjs?url";
 import ortWasm from "onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url";
+import { cdnAssetUrl, fetchWithCdnFallback } from "../cdn.ts";
 import type { Physics } from "../wasm/utClean.ts";
 import type { Planes } from "./drive.ts";
 import { ENROLL_MELS, decodeAudio32k, extractEnrollmentFeatures, prepareEnrollmentAudio } from "./enroll.ts";
@@ -22,16 +23,53 @@ type ModelFiles = {
 type Feeds = Record<string, Tensor>;
 type Features = ReturnType<typeof spectra>;
 
-async function runtime() {
+let ortWasmBlobPromise: Promise<string> | null = null;
+
+function resolveOrtWasmUrl(onProgress?: ProgressCallback): Promise<string> {
+  if (!ortWasmBlobPromise) {
+    const localUrl = new URL(ortWasm, document.baseURI).href;
+    const cdnUrl = cdnAssetUrl("ort", "ort-wasm-simd-threaded.jsep.wasm");
+    if (!cdnUrl) {
+      ortWasmBlobPromise = Promise.resolve(localUrl);
+    } else {
+      ortWasmBlobPromise = fetchWithCdnFallback(cdnUrl, localUrl, {
+        contentType: "application/wasm",
+        cacheStem: "ort-wasm-simd-threaded.jsep",
+        onProgress: onProgress
+          ? (loaded, total) => {
+              const toMB = (bytes: number) => Math.max(0, Math.round(bytes / 1_048_576));
+              onProgress(
+                total > 0 && loaded <= total
+                  ? `Loading ONNX runtime (${toMB(loaded)} / ${Math.max(1, toMB(total))} MB)…`
+                  : `Loading ONNX runtime (${toMB(loaded)} MB)…`,
+              );
+            }
+          : undefined,
+      })
+        .then((bytes) => {
+          const copy = new Uint8Array(bytes.byteLength);
+          copy.set(bytes);
+          return URL.createObjectURL(new Blob([copy], { type: "application/wasm" }));
+        })
+        .catch(() => {
+          ortWasmBlobPromise = null;
+          return localUrl;
+        });
+    }
+  }
+  return ortWasmBlobPromise;
+}
+
+async function runtime(onProgress?: ProgressCallback) {
   // Default JSEP bundle provides full float64 WASM kernels needed by C2/B2
   // decode_profile (asyncify build omits float64 Mul/Cast).
   // Automatically scale to multi-threaded WASM when COOP/COEP cross-origin isolation is active.
-  const ort = await import("onnxruntime-web");
+  const [ort, wasmUrl] = await Promise.all([import("onnxruntime-web"), resolveOrtWasmUrl(onProgress)]);
   ort.env.wasm.numThreads = globalThis.crossOriginIsolated
     ? Math.min(4, navigator.hardwareConcurrency || 2)
     : 1;
   ort.env.wasm.wasmPaths = {
-    wasm: new URL(ortWasm, document.baseURI).href,
+    wasm: wasmUrl,
     mjs: new URL(ortMjs, document.baseURI).href,
   };
   return ort;
@@ -94,36 +132,22 @@ export class OrtPipeline {
   }
 
   private async fetchModel(file: string, label: string, onProgress?: ProgressCallback): Promise<Uint8Array> {
-    const res = await fetch(assetUrl(file));
-    if (!res.ok) throw Error(`Failed to fetch ${file} (HTTP ${res.status})`);
-    const total = Number(res.headers.get("content-length")) || 0;
-    if (!res.body || !onProgress) return new Uint8Array(await res.arrayBuffer());
-    const reader = res.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let loaded = 0;
-    let lastEmit = 0;
+    const localUrl = assetUrl(file);
+    const cdnUrl = cdnAssetUrl("ut-clean", file);
+    const stem = file.replace(/\.[^.]+$/, "");
     const toMB = (bytes: number) => Math.max(0, Math.round(bytes / 1_048_576));
-    const emit = () => onProgress(
-      total > 0 && loaded <= total
-        ? `Loading ${label} (${toMB(loaded)} / ${Math.max(1, toMB(total))} MB)…`
-        : `Loading ${label} (${toMB(loaded)} MB)…`,
-    );
-    emit();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      loaded += value.byteLength;
-      const now = performance.now();
-      if (now - lastEmit >= 80 || (total > 0 && loaded >= total)) {
-        lastEmit = now;
-        emit();
-      }
-    }
-    const bytes = new Uint8Array(loaded);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    return bytes;
+    return fetchWithCdnFallback(cdnUrl, localUrl, {
+      contentType: "application/octet-stream",
+      cacheStem: stem,
+      onProgress: onProgress
+        ? (loaded, total) =>
+            onProgress(
+              total > 0 && loaded <= total
+                ? `Loading ${label} (${toMB(loaded)} / ${Math.max(1, toMB(total))} MB)…`
+                : `Loading ${label} (${toMB(loaded)} MB)…`,
+            )
+        : undefined,
+    });
   }
 
   private run(
@@ -137,7 +161,7 @@ export class OrtPipeline {
     // can never race or trigger "Session already started". Keep execution strictly
     // on ["wasm"] for deterministic float64 and split-op behavior across browsers.
     return this.serialize(async () => {
-      const ort = await runtime();
+      const ort = await runtime(onProgress);
       let session = this.sessions.get(file);
       if (!session) {
         const bytes = await this.fetchModel(file, label, onProgress);

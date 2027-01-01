@@ -80,6 +80,33 @@ function computeDataVersions(): Record<string, string> {
   return versions;
 }
 
+/** Compute short content hashes for heavy static binaries served via hash-addressed CDN URLs. */
+function computeAssetVersions(): Record<string, string> {
+  const rootDir = process.cwd();
+  const candidates: Array<[string, string]> = [
+    ["c2_renderer.onnx", path.join(ROUTE_A_WEIGHTS_DIR, "c2_renderer.onnx")],
+    ["c1_prosody.onnx", path.join(ROUTE_A_WEIGHTS_DIR, "c1_prosody.onnx")],
+    ["b2_stft_analyzer.onnx", path.join(ROUTE_A_WEIGHTS_DIR, "b2_stft_analyzer.onnx")],
+    ["mel_enroll.onnx", path.join(ROUTE_A_WEIGHTS_DIR, "mel_enroll.onnx")],
+    [
+      "ort-wasm-simd-threaded.jsep.wasm",
+      path.join(rootDir, "node_modules", "onnxruntime-web", "dist", "ort-wasm-simd-threaded.jsep.wasm"),
+    ],
+    ["tongue-bp3d.glb", path.join(rootDir, "public", "models", "tongue-bp3d.glb")],
+  ];
+  const versions: Record<string, string> = {};
+  for (const [key, fullPath] of candidates) {
+    try {
+      if (fs.existsSync(fullPath)) {
+        versions[key] = crypto.createHash("sha256").update(fs.readFileSync(fullPath)).digest("hex").slice(0, 10);
+      }
+    } catch {
+      // Optional binary absent in minimal environments
+    }
+  }
+  return versions;
+}
+
 function htmlRoutingPlugin(): Plugin {
   const rootDir = process.cwd();
   const publicDir = path.resolve(rootDir, "public");
@@ -232,6 +259,7 @@ export default defineConfig({
   base: process.env.VITE_BASE || "/",
   define: {
     __UT_DATA_VERSIONS__: JSON.stringify(computeDataVersions()),
+    __UT_ASSET_VERSIONS__: JSON.stringify(computeAssetVersions()),
   },
   plugins: [react(), htmlRoutingPlugin(), routeAWeightsPlugin(), ga4HtmlInjectPlugin(), yearEnd()],
   worker: { format: "es" },

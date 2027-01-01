@@ -6,7 +6,7 @@
 
 <br />
 
-<a href="https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4">
+<a href="https://noiz.ai/resource/video/explore/Universal-Throat-Atlas-Web.mp4">
   <img src="docs/banner.jpg" alt="UniThroat — Clone the voices of the world (watch with sound)" width="100%" />
 </a>
 
@@ -16,7 +16,7 @@ We started with **0.7 seconds of our cat’s meow**. Then we gave the cat a duet
 
 [![Try Live 3D Studio](https://img.shields.io/badge/Try_Live_3D_Studio-Zero_Install-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniThroat/)
 &nbsp;
-[![Watch Film](https://img.shields.io/badge/Watch_Film-Sound_On-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
+[![Watch Film](https://img.shields.io/badge/Watch_Film-Sound_On-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://noiz.ai/resource/video/explore/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
 [![Prebuilt CLI v2.0.2](https://img.shields.io/badge/Download_CLI-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniThroat/releases/latest)
 
@@ -39,7 +39,7 @@ Jump straight into the browser studio:
 
 ## One meow. A whole song.
 
-[Listen to the original and the clone](https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-en.mp4). Then [try a clip of your own cat or dog](https://babysor.github.io/UniThroat/?mode=bestiary&tab=clone&lang=en). The same voice can greet you, sing a melody or trade lines with another animal.
+[Listen to the original and the clone](https://noiz.ai/resource/video/explore/unithroat/videos/my-cat-product-demo-en.mp4). Then [try a clip of your own cat or dog](https://babysor.github.io/UniThroat/?mode=bestiary&tab=clone&lang=en). The same voice can greet you, sing a melody or trade lines with another animal.
 
 - **Clone your voice.** Record three seconds of speech in EN v1. Give your new voice a line you’ve never said.
 - **Voice X-Ray.** Say “I’ve been waiting for you.” Slow it down to see how your tongue, jaw, lips and vocal folds move together. The animation estimates the movements from your recording.
@@ -51,7 +51,7 @@ Explore [26 animal calls](docs/pet-ethogram.md) · [Play a vocal gesture](docs/e
 <table>
   <tr>
     <td colspan="2" align="center">
-      <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-en.mp4">
+      <a href="https://noiz.ai/resource/video/explore/unithroat/videos/my-cat-product-demo-en.mp4">
         <img src="docs/assets/demo-cat-clone-en.jpg" alt="My real cat 0.7s meow cloned into a 3D physical vocal tract — A/B similarity, expressions, and singing Ode to Joy (Click to watch 8s demo, Sound On)" width="100%" />
       </a>
       <sub>0.7 seconds of meowing. Then the cat sings <em>Ode to Joy</em>. <a href="https://babysor.github.io/UniThroat/?mode=bestiary&amp;lang=en">Upload a ≤15s video of your pet ↗</a></sub>
@@ -59,7 +59,7 @@ Explore [26 animal calls](docs/pet-ethogram.md) · [Play a vocal gesture](docs/e
   </tr>
   <tr>
     <td colspan="2" align="center">
-      <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-en.mp4">
+      <a href="https://noiz.ai/resource/video/explore/unithroat/videos/cat-dog-duet-en.mp4">
         <img src="docs/assets/demo-cat-dog-duet-en.jpg" alt="Cross-species Cat & Dog Physical Throat Duet — clone cat throat + clone dog throat → 2-part Jingle Bells duet with pure-FDTD beatbox (Click to watch 12s demo, Sound On)" width="100%" />
       </a>
       <sub>A cat and dog sing <em>Jingle Bells</em>. Turn on the sound. <a href="https://babysor.github.io/UniThroat/?duet=jingle&amp;lang=en">Play live Cat × Dog duet ↗</a></sub>
