@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""UniThroat — Public HTTP API Server (FastAPI + Persistent Rust FDTD Engine).
+"""UniThroat — Public HTTP API Server (FastAPI + Pure-Physical Route A EN v1 + Rust FDTD).
 
 Exposes first-principles physical-modeling voice synthesis over clean REST endpoints
 with automatic OpenAPI / Swagger UI at /docs:
 
   GET  /                       -> Redirect to /docs (or JSON discovery if Accept: application/json)
-  GET  /health                 -> Engine, Conformer, and Voice-Clone backend health
-  GET  /v1/voices              -> List base bodies, sculpted presets, built-in studio clones & custom clones
-  GET  /v1/voices/{voice_id}   -> Export portable ~700 B .voice.json anatomical profile
+  GET  /health                 -> Route A EN v1 (ut-clean + ONNX) and legacy Chimera engine health
+  GET  /v1/voices              -> List EN v1 voice cards (en_01..en_08), cloned cards, legacy bodies & presets
+  GET  /v1/voices/{voice_id}   -> Export portable VoiceAssetCard (Route A) or ~700 B .voice.json
   POST /v1/voices              -> Register/import a custom .voice.json profile
-  DELETE /v1/voices/{voice_id} -> Remove a custom registered voice
-  POST /v1/voices/clone        -> Pure-physical voice cloning (2-15s audio -> 87-dim .voice.json + voice_id)
-  POST /v1/audio/speech        -> OpenAI-compatible TTS (EN/ZH/JA/TR/FI/IPA + bodies + cloned voices)
+  DELETE /v1/voices/{voice_id} -> Remove a custom registered/cloned voice
+  POST /v1/voices/clone        -> Pure-physical 3s voice cloning in-process (mel_enroll.onnx -> card + voice_id)
+  POST /v1/audio/speech        -> OpenAI-compatible TTS (Pure-Physical Route A EN v1 default + ZH/JA/IPA fallback)
+  POST /v1/audio/mimic         -> Voice X-Ray (input speech -> B2 STFT analyzer -> 78-D FDTD vocal-tract reconstruction)
   POST /v1/audio/sing          -> Physical singing synthesis (lyrics + MIDI melody JSON)
   POST /v1/audio/beatbox       -> Articulatory beatbox synthesis (preset or custom pattern)
-  POST /v1/audio/creature      -> Cross-species bestiary synthesis (songbird, seal, alligator, elephant)
+  POST /v1/audio/creature      -> Cross-species bestiary synthesis (8 living species + melodies)
 
-Zero audio samples stored in the engine. Zero neural vocoders.
+Zero neural vocoders. Pure FDTD vocal-tract acoustics.
 """
 from __future__ import annotations
 
@@ -48,6 +49,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
+from route_a_backend import OPENAI_TO_ROUTE_A, RouteABackend
+
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_BIN = REPO / "target/release/chimera"
 DEFAULT_CONFORMER = REPO / "web/public/data/prosody-en.chcf.gz"
@@ -67,20 +70,22 @@ ENGINE_PRESETS: dict[str, dict[str, Any]] = {
     "nasal_narrator": {"body": "male", "label": "Nasal Narrator (sculpted engine preset)"},
 }
 
-# Friendly OpenAI TTS voice aliases so existing OpenAI SDK callers work seamlessly
+# Friendly OpenAI TTS voice aliases -> EN v1 Pure-Physical Route A voice cards
 OPENAI_VOICE_ALIASES: dict[str, str] = {
-    "alloy": "female",
-    "echo": "male",
-    "fable": "mf",
-    "onyx": "ml",
-    "nova": "fa",
-    "shimmer": "fc",
-    "ash": "mh",
-    "sage": "fi",
-    "coral": "female",
+    "alloy": "en_01",
+    "nova": "en_01",
+    "coral": "en_01",
+    "default": "en_01",
+    "female": "en_01",
+    "echo": "en_02",
+    "onyx": "en_02",
+    "male": "en_02",
+    "shimmer": "en_03",
+    "fable": "en_04",
+    "sage": "en_05",
+    "ash": "en_06",
     "zh_female": "zh_qinghe",
     "zh_male": "zh_chenye",
-    "default": "fa",
 }
 
 BEAT_PRESET_NAMES = [
@@ -219,9 +224,39 @@ def wav_duration_sec(wav_bytes: bytes) -> float:
             return 0.0
 
 
+def _float_wav_to_pcm16(raw_bytes: bytes) -> bytes:
+    """Convert an IEEE float32 WAV (format tag 3) to universal PCM16 WAV (format tag 1)."""
+    if len(raw_bytes) < 44 or raw_bytes[:4] != b"RIFF" or raw_bytes[8:12] != b"WAVE":
+        return raw_bytes
+    pos = 12
+    fmt_tag = 1
+    while pos + 8 <= len(raw_bytes):
+        cid = raw_bytes[pos : pos + 4]
+        csz = struct.unpack_from("<I", raw_bytes, pos + 4)[0]
+        pos += 8
+        if cid == b"fmt " and csz >= 2 and pos + 2 <= len(raw_bytes):
+            fmt_tag = struct.unpack_from("<H", raw_bytes, pos)[0]
+            break
+        pos += csz + (csz & 1)
+    if fmt_tag != 3:
+        return raw_bytes
+    try:
+        import io
+        import soundfile as sf
+
+        audio, sr = sf.read(io.BytesIO(raw_bytes), dtype="float32", always_2d=False)
+        buf = io.BytesIO()
+        sf.write(buf, audio, sr, format="WAV", subtype="PCM_16")
+        return buf.getvalue()
+    except Exception:
+        return raw_bytes
+
+
 def transcode_wav(wav_path: Path, fmt: str) -> bytes:
-    if fmt in ("wav", "wav_float"):
+    if fmt == "wav_float":
         return wav_path.read_bytes()
+    if fmt == "wav":
+        return _float_wav_to_pcm16(wav_path.read_bytes())
     codec_args = {
         "mp3": ["-c:a", "libmp3lame", "-q:a", "2"],
         "ogg": ["-c:a", "libopus", "-b:a", "96k"],
@@ -665,40 +700,47 @@ class PersistentEngineDaemon:
 
 
 class SpeechRequest(BaseModel):
-    input: str = Field(..., min_length=1, max_length=8192, description="Text or IPA string to synthesize.")
+    input: str = Field(..., min_length=1, max_length=8192, description="Text or IPA string ('ipa: ...') to synthesize.")
     voice: str = Field(
-        default="fa",
-        description="Voice ID (default: fa): fa, fi, fc, ml, mf, mh, male, female, child, baritone, crisp_tenor, warm_alto, breathy_soprano, nasal_narrator, or a custom cloned voice_id.",
+        default="en_01",
+        description="Voice ID (default: en_01 / Maya): EN v1 cards (en_01..en_08 or maya, arthur, clara, owen, iris, leo, elena, reid), OpenAI aliases (alloy, nova, echo, shimmer, fable, sage, ash), custom cloned voice_id, or legacy ZH/JA/body voices.",
     )
     model: str = Field(default="unithroat-v1", description="OpenAI-compatible model field (informational).")
     language: Literal["auto", "en", "zh", "ja", "tr", "fi", "ipa"] = Field(
         default="auto",
-        description="Language front-end: auto (detects EN/ZH/JA), en, zh, ja, tr, fi, or ipa.",
+        description="Language front-end: auto (EN/IPA uses Pure-Physical Route A EN v1; ZH/JA use offline CJK), en, ipa, zh, ja, tr, fi.",
     )
     speed: float = Field(
         default=1.0,
         ge=0.25,
         le=4.0,
-        description="OpenAI-compatible speaking rate multiplier (accepts 0.25–4.0; clamped internally to 0.5–1.8).",
+        description="OpenAI-compatible speaking rate multiplier.",
     )
-    f0_hz: float | None = Field(default=None, ge=50.0, le=500.0, description="Optional baseline pitch override in Hz.")
+    f0_hz: float | None = Field(default=None, ge=50.0, le=500.0, description="Optional baseline pitch override in Hz (legacy engine).")
+    nfe: Literal[1, 4] = Field(default=4, description="Route A C1 prosody CFM Euler steps (1 = fastest, 4 = highest quality).")
+    cfg_scale: float | None = Field(default=None, ge=0.5, le=4.0, description="Route A C1 APG guidance scale (default from weights/models.json).")
+    seed: int = Field(default=303, description="Deterministic seed for Route A C1 prosody sampling.")
+    profile_u: list[float] | None = Field(
+        default=None,
+        description="Optional 78-D normalized Route A physical anatomy override in [0, 1]^78.",
+    )
     response_format: Literal["wav", "wav_float", "mp3", "ogg", "opus", "aac", "flac"] = Field(
         default="wav",
-        description="Output audio format (default 48 kHz PCM16 WAV; OpenAI-compatible mp3/opus/aac/flac supported via ffmpeg).",
+        description="Output audio format (Route A EN v1 outputs 32 kHz physical FDTD WAV; mp3/opus/aac/flac transcoded via ffmpeg).",
     )
     profile: dict[str, Any] | None = Field(
         default=None,
-        description="Optional inline 105-dim pure-physical VoiceProfile JSON overriding `voice`.",
+        description="Optional inline legacy pure-physical VoiceProfile JSON overriding `voice`.",
     )
     emotion: Literal["neutral", "happy", "angry", "sad", "surprise"] | None = Field(
         default=None,
-        description="Optional pure-physical spoken English emotion overlay (`neutral`, `happy`, `angry`, `sad`, `surprise`).",
+        description="Optional emotion overlay for legacy engine.",
     )
     emotion_intensity: float = Field(
         default=1.0,
         ge=0.0,
         le=1.5,
-        description="Continuous emotion intensity (0.0 = neutral/bit-identical, 1.0 = nominal, up to 1.5).",
+        description="Continuous emotion intensity for legacy engine.",
     )
 
 
@@ -763,9 +805,10 @@ def create_app(
         version="1.0.0",
         description=(
             "First-principles physical-modeling vocal tract API in Rust/FDTD. "
-            "Zero audio samples, zero neural vocoders. Supports OpenAI-compatible TTS "
-            "(EN/ZH/JA/TR/FI/IPA), 700-byte pure-physical voice cloning, singing, beatboxing, "
-            "and cross-species vocal anatomy (songbird, seal, alligator, elephant, wolf, cat, elk, frog)."
+            "Zero neural vocoders. Defaults to Pure-Physical Route A EN v1 (32 kHz FDTD, 8 voice cards, "
+            "3-second in-process voice cloning via mel_enroll.onnx -> VoiceAssetCard, "
+            "and Voice X-Ray via b2_stft_analyzer), plus OpenAI-compatible TTS (EN/ZH/JA/TR/FI/IPA), "
+            "singing, beatboxing, and 8 living animal species."
         ),
     )
     app.add_middleware(
@@ -829,6 +872,7 @@ def create_app(
 
     daemon = PersistentEngineDaemon(bin_path=bin_path, conformer_path=conformer_path, jobs=daemon_jobs, fs=48000)
     atexit.register(daemon.close)
+    route_a = RouteABackend(voice_store=voice_store, threads=daemon_jobs)
 
     def resolve_voice(
         voice_id: str, inline_profile: dict[str, Any] | None
@@ -910,6 +954,7 @@ def create_app(
                         "voices": "GET /v1/voices",
                         "clone": "POST /v1/voices/clone",
                         "speech": "POST /v1/audio/speech",
+                        "mimic": "POST /v1/audio/mimic",
                         "sing": "POST /v1/audio/sing",
                         "beatbox": "POST /v1/audio/beatbox",
                         "creature": "POST /v1/audio/creature",
@@ -920,26 +965,28 @@ def create_app(
 
     @app.get("/health")
     def health() -> dict[str, Any]:
-        clone_status = check_clone_backend()
+        route_a_st = route_a.status()
         with voices_lock:
             n_custom = len(custom_voices)
         return {
             "ok": True,
-            "engine": "unithroat-fdtd",
-            "sample_rate": 48000,
+            "engine": "unithroat-route-a-fdtd" if route_a.available else "unithroat-fdtd",
+            "route_a_ready": route_a.available,
+            "route_a": route_a_st,
+            "sample_rate": 32000 if route_a.available else 48000,
             "daemon_alive": daemon.proc is not None and daemon.proc.poll() is None,
             "conformer_loaded": daemon.conformer_path is not None,
             "prosody_zh_backend": check_zh_prosody_backend(),
             "prosody_ja_backend": check_ja_prosody_backend(),
-            "voice_clone_backend": clone_status,
-            "chcv8_ready": bool(clone_status.get("chcv8")),
             "counts": {
+                "route_a_presets": route_a_st["preset_cards"],
+                "route_a_clones": route_a_st["custom_cards"],
                 "base_bodies": len(BODY_MIX_MAP),
                 "engine_presets": len(ENGINE_PRESETS),
                 "studio_clones": len(studio_presets),
                 "custom_clones": n_custom,
             },
-            "languages": ["en", "zh", "ja", "tr", "fi", "ipa"],
+            "languages": ["en", "ipa", "zh", "ja", "tr", "fi"],
             "beatbox_presets": BEAT_PRESET_NAMES,
             "creatures": list(CREATURE_SPECIES.keys()),
         }
@@ -947,6 +994,8 @@ def create_app(
     @app.get("/v1/voices")
     def list_voices() -> dict[str, Any]:
         voices: list[dict[str, Any]] = []
+        if route_a.available:
+            voices.extend(route_a.list_voices())
         for bname, mix in BODY_MIX_MAP.items():
             voices.append({"voice_id": bname, "kind": "base_body", "body": bname, "mix": mix})
         for pid, meta in ENGINE_PRESETS.items():
@@ -978,6 +1027,9 @@ def create_app(
 
     @app.get("/v1/voices/{voice_id}")
     def get_voice(voice_id: str) -> dict[str, Any]:
+        ra_info = route_a.get_voice_info(voice_id)
+        if ra_info is not None:
+            return {"ok": True, **ra_info}
         low = voice_id.lower()
         if low in studio_presets:
             return {"ok": True, **studio_presets[low]}
@@ -1046,6 +1098,8 @@ def create_app(
 
     @app.delete("/v1/voices/{voice_id}")
     def delete_voice(voice_id: str) -> dict[str, Any]:
+        if route_a.delete_custom_voice(voice_id):
+            return {"ok": True, "deleted": voice_id, "engine": "unithroat-route-a-fdtd"}
         with voices_lock:
             removed = custom_voices.pop(voice_id, None)
         if removed is None:
@@ -1127,6 +1181,28 @@ def create_app(
                 detail="Send multipart/form-data with `file=@clip.wav` or application/json with `audio_base64`.",
             )
 
+        # Prefer the built-in Pure-Physical Route A EN v1 voice enroller (`mel_enroll.onnx`, 100% local in-process).
+        if route_a.available:
+            t0 = time.perf_counter()
+            if payload.get("clips"):
+                first_clip = payload["clips"][0]
+                raw_audio = base64.b64decode(first_clip["audioBase64"])
+                fname = first_clip.get("filename", "reference.wav")
+            else:
+                raw_audio = base64.b64decode(payload["audioBase64"])
+                fname = payload.get("filename", "reference.wav")
+            try:
+                enrolled = route_a.enroll(raw_audio, fname, name=payload.get("name") or None)
+            except Exception as e:
+                raise HTTPException(status_code=500, detail=f"Route A voice enrollment failed: {e}")
+            elapsed = round(time.perf_counter() - t0, 3)
+            return {
+                "ok": True,
+                **enrolled,
+                "elapsed_sec": elapsed,
+                "usage_hint": f'POST /v1/audio/speech with {{"input": "Hello world.", "voice": "{enrolled["voice_id"]}"}}',
+            }
+
         req_obj = urllib.request.Request(
             f"{clone_url.rstrip('/')}/clone",
             data=json.dumps(payload).encode("utf-8"),
@@ -1184,12 +1260,130 @@ def create_app(
             "usage_hint": f'POST /v1/audio/speech with {{"input": "Hello world.", "voice": "{vid}"}}',
         }
 
+    @app.post("/v1/audio/mimic")
+    async def physical_mimic_endpoint(
+        request: Request,
+        file: UploadFile | None = File(default=None),
+        profile_delta: str | None = Form(default=None),
+        response_format: str = Form(default="wav"),
+    ) -> Response:
+        """Acoustic-to-physical vocal-tract mimicry via Route A B2 STFT Analyzer + 64 kHz Rust FDTD."""
+        if not route_a.available:
+            raise HTTPException(status_code=503, detail=route_a.status().get("error") or "Route A backend unavailable")
+        t0 = time.perf_counter()
+        ctype = request.headers.get("content-type", "")
+        delta_vec: list[float] | None = None
+        fmt = response_format if response_format in MIME_BY_FORMAT else "wav"
+
+        if "application/json" in ctype:
+            body_json = await request.json()
+            b64 = body_json.get("audio_base64") or body_json.get("audioBase64")
+            if not b64:
+                raise HTTPException(status_code=400, detail="Provide `audio_base64` in JSON payload.")
+            raw = base64.b64decode(b64)
+            fname = str(body_json.get("filename") or "input.wav")
+            if isinstance(body_json.get("profile_delta"), list):
+                delta_vec = [float(x) for x in body_json["profile_delta"]]
+            if body_json.get("response_format") in MIME_BY_FORMAT:
+                fmt = str(body_json["response_format"])
+        elif file is not None:
+            raw = await file.read()
+            if len(raw) < 100:
+                raise HTTPException(status_code=400, detail="Uploaded audio file is empty or too short")
+            fname = file.filename or "input.wav"
+            if profile_delta:
+                try:
+                    parsed_delta = json.loads(profile_delta)
+                    if isinstance(parsed_delta, list):
+                        delta_vec = [float(x) for x in parsed_delta]
+                except Exception as e:
+                    raise HTTPException(status_code=400, detail=f"Invalid profile_delta JSON: {e}")
+        else:
+            raise HTTPException(status_code=400, detail="Send multipart/form-data with `file=@speech.wav` or JSON `audio_base64`.")
+
+        with tempfile.TemporaryDirectory(prefix="ut_api_mimic_") as tmp:
+            wav_path = Path(tmp) / "mimic.wav"
+            try:
+                info = route_a.mimic(raw, fname, wav_path, profile_delta=delta_vec)
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail=str(e))
+            except Exception as e:
+                raise HTTPException(status_code=500, detail=f"Physical mimic failed: {e}")
+            dur_s = wav_duration_sec(wav_path.read_bytes())
+            audio_bytes = transcode_wav(wav_path, fmt)
+
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        if "application/json" in request.headers.get("accept", ""):
+            return JSONResponse(
+                {
+                    "ok": True,
+                    "engine": "unithroat-route-a-fdtd",
+                    "render_ms": round(elapsed_ms, 1),
+                    "audio_duration_sec": round(dur_s, 3),
+                    **info,
+                    "audio_base64": base64.b64encode(audio_bytes).decode("ascii"),
+                    "format": fmt,
+                }
+            )
+        return Response(
+            content=audio_bytes,
+            media_type=MIME_BY_FORMAT[fmt],
+            headers={
+                "X-Engine": "unithroat-route-a-fdtd",
+                "X-Sample-Rate": str(info["sample_rate"]),
+                "X-Render-Ms": f"{elapsed_ms:.1f}",
+                "X-Audio-Duration-Sec": f"{dur_s:.3f}",
+            },
+        )
+
     @app.post("/v1/audio/speech")
     def synthesize_speech(req: SpeechRequest) -> Response:
         t0 = time.perf_counter()
-        resolved_id, body_mix, body_name, profile_obj, chcv8_voice_id, custom_f0_hz = resolve_voice(req.voice, req.profile)
         lang = detect_language(req.input, req.language)
         want_float = req.response_format == "wav_float"
+
+        # Primary Pure-Physical Route A EN v1 path for English / IPA (zero neural vocoder, 64 kHz FDTD).
+        if route_a.available and req.profile is None and lang in ("en", "ipa"):
+            ra_resolved = route_a.resolve_card(req.voice)
+            if ra_resolved is not None:
+                with tempfile.TemporaryDirectory(prefix="ut_ra_tts_") as tmp:
+                    wav_path = Path(tmp) / "speech.wav"
+                    text_in = req.input if lang == "en" else (req.input if req.input.lower().startswith("ipa:") else f"ipa: {req.input}")
+                    try:
+                        cid = route_a.synthesize_tts(
+                            text_in,
+                            req.voice,
+                            wav_path,
+                            nfe=req.nfe,
+                            cfg_scale=req.cfg_scale,
+                            seed=req.seed,
+                            profile_u=req.profile_u,
+                        )
+                    except ValueError as e:
+                        raise HTTPException(status_code=400, detail=str(e))
+                    except Exception as e:
+                        raise HTTPException(status_code=500, detail=f"Route A synthesis failed: {e}")
+                    dur_s = wav_duration_sec(wav_path.read_bytes())
+                    audio_bytes = transcode_wav(wav_path, req.response_format)
+                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                return Response(
+                    content=audio_bytes,
+                    media_type=MIME_BY_FORMAT[req.response_format],
+                    headers={
+                        "X-Engine": "unithroat-route-a-fdtd",
+                        "X-Sample-Rate": "32000",
+                        "X-Voice-Id": cid,
+                        "X-Language": lang,
+                        "X-Render-Ms": f"{elapsed_ms:.1f}",
+                        "X-Audio-Duration-Sec": f"{dur_s:.3f}",
+                    },
+                )
+
+        # Fallback to Chimera engine for ZH/JA/TR/FI or explicit legacy VoiceProfile / body voices.
+        legacy_voice = "female" if req.voice.lower() in ("en_01", "en_03", "en_05", "en_07", "maya", "clara", "iris", "elena") else (
+            "male" if req.voice.lower() in ("en_02", "en_04", "en_06", "en_08", "arthur", "owen", "leo", "reid") else req.voice
+        )
+        resolved_id, body_mix, body_name, profile_obj, chcv8_voice_id, custom_f0_hz = resolve_voice(legacy_voice, req.profile)
         prosody_fallback = False
         chcv8_applied = False
         chcv8_mode_hdr: str | None = None

@@ -31,8 +31,12 @@ if [[ "${1:-}" == "--serve" ]]; then
     echo "Error: python3 not found." >&2
     exit 1
   fi
-  if ! python3 -c "import fastapi, uvicorn, multipart" >/dev/null 2>&1; then
-    echo "Installing API server Python dependencies (fastapi, uvicorn, python-multipart)..."
+  if [[ ! -x "$ROOT/engine/target/release/ut-clean" ]] && command -v cargo >/dev/null 2>&1; then
+    echo "[1b/2] Building Pure-Physical Route A EN v1 engine (ut-clean)..."
+    cargo build --release --manifest-path "$ROOT/engine/Cargo.toml" --bin ut-clean
+  fi
+  if ! python3 -c "import fastapi, uvicorn, multipart, numpy, scipy, soundfile, onnxruntime" >/dev/null 2>&1; then
+    echo "Installing API server Python dependencies (fastapi, uvicorn, numpy, scipy, soundfile, onnxruntime)..."
     python3 -m pip install -r tools/api-server/requirements.txt
   fi
   if ! command -v ffmpeg >/dev/null 2>&1; then
@@ -40,7 +44,7 @@ if [[ "${1:-}" == "--serve" ]]; then
   fi
   HOST="${HOST:-127.0.0.1}"
   PORT="${PORT:-8780}"
-  echo "[2/2] Starting OpenAI-compatible UniThroat API at http://${HOST}:${PORT}/docs"
+  echo "[2/2] Starting OpenAI-compatible UniThroat API (Pure-Physical Route A EN v1) at http://${HOST}:${PORT}/docs"
   exec python3 tools/api-server/server.py --bin "$BIN" --host "$HOST" --port "$PORT"
 fi
 

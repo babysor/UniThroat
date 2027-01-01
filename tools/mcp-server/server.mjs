@@ -21,9 +21,34 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..", "..");
 const ENSURE_SCRIPT = join(REPO_ROOT, "tools", "ensure-chimera.sh");
 const CHAR_VOICES_DIR = join(REPO_ROOT, "examples", "character_voices");
+const WEIGHTS_DIR = process.env.UT_WEIGHTS_DIR
+  ? resolve(process.env.UT_WEIGHTS_DIR)
+  : join(REPO_ROOT, "weights");
+const BRAIN_DIR = join(REPO_ROOT, "brain");
 const DEFAULT_OUT_DIR = process.env.UT_MCP_OUT_DIR
   ? resolve(process.env.UT_MCP_OUT_DIR)
   : join(tmpdir(), "unithroat-mcp");
+
+const ROUTE_A_VOICES = {
+  en_01: { label: "Maya", gender: "female" },
+  en_02: { label: "Arthur", gender: "male" },
+  en_03: { label: "Clara", gender: "female" },
+  en_04: { label: "Owen", gender: "male" },
+  en_05: { label: "Iris", gender: "female" },
+  en_06: { label: "Leo", gender: "male" },
+  en_07: { label: "Elena", gender: "female" },
+  en_08: { label: "Reid", gender: "male" },
+};
+const ROUTE_A_ALIASES = {
+  maya: "en_01", female: "en_01", alloy: "en_01", nova: "en_01", coral: "en_01", default: "en_01",
+  arthur: "en_02", male: "en_02", echo: "en_02", onyx: "en_02",
+  clara: "en_03", shimmer: "en_03",
+  owen: "en_04", fable: "en_04",
+  iris: "en_05", sage: "en_05",
+  leo: "en_06", ash: "en_06",
+  elena: "en_07",
+  reid: "en_08",
+};
 
 const SERVER_INFO = {
   name: "unithroat",
@@ -44,6 +69,7 @@ const VALID_SPECIES = new Set([
 ]);
 
 let cachedBinPath = null;
+let cachedUtCleanBin = null;
 
 async function fileExists(p) {
   try {
@@ -52,6 +78,46 @@ async function fileExists(p) {
   } catch {
     return false;
   }
+}
+
+async function resolveUtCleanBin() {
+  if (cachedUtCleanBin && (await fileExists(cachedUtCleanBin))) return cachedUtCleanBin;
+  const envBin = process.env.UT_CLEAN_BIN;
+  if (envBin && (await fileExists(envBin))) {
+    cachedUtCleanBin = envBin;
+    return cachedUtCleanBin;
+  }
+  const ext = process.platform === "win32" ? ".exe" : "";
+  for (const c of [
+    join(REPO_ROOT, "engine", "target", "release", `ut-clean${ext}`),
+    join(REPO_ROOT, "engine", "target", "debug", `ut-clean${ext}`),
+  ]) {
+    if (await fileExists(c)) {
+      cachedUtCleanBin = c;
+      return cachedUtCleanBin;
+    }
+  }
+  return null;
+}
+
+async function runRouteAInfer(cliArgs) {
+  const utCleanBin = await resolveUtCleanBin();
+  if (!utCleanBin) throw new Error("`ut-clean` engine binary not found. Build via `cd engine && cargo build --release --bin ut-clean`.");
+  const modelsJson = join(WEIGHTS_DIR, "models.json");
+  if (!(await fileExists(modelsJson))) throw new Error(`Missing Route A weights at ${WEIGHTS_DIR}`);
+  const py = process.env.UT_PYTHON || "python3";
+  const prevPyPath = process.env.PYTHONPATH || "";
+  const pyPath = prevPyPath ? `${BRAIN_DIR}:${prevPyPath}` : BRAIN_DIR;
+  await execFileAsync(
+    py,
+    ["-m", "universal_throat.infer", "--weights-dir", WEIGHTS_DIR, "--engine-bin", utCleanBin, ...cliArgs],
+    {
+      cwd: REPO_ROOT,
+      env: { ...process.env, PYTHONPATH: pyPath, UT_CLEAN_BIN: utCleanBin, UT_WEIGHTS_DIR: WEIGHTS_DIR },
+      timeout: 120_000,
+      maxBuffer: 4 * 1024 * 1024,
+    },
+  );
 }
 
 /** Resolve native chimera CLI binary via CHIMERA_BIN, local build, cached release, or ensure-chimera.sh. */
@@ -152,27 +218,36 @@ const TOOLS = [
   {
     name: "speak",
     description:
-      "Synthesize offline, zero-GPU human speech via UniThroat's deterministic 3D physical vocal tract (Rust FDTD). Returns the path and metadata of the rendered 48 kHz WAV file.",
+      "Synthesize offline, zero-GPU human speech via UniThroat's Pure-Physical Route A EN v1 vocal tract (64 kHz Rust FDTD, zero neural vocoder). Supports 8 preset voice cards (en_01..en_08 / Maya..Reid), OpenAI aliases, explicit 'ipa:' strings, and legacy character voices.",
     inputSchema: {
       type: "object",
       properties: {
         text: {
           type: "string",
-          description: "English text to synthesize (1–2000 characters).",
+          description: "English text or explicit 'ipa: ...' string to synthesize (1–2000 characters).",
         },
         voice: {
           type: "string",
           description:
-            "Body ('female', 'male', 'child') or character voice name from examples/character_voices (e.g., 'iron_commander', 'velvet_rogue', 'arcane_scholar', 'bright_companion', 'cyber_dispatcher', 'young_alchemist'). Default: 'female'.",
+            "EN v1 voice card ('en_01'..'en_08' or 'maya', 'arthur', 'clara', 'owen', 'iris', 'leo', 'elena', 'reid'), OpenAI alias ('alloy', 'nova', 'echo'), 'female'/'male', or legacy character voice. Default: 'en_01'.",
+        },
+        nfe: {
+          type: "integer",
+          enum: [1, 4],
+          description: "Route A prosody CFM solver steps (4 = best quality, 1 = fastest). Default: 4.",
+        },
+        seed: {
+          type: "integer",
+          description: "Deterministic prosody seed. Default: 303.",
         },
         emotion: {
           type: "string",
           enum: ["neutral", "happy", "angry", "sad", "surprise"],
-          description: "Prosodic emotion preset. Default: 'neutral'.",
+          description: "Prosodic emotion preset (legacy fallback). Default: 'neutral'.",
         },
         emotion_intensity: {
           type: "number",
-          description: "Emotion intensity in [0.0, 1.5]. Default: 1.0.",
+          description: "Emotion intensity in [0.0, 1.5] (legacy fallback). Default: 1.0.",
         },
         output_path: {
           type: "string",
@@ -184,6 +259,60 @@ const TOOLS = [
         },
       },
       required: ["text"],
+    },
+  },
+  {
+    name: "clone_voice",
+    description:
+      "Clone a voice from 3–10 seconds of speech and use it to speak new English text with UniThroat.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: {
+          type: "string",
+          description: "English text or 'ipa: ...' string to speak in the cloned voice.",
+        },
+        ref_audio_path: {
+          type: "string",
+          description: "Path to a 3–10 second reference speech audio file (WAV/FLAC).",
+        },
+        save_card_dir: {
+          type: "string",
+          description: "Optional directory to save the portable VoiceAssetCard pair (.bin + _c1.bin).",
+        },
+        output_path: {
+          type: "string",
+          description: "Optional destination WAV path.",
+        },
+        play: {
+          type: "boolean",
+          description: "If true, also play the synthesized WAV through local speakers.",
+        },
+      },
+      required: ["text", "ref_audio_path"],
+    },
+  },
+  {
+    name: "physical_mimic",
+    description:
+      "Voice X-Ray estimates vocal tract movements from a speech recording. Recreate the sound with UniThroat and return the resulting audio.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        input_audio_path: {
+          type: "string",
+          description: "Path to the input speech recording (WAV/FLAC).",
+        },
+        output_path: {
+          type: "string",
+          description: "Optional destination WAV path.",
+        },
+        play: {
+          type: "boolean",
+          description: "If true, also play the reconstructed WAV through local speakers.",
+        },
+      },
+      required: ["input_audio_path"],
     },
   },
   {
@@ -270,6 +399,7 @@ async function handleToolCall(name, args = {}) {
 
   if (name === "list_voices_and_species") {
     const characters = await listCharacterVoices();
+    const utCleanBin = await resolveUtCleanBin();
     const { stdout } = await execFileAsync(bin, ["list", "creatures", "--json"], {
       cwd: REPO_ROOT,
       env: { ...process.env, CHIMERA_ROOT: REPO_ROOT },
@@ -287,11 +417,79 @@ async function handleToolCall(name, args = {}) {
           type: "text",
           text: JSON.stringify(
             {
+              route_a_en_v1_ready: Boolean(utCleanBin),
+              route_a_voices: ROUTE_A_VOICES,
               bodies: ["female", "male", "child"],
               character_voices: characters,
               emotions: Array.from(VALID_EMOTIONS),
               species_and_calls: creatures,
-              browser_studio: "https://babysor.github.io/UniThroat/?mode=bestiary",
+              browser_studio: "https://babysor.github.io/UniThroat/",
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  }
+
+  if (name === "clone_voice") {
+    const text = String(args.text ?? "").trim();
+    const refPath = resolve(String(args.ref_audio_path ?? "").trim());
+    if (!text) throw new Error("`text` must be a non-empty string.");
+    if (!(await fileExists(refPath))) throw new Error(`Reference audio not found: ${refPath}`);
+    const stem = await resolveOutputStem(args.output_path, "clone");
+    const wavPath = `${stem}.wav`;
+    const cliArgs = ["--mode", "clone", "--text", text, "--ref", refPath, "--out", wavPath];
+    if (args.save_card_dir) cliArgs.push("--save-card", resolve(String(args.save_card_dir)));
+    const t0 = Date.now();
+    await runRouteAInfer(cliArgs);
+    const info = await stat(wavPath);
+    const played = args.play ? await playLocalWav(wavPath) : false;
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              ok: true,
+              engine: "unithroat-route-a-fdtd",
+              wav_path: wavPath,
+              bytes: info.size,
+              render_ms: Date.now() - t0,
+              ref_audio_path: refPath,
+              played,
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  }
+
+  if (name === "physical_mimic") {
+    const inPath = resolve(String(args.input_audio_path ?? "").trim());
+    if (!(await fileExists(inPath))) throw new Error(`Input audio not found: ${inPath}`);
+    const stem = await resolveOutputStem(args.output_path, "mimic");
+    const wavPath = `${stem}.wav`;
+    const t0 = Date.now();
+    await runRouteAInfer(["--mode", "mimic", "--in", inPath, "--out", wavPath]);
+    const info = await stat(wavPath);
+    const played = args.play ? await playLocalWav(wavPath) : false;
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              ok: true,
+              engine: "unithroat-route-a-fdtd",
+              wav_path: wavPath,
+              bytes: info.size,
+              render_ms: Date.now() - t0,
+              input_audio_path: inPath,
+              played,
             },
             null,
             2,
@@ -306,7 +504,9 @@ async function handleToolCall(name, args = {}) {
     if (!text) throw new Error("`text` must be a non-empty string.");
     if (text.length > 2000) throw new Error("`text` must be <= 2000 characters.");
 
-    const voiceRaw = String(args.voice ?? "female").trim();
+    const voiceRaw = String(args.voice ?? "en_01").trim();
+    const voiceLow = voiceRaw.toLowerCase();
+    const routeAVoice = ROUTE_A_VOICES[voiceLow] ? voiceLow : ROUTE_A_ALIASES[voiceLow] || null;
     const emotion = VALID_EMOTIONS.has(String(args.emotion ?? "neutral"))
       ? String(args.emotion ?? "neutral")
       : "neutral";
@@ -314,10 +514,46 @@ async function handleToolCall(name, args = {}) {
     const stem = await resolveOutputStem(args.output_path, "speak");
     const wavPath = `${stem}.wav`;
 
+    // Prefer Pure-Physical Route A EN v1 engine when available and using a Route A voice.
+    if (routeAVoice && emotion === "neutral") {
+      try {
+        const t0 = Date.now();
+        const nfe = Number(args.nfe) === 1 ? "1" : "4";
+        const seed = Number.isFinite(Number(args.seed)) ? String(Math.round(Number(args.seed))) : "303";
+        await runRouteAInfer(["--mode", "tts", "--text", text, "--voice", routeAVoice, "--nfe", nfe, "--seed", seed, "--out", wavPath]);
+        const info = await stat(wavPath);
+        const played = args.play ? await playLocalWav(wavPath) : false;
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                {
+                  ok: true,
+                  engine: "unithroat-route-a-fdtd",
+                  wav_path: wavPath,
+                  bytes: info.size,
+                  render_ms: Date.now() - t0,
+                  voice: routeAVoice,
+                  played,
+                },
+                null,
+                2,
+              ),
+            },
+          ],
+        };
+      } catch {
+        // Gracefully fall back to native chimera CLI if Python/onnxruntime is not installed locally.
+      }
+    }
+
     let body = "female";
     let profilePath = null;
     if (VALID_BODIES.has(voiceRaw)) {
       body = voiceRaw;
+    } else if (routeAVoice) {
+      body = ROUTE_A_VOICES[routeAVoice].gender;
     } else {
       const candidate = join(CHAR_VOICES_DIR, `${sanitizeStem(voiceRaw, "")}.voice.json`);
       if (await fileExists(candidate)) {
@@ -347,6 +583,7 @@ async function handleToolCall(name, args = {}) {
           text: JSON.stringify(
             {
               ok: true,
+              engine: "unithroat-fdtd",
               wav_path: wavPath,
               bytes: info.size,
               render_ms: Date.now() - t0,

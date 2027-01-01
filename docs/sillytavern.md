@@ -28,17 +28,17 @@ In SillyTavern, open **Extensions (cube icon) → TTS**:
 | **Provider Endpoint** | `http://127.0.0.1:8780/v1/audio/speech` *(full path including `/v1/audio/speech`)* |
 | **API Key** | Leave empty or set any placeholder (e.g. `local`) |
 | **Model** | `unithroat` *(or leave default `tts-1`)* |
-| **Available Voices** | `nova,shimmer,onyx,fable,alloy,echo,baritone,crisp_tenor,warm_alto,breathy_soprano,nasal_narrator,child,zh_qinghe,zh_chenye,ja_haruka,ja_kenji` |
+| **Available Voices** | `en_01,en_02,en_03,en_04,en_05,en_06,en_07,en_08,nova,shimmer,onyx,fable,alloy,echo,baritone,crisp_tenor,warm_alto,breathy_soprano,nasal_narrator,child,zh_qinghe,zh_chenye,ja_haruka,ja_kenji` |
 | **Speed** | `1.0` *(accepts SillyTavern's full `0.25–4.0` slider; clamped internally to `0.5–1.8`)* |
 
-3. Under **Voice Map**, assign any character to a distinct voice (e.g. `baritone` for a gruff knight, `breathy_soprano` or `nova` for a companion, `nasal_narrator` for the narrator, `ja_haruka` for Japanese characters).
+3. Under **Voice Map**, assign any character to a distinct voice (e.g. `en_01`–`en_08` / `maya`–`reid` for Pure-Physical Route A EN v1 studio voices, `baritone` for a gruff knight, `ja_haruka` for Japanese characters).
 4. Click the preview icon next to any voice to hear it immediately.
 
 ---
 
-## 3. Built-in 6-Character Physical Voice Pack (`~400 B` each)
+## 3. Built-in 8 Route A EN v1 Cards + 6-Character Legacy Pack
 
-The server auto-preloads 6 original character vocal-tract profiles from [`examples/character_voices/`](../examples/character_voices/README.md):
+Route A EN v1 includes 8 ready-to-use 32 kHz vocal-tract voice cards (`en_01` Maya, `en_02` Arthur, `en_03` Clara, `en_04` Owen, `en_05` Iris, `en_06` Leo, `en_07` Elena, `en_08` Reid). The server also auto-preloads 6 legacy character profiles from [`examples/character_voices/`](../examples/character_voices/README.md):
 
 ```text
 iron_commander,velvet_rogue,arcane_scholar,bright_companion,cyber_dispatcher,young_alchemist
@@ -48,13 +48,13 @@ Append any of these IDs to SillyTavern's **Available Voices** list (or paste [`e
 
 ---
 
-## 4. Give Any Character a Custom ~700 B Cloned Voice
+## 4. Give Any Character a Custom 3-Second Cloned Voice
 
-Register a 2–15 second reference clip locally (zero audio samples stored in the engine — only 87 physical vocal-tract geometry parameters):
+Register a 3-second reference clip locally in-process via `mel_enroll.onnx` (produces a portable `VoiceAssetCard` driving the 78-D FDTD vocal tract):
 
 ```bash
 curl -X POST http://127.0.0.1:8780/v1/voices/clone \
-  -F "file=@character_ref.wav" -F "mode=fast" -F "name=captain_thorne"
+  -F "file=@character_ref_3s.wav" -F "name=captain_thorne"
 ```
 
 Append the returned `voice_id` to SillyTavern's **Available Voices** comma-separated list, then pick it in **Voice Map**.

@@ -49,7 +49,7 @@ code --add-mcp '{"name":"unithroat","command":"node","args":["/ABS/PATH/TO/UniTh
 ### Codex CLI (`~/.codex/config.toml`)
 
 ```toml
-[mcp_servers.universal_throat]
+[mcp_servers.unithroat]
 command = "node"
 args = ["/ABS/PATH/TO/UniThroat/tools/mcp-server/server.mjs"]
 ```
@@ -60,10 +60,12 @@ args = ["/ABS/PATH/TO/UniThroat/tools/mcp-server/server.mjs"]
 
 | Tool | What It Does | Example Arguments |
 | :--- | :--- | :--- |
-| **`speak`** | Offline zero-GPU speech synthesis (human bodies + 6 character voices + 5 emotions) | `{"text": "Every sound comes from air and geometry.", "voice": "velvet_rogue", "emotion": "happy", "play": true}` |
+| **`speak`** | Offline zero-GPU speech synthesis — defaults to **Pure-Physical Route A EN v1** (8 voice cards `en_01`–`en_08` / `maya`–`reid`, 32 kHz FDTD, zero neural vocoder), with legacy `chimera` fallback for `zh`/`ja` & character voices | `{"text": "Every sound comes from air and geometry.", "voice": "en_01", "play": true}` |
+| **`clone_voice`** | **3-second physical voice cloning** (`mel_enroll.onnx`) — extracts a portable `VoiceAssetCard` from a short WAV clip and synthesizes new text through the FDTD vocal tract | `{"ref_audio_path": "/path/to/ref_3s.wav", "text": "Air and geometry.", "play": true}` |
+| **`physical_mimic`** | **Voice X-Ray** — decomposes input speech via `b2_stft_analyzer` into 78-D vocal-tract anatomy & articulatory trajectories and reconstructs it through the pure FDTD engine | `{"input_audio_path": "/path/to/input.wav", "play": true}` |
 | **`creature_call`** | Zero-sample cross-species vocalizations & singing across 8 living species (`cat`, `wolf`/`dog`, `songbird`, `frog`, `seal`, `elephant`, `elk`, `alligator`) | `{"species": "cat", "call": "chirp", "play": true}` or `{"species": "dog", "call": "melody:jingle", "bpm": 132}` |
 | **`beatbox`** | Pure-FDTD vocal beatbox synthesis | `{"preset": "boom-bap", "body": "male", "bpm": 96, "bars": 2}` |
-| **`list_voices_and_species`** | Returns all available bodies, 6 `~400 B` character `.voice.json` voices, emotions, and all 8 living species + call IDs | `{}` |
+| **`list_voices_and_species`** | Returns Route A EN v1 readiness + 8 voice cards (`en_01`–`en_08`), legacy character voices, emotions, and all 8 living species + call IDs | `{}` |
 
 ---
 
@@ -84,7 +86,9 @@ docker run --rm --entrypoint node unithroat-mcp /app/tools/mcp-server/test.mjs
 
 ## 5. Environment Variables (Optional)
 
-- `CHIMERA_BIN`: Explicit path to a custom `chimera` CLI binary.
+- `UT_CLEAN_BIN`: Explicit path to the Pure-Physical Route A `ut-clean` Rust binary (defaults to `engine/target/release/ut-clean`).
+- `UT_PYTHON`: Python 3 interpreter with `numpy`, `scipy`, and `onnxruntime` for Route A EN v1 inference (defaults to `python3`).
+- `CHIMERA_BIN`: Explicit path to a custom `chimera` CLI binary (used for `creature_call`, `beatbox`, and `zh`/`ja` fallback).
 - `UT_MCP_OUT_DIR`: Directory for rendered `.wav` files when `output_path` is omitted (defaults to `$TMPDIR/unithroat-mcp`).
 
 👉 Want to build multi-agent pet dialogue or embodied voice agents on top of this? Join **[RFC #1049](https://github.com/babysor/UniThroat/issues/1049)**!

@@ -76,11 +76,19 @@ try {
 
   const list = await rpc("tools/list");
   const names = list.result.tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ["beatbox", "creature_call", "list_voices_and_species", "speak"]);
+  assert.deepEqual(names, [
+    "beatbox",
+    "clone_voice",
+    "creature_call",
+    "list_voices_and_species",
+    "physical_mimic",
+    "speak",
+  ]);
 
   const catalog = await rpc("tools/call", { name: "list_voices_and_species", arguments: {} });
   assert.ok(!catalog.result.isError, `list_voices_and_species failed: ${JSON.stringify(catalog.result)}`);
   const catJson = JSON.parse(catalog.result.content[0].text);
+  assert.equal(Object.keys(catJson.route_a_voices).length, 8, "Expected 8 Pure-Physical Route A EN v1 voice cards");
   assert.ok(catJson.character_voices.length >= 6, "Expected >= 6 character voices");
 
   const catRes = await rpc("tools/call", {
@@ -94,19 +102,47 @@ try {
 
   const spkRes = await rpc("tools/call", {
     name: "speak",
-    arguments: { text: "Air and geometry.", voice: "female" },
+    arguments: { text: "Air and geometry.", voice: "en_01" },
   });
   assert.ok(!spkRes.result.isError, `speak failed: ${JSON.stringify(spkRes.result)}`);
   const spkData = JSON.parse(spkRes.result.content[0].text);
   createdFiles.push(spkData.wav_path);
   assertNonSilentWav(await readFile(spkData.wav_path), "speak");
 
+  let mimicBytes = 0;
+  let cloneBytes = 0;
+  if (catJson.route_a_en_v1_ready && spkData.engine === "unithroat-route-a-fdtd") {
+    const mimicRes = await rpc("tools/call", {
+      name: "physical_mimic",
+      arguments: { input_audio_path: spkData.wav_path },
+    });
+    assert.ok(!mimicRes.result.isError, `physical_mimic failed: ${JSON.stringify(mimicRes.result)}`);
+    const mimicData = JSON.parse(mimicRes.result.content[0].text);
+    createdFiles.push(mimicData.wav_path);
+    assertNonSilentWav(await readFile(mimicData.wav_path), "physical_mimic");
+    mimicBytes = mimicData.bytes;
+
+    const cloneRes = await rpc("tools/call", {
+      name: "clone_voice",
+      arguments: { ref_audio_path: spkData.wav_path, text: "Cloned in three seconds." },
+    });
+    assert.ok(!cloneRes.result.isError, `clone_voice failed: ${JSON.stringify(cloneRes.result)}`);
+    const cloneData = JSON.parse(cloneRes.result.content[0].text);
+    createdFiles.push(cloneData.wav_path);
+    assertNonSilentWav(await readFile(cloneData.wav_path), "clone_voice");
+    cloneBytes = cloneData.bytes;
+  }
+
   console.log("MCP E2E TEST PASSED:", {
     tools: names,
+    routeAReady: catJson.route_a_en_v1_ready,
+    speakEngine: spkData.engine,
     catChirpBytes: catData.bytes,
     catChirpMs: catData.render_ms,
     speakBytes: spkData.bytes,
     speakMs: spkData.render_ms,
+    mimicBytes,
+    cloneBytes,
   });
 } finally {
   child.kill();

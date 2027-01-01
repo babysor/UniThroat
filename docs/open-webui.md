@@ -48,17 +48,18 @@ Click **Save**, then click the speaker icon under any LLM response to hear it sy
 
 ## Built-in Voices & OpenAI Aliases
 
-UniThroat maps standard OpenAI voice names automatically, plus exposes native EN / ZH / JA studio profiles and custom `~700 B` cloned voices:
+UniThroat defaults to **Pure-Physical Route A EN v1** (8 built-in 32 kHz voice cards `en_01`–`en_08` / `maya`–`reid`, zero neural vocoder), maps standard OpenAI voice names automatically, and keeps ZH / JA fallback + custom cloned voices:
 
-| OpenAI Alias | UniThroat Voice | Style / Language |
+| OpenAI Alias | UniThroat Route A Voice | Style / Language |
 | :--- | :--- | :--- |
-| `nova` *(recommended)* | `fa` | Bright studio female (EN) |
-| `shimmer` | `fc` | Clear studio female (EN) |
-| `onyx` | `ml` | Warm baritone male (EN) |
-| `fable` | `mf` | Studio male (EN) |
-| `alloy` / `echo` | `female` / `male` | Base physical vocal tracts |
-| — | `zh_qinghe` / `zh_chenye` | Mandarin (`CHCL0003` CJK LoRA; `zh_female`/`zh_male` aliases supported) |
-| — | `ja_haruka` / `ja_kenji` | Japanese (`CHCL0003` CJK LoRA) |
+| `nova` / `alloy` *(recommended)* | `en_01` (`maya`) | Studio female — Route A EN v1 |
+| `echo` / `onyx` | `en_02` (`arthur`) | Studio male — Route A EN v1 |
+| `shimmer` | `en_03` (`clara`) | Studio female — Route A EN v1 |
+| `fable` | `en_04` (`owen`) | Studio male — Route A EN v1 |
+| `sage` / `ash` | `en_05` (`iris`) / `en_06` (`leo`) | Studio female / male — Route A EN v1 |
+| — | `en_07` (`elena`) / `en_08` (`reid`) | Studio female / male — Route A EN v1 |
+| — | `zh_qinghe` / `zh_chenye` | Mandarin (`chimera` fallback; `zh_female`/`zh_male` aliases supported) |
+| — | `ja_haruka` / `ja_kenji` | Japanese (`chimera` fallback) |
 
 List all available voices (including any custom clones):
 ```bash
@@ -67,13 +68,20 @@ curl http://127.0.0.1:8780/v1/voices
 
 ---
 
-## Bonus: Clone a Custom Voice in 5 Seconds (~700 B `.voice.json`)
+## Bonus: Clone a Voice in 3 Seconds or Reconstruct Speech
 
-Register a local voice profile and use its returned `voice_id` directly as Open WebUI's **TTS Voice**:
+Register a local 3-second voice card in-process via `mel_enroll.onnx` and use its returned `voice_id` directly as Open WebUI's **TTS Voice**:
 
 ```bash
 curl -X POST http://127.0.0.1:8780/v1/voices/clone \
-  -F "file=@reference.wav" -F "mode=fast" -F "name=my_assistant"
+  -F "file=@reference_3s.wav" -F "name=my_assistant"
 ```
 
-Every cloned profile is stored as pure physical vocal-tract geometry (`~700 B`) — zero audio samples leave your machine.
+You can also decompose any speech clip into 78-D vocal-tract trajectories and reconstruct it via FDTD with **`POST /v1/audio/mimic`**:
+
+```bash
+curl -X POST http://127.0.0.1:8780/v1/audio/mimic \
+  -F "file=@speech.wav" --output mimic.wav
+```
+
+Every cloned card is stored locally — zero audio samples leave your machine.
