@@ -131,12 +131,51 @@ function htmlRoutingPlugin(): Plugin {
   };
 }
 
+function ga4HtmlInjectPlugin(): Plugin {
+  const gaId = (process.env.VITE_GA4_ID ?? "").trim();
+  const isGa4 = /^G-[A-Z0-9]{6,16}$/i.test(gaId);
+  const isGtm = /^GTM-[A-Z0-9]{5,12}$/i.test(gaId);
+  const snippet = isGa4
+    ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${gaId}"></script>\n` +
+      `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}` +
+      `gtag('js',new Date());gtag('config','${gaId}',{anonymize_ip:true});</script>`
+    : isGtm
+      ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});` +
+        `var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;` +
+        `j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);` +
+        `})(window,document,'script','dataLayer','${gaId}');</script>`
+      : "";
+
+  const injectIntoFile = (filePath: string) => {
+    if (!snippet || !fs.existsSync(filePath)) return;
+    const html = fs.readFileSync(filePath, "utf8");
+    if (html.includes(gaId) || !/<\/head>/i.test(html)) return;
+    fs.writeFileSync(filePath, html.replace(/<\/head>/i, `    ${snippet}\n  </head>`));
+  };
+
+  return {
+    name: "chimera-ga4-html-inject",
+    closeBundle() {
+      if (!snippet) return;
+      const distDir = path.resolve(process.cwd(), "dist");
+      const targets = [
+        path.join(distDir, "index.html"),
+        path.join(distDir, "pet-voice-clone", "index.html"),
+        path.join(distDir, "mcp-tts", "index.html"),
+        path.join(distDir, "offline-rust-tts", "index.html"),
+        path.join(distDir, "playable-voice", "index.html"),
+      ];
+      for (const file of targets) injectIntoFile(file);
+    },
+  };
+}
+
 export default defineConfig({
   base: process.env.VITE_BASE || "/",
   define: {
     __UT_DATA_VERSIONS__: JSON.stringify(computeDataVersions()),
   },
-  plugins: [react(), htmlRoutingPlugin(), yearEnd()],
+  plugins: [react(), htmlRoutingPlugin(), ga4HtmlInjectPlugin(), yearEnd()],
   worker: { format: "es" },
   build: {
     target: "es2022",
