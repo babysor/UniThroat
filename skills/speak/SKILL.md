@@ -17,7 +17,17 @@ Synthesize 48 kHz WAV audio 100% locally using **Universal Throat** — a zero-a
 
 ## Prerequisites
 
-Clone Universal Throat shallowly (saves ~420 MB) and build the release CLI once:
+Option A — **Zero-clone Docker** (no Git clone, no Rust, no GPU):
+
+```bash
+# OpenAI-compatible local TTS server (http://127.0.0.1:8780/v1/audio/speech)
+docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest
+
+# Or zero-GPU stdio MCP server (Official MCP Registry: io.github.babysor/universal-throat)
+claude mcp add universal-throat -- docker run --rm -i ghcr.io/babysor/universal-throat-mcp:latest
+```
+
+Option B — **Local prebuilt CLI (`v2.0.2`, no Rust required)** via shallow clone (saves ~420 MB):
 
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
@@ -25,7 +35,7 @@ cd UniversalThroat
 ./tools/quickstart.sh
 ```
 
-*(Requires Rust `cargo` from https://rustup.rs. No Python packages, GPU, or API keys are needed for native CLI rendering.)*
+*(Auto-fetches SHA-256 verified prebuilt `v2.0.2` binaries for Linux/macOS/Windows — no Rust toolchain, Python packages, GPU, or API keys are needed for native CLI or MCP rendering.)*
 
 ## Usage
 
