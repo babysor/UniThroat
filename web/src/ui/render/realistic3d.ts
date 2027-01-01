@@ -15,11 +15,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
-import { NEUTRAL, restTip } from "../../wasm/engine.ts";
 import type { TelemetryMessage } from "../../worklet/protocol.ts";
-import type { VoiceModel } from "../analysis.ts";
 import { pressureLevel } from "../colors.ts";
 import { faceHandles, type FaceView, type ViewFlags } from "./anatomy.ts";
+import { NEUTRAL, type AnatomyModel } from "./profile.ts";
 import type { BiomechTelemetry, CalloutItem } from "./realisticHud.ts";
 import { applyBioSSS, createBioEnvMap, makeBoneMaps, makeGlandMaps, makeMuscleMaps, makeTongueMaps } from "./bioMaterials.ts";
 import { bakeBioVertexAO, generateBioUVs, subdivideLoop } from "./meshTools.ts";
@@ -27,7 +26,7 @@ import { BioTranslucentTract } from "./translucentTract.ts";
 import { AnatomyPartsOverlay3D, type PartAnchor3D } from "./partsOverlay3d.ts";
 import { VoiceAccessories3D } from "./voiceAccessories.ts";
 
-const REST_TIP = restTip(NEUTRAL.jaw, NEUTRAL.tbX, NEUTRAL.tbY);
+const REST_TIP = { x: NEUTRAL.ttX, y: NEUTRAL.ttY };
 
 /** GLB unit -> CHIMERA body cm alignment (BodyParts3D 4.3 scale=0.034 mm^-1 -> ~2.82 cm/unit). */
 const BP3D_SCALE = 2.82;
@@ -602,7 +601,7 @@ export class RealisticAnatomy3D {
   }
 
   /** Sculptural 3/4 oblique camera framing centered on the CT tongue + translucent throat, mouth & nasal cavity. */
-  poses(model: VoiceModel): { target: THREE.Vector3; side: THREE.Vector3; home: THREE.Vector3 } {
+  poses(model: AnatomyModel): { target: THREE.Vector3; side: THREE.Vector3; home: THREE.Vector3 } {
     const k = model.tract.scale;
     const center = new THREE.Vector3(2.9 * k, 6.45 * k, 0);
     const dist = 27.2 * k;
@@ -625,7 +624,7 @@ export class RealisticAnatomy3D {
     return [(p.x * 0.5 + 0.5) * this.width, (0.5 - p.y * 0.5) * this.height];
   }
 
-  faceView(model: VoiceModel, f: HumanFrame, a: HumanArtic): FaceView {
+  faceView(model: AnatomyModel, f: HumanFrame, a: HumanArtic): FaceView {
     const lips = faceHandles(model, f, a).find((h) => h.id === "lips")!.pos;
     const [lx, ly] = this.project(lips.x, lips.y, 0);
     const [lx2, ly2] = this.project(lips.x + 1, lips.y, 0);
@@ -671,7 +670,7 @@ export class RealisticAnatomy3D {
   }
 
   update(
-    model: VoiceModel,
+    model: AnatomyModel,
     f: HumanFrame,
     a: HumanArtic,
     tele: TelemetryMessage | null,

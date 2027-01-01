@@ -2,8 +2,66 @@ import { yearEnd } from "./year-end/plugin.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+
+const ROUTE_A_WEIGHTS_DIR = fileURLToPath(new URL("../weights", import.meta.url));
+const ROUTE_A_WEIGHT_FILES = [
+  "models.json",
+  "b2_stft_analyzer.onnx",
+  "c1_prosody.onnx",
+  "c2_renderer.onnx",
+  "mel_enroll.onnx",
+] as const;
+const ROUTE_A_WEIGHT_SET = new Set<string>(ROUTE_A_WEIGHT_FILES);
+
+/** Serve ../weights/*.onnx + models.json at <base>/ut-clean/ in dev/preview and copy them to dist/ut-clean/ on build. */
+function routeAWeightsPlugin(): Plugin {
+  const middleware = (
+    req: { url?: string },
+    res: {
+      statusCode: number;
+      setHeader(name: string, value: string | number): void;
+      end(chunk?: string): void;
+    },
+    next: () => void,
+  ) => {
+    const pathname = (req.url ?? "").split("?")[0];
+    const match = /(?:^|\/)ut-clean\/([^/]+)$/.exec(pathname);
+    if (!match || !ROUTE_A_WEIGHT_SET.has(match[1])) return next();
+    const filePath = path.join(ROUTE_A_WEIGHTS_DIR, match[1]);
+    if (!fs.existsSync(filePath)) return next();
+    const stat = fs.statSync(filePath);
+    res.statusCode = 200;
+    res.setHeader(
+      "Content-Type",
+      match[1].endsWith(".json") ? "application/json; charset=utf-8" : "application/octet-stream",
+    );
+    res.setHeader("Content-Length", stat.size);
+    fs.createReadStream(filePath).pipe(res as unknown as NodeJS.WritableStream);
+  };
+
+  return {
+    name: "universal-throat-route-a-weights",
+    configureServer(server) {
+      server.middlewares.use(middleware);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(middleware);
+    },
+    writeBundle() {
+      const targetDir = path.resolve(process.cwd(), "dist", "ut-clean");
+      fs.mkdirSync(targetDir, { recursive: true });
+      for (const file of ROUTE_A_WEIGHT_FILES) {
+        const src = path.join(ROUTE_A_WEIGHTS_DIR, file);
+        if (fs.existsSync(src)) {
+          fs.cpSync(src, path.join(targetDir, file));
+        }
+      }
+    },
+  };
+}
 
 /** Compute short content hashes for all files in public/data so updated models bust browser Cache API & CDN automatically. */
 function computeDataVersions(): Record<string, string> {
@@ -175,7 +233,7 @@ export default defineConfig({
   define: {
     __UT_DATA_VERSIONS__: JSON.stringify(computeDataVersions()),
   },
-  plugins: [react(), htmlRoutingPlugin(), ga4HtmlInjectPlugin(), yearEnd()],
+  plugins: [react(), htmlRoutingPlugin(), routeAWeightsPlugin(), ga4HtmlInjectPlugin(), yearEnd()],
   worker: { format: "es" },
   build: {
     target: "es2022",

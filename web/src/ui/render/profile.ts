@@ -7,7 +7,22 @@
 import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
 import type { Vec } from "./geom.ts";
 import { rotateAbout, dist, catmullRom } from "./geom.ts";
-import type { VoiceModel } from "../analysis.ts";
+
+/** The drawing needs only geometry and the mapping from tube nodes to centimetres. */
+export interface AnatomyModel {
+  frame(a: HumanArtic): HumanFrame;
+  nodeS(phLen: number, orLen: number): Float64Array;
+  branchS(node: number, phLen?: number, orLen?: number): number;
+  readonly tract: { readonly scale: number; P(x: number, y: number): Vec };
+  readonly bodyParams: { readonly pharynx: number; readonly lipWidth: number; readonly openPhase: number };
+}
+
+/** Static template coordinates for the midsagittal vocal tract. Loading a drawing must not initialise the voice engine. */
+export const NEUTRAL: Readonly<HumanArtic> = {
+  jaw: 0.6, tbX: 2.9, tbY: 6.85, ttX: 6.45, ttY: 7.3, ttCurl: 0, root: 0,
+  lipAp: 0.7, lipProt: 0.2, lipWidth: 0.5, labiodental: 0, velum: -0.15,
+  larynx: 0, epilarynx: 0, ventricular: 0, lateral: 0, dorsum: 0,
+};
 
 /** the visible part of the head, in body cm */
 export const VIEW = { x0: -7.5, x1: 10.25, y0: -4.55, y1: 19.9 };
@@ -15,7 +30,7 @@ export const VIEW = { x0: -7.5, x1: 10.25, y0: -4.55, y1: 19.9 };
 /** Body-space outlines for one frame. */
 export interface Profile {
   f: HumanFrame;
-  model: VoiceModel;
+  model: AnatomyModel;
   skinLower: Vec[];
   skinUpper: Vec[];
   inset: Vec[];
@@ -44,13 +59,13 @@ export interface Profile {
 }
 
 /** the jaw's rotation (radians, about the condyle) for an opening at the incisors */
-export function jawAngle(model: VoiceModel, jaw: number): number {
+export function jawAngle(model: AnatomyModel, jaw: number): number {
   const t = model.tract;
   return (-Math.max(-0.2, Math.min(3, jaw)) * t.scale) / dist(t.P(-2.5, 10.5), t.P(6.95, 7.75));
 }
 
 /** template point → body point carried by the jaw */
-export function jawFn(model: VoiceModel, a: HumanArtic): (x: number, y: number) => Vec {
+export function jawFn(model: AnatomyModel, a: HumanArtic): (x: number, y: number) => Vec {
   const t = model.tract;
   const condyle = t.P(-2.5, 10.5);
   const phi = jawAngle(model, a.jaw);
@@ -91,13 +106,13 @@ function roundRect(p0: Vec, p1: Vec, r: number): Vec[] {
 export const wallX = (y: number) => -1.2 - 0.025 * y;
 
 /** facial profile in true body coordinates (the tract's P() compresses the oral region's x, which would flatten the nose) */
-export function bodyPoint(model: VoiceModel): (x: number, y: number) => Vec {
+export function bodyPoint(model: AnatomyModel): (x: number, y: number) => Vec {
   const k = model.tract.scale;
   const ph = model.bodyParams.pharynx;
   return (x: number, y: number): Vec => ({ x: x * k, y: (y < 7 ? 7 - (7 - y) * ph : y) * k });
 }
 
-export function buildProfile(model: VoiceModel, f: HumanFrame, a: HumanArtic): Profile {
+export function buildProfile(model: AnatomyModel, f: HumanFrame, a: HumanArtic): Profile {
   const t = model.tract;
   const P = (x: number, y: number) => t.P(x, y);
   const J = jawFn(model, a);

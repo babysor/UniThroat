@@ -2,7 +2,7 @@
 
 **English** · [简体中文](docs/README_ZH.md) · [日本語](docs/README_JA.md)
 &nbsp;&nbsp;|&nbsp;&nbsp;
-[Live Studio](https://babysor.github.io/UniversalThroat/) · [Quick Start](#quick-start) · [Integrations](#integrations) · [Architecture](#architecture)
+[Live Studio](https://babysor.github.io/UniversalThroat/) · [Release Notes 1.0](docs/RELEASE_NOTES_v1.0.md) · [Quick Start](#quick-start) · [Integrations](#integrations) · [Architecture](#architecture)
 
 <br />
 
@@ -22,6 +22,7 @@ Real-time 3D physical vocal tract in **Rust, WASM SIMD128 &amp; WebGPU** — **1
 
 <sub>
 Jump straight into the browser studio:
+<a href="https://babysor.github.io/UniversalThroat/?mode=en-v1"><strong>EN v1 Pure-Physical (NEW)</strong></a> ·
 <a href="https://babysor.github.io/UniversalThroat/?mode=speak">Speak &amp; 5s Clone</a> ·
 <a href="https://babysor.github.io/UniversalThroat/?mode=sing">Play the Voice (67 B)</a> ·
 <a href="https://babysor.github.io/UniversalThroat/?duet=newyear&amp;lang=en">2027 Cat × Dog Duet</a> ·
@@ -40,8 +41,8 @@ Jump straight into the browser studio:
 
 Instead of predicting waveforms through gigabytes of neural weights, **Universal Throat** solves a deterministic **96–192 kHz branched staggered-grid FDTD airway** (lungs, dynamic zipper glottis or dual-voice avian syrinx, soft-tissue walls, side cavities, tongue, jaw, and lips):
 
-- **Pure-Physics V7 English (~12 MB on-demand):** `0 B` neural post-filter (`0.42%` held16 WER), plus offline **Mandarin**, **Japanese**, and arbitrary **IPA** with zero server or GPU required.
-- **5-Second Physical Voice Cloning (`~700 B .voice.json`):** Runs locally in your browser via WebGPU (`97.2%` studio Top-1 ID) — portable anatomy parameters, zero audio clips.
+- **NEW — EN v1 Pure-Physical Route A (`?mode=en-v1` · [Release Notes 1.0](docs/RELEASE_NOTES_v1.0.md)):** End-to-end zero-vocoder English TTS (`c1_prosody.onnx` 12 MB + `c2_renderer.onnx` 28 MB), **3-second zero-shot voice cloning** (`mel_enroll.onnx` 5.1 MB → portable `18 KB` `VoiceAssetCard`), **acoustic-to-physical mimic** (`b2_stft_analyzer.onnx` 14 MB), and a live **78-D Physical Anatomy Lab** driving a `159 KB` zero-alloc Rust/WASM 64 kHz FDTD vocal tract — MIT open weights included in [`weights/`](weights/), [`engine/`](engine/), and [`brain/`](brain/).
+- **Multi-Language Offline Studio:** Default pure-physics V7 English (~12 MB on-demand, `0.42%` held16 WER), plus offline **Mandarin**, **Japanese**, arbitrary **IPA**, and 5-second WebGPU physical voice cloning (`~700 B .voice.json`, `97.2%` studio Top-1 ID).
 - **Playable Live Instrument (`67 B` gesture files):** Pinch lips (`M`), round (`O`), or seal the nasal port (`X`) mid-syllable with deterministic audio-thread replay ([`Atlas-Hum.json`](docs/examples/Atlas-Hum.json)).
 - **Beyond Human & Agent-Ready:** Pure-FDTD beatbox, **8 living species / 15 cat & dog breeds**, **≤15s pet video upload & auto-trim cloning** (with multi-sample fusion + offline Acoustic X-Ray Decoder), **26-expression composable [Open Pet Ethogram](docs/pet-ethogram.md)** (`ekekek`, `purr-meow`, Husky `woo-wah-roo`, play-sneeze, panting, L/R syrinx duet), **live dual-worklet Cat × Dog duet & dialogue** ([`?duet=jingle`](https://babysor.github.io/UniversalThroat/?duet=jingle&lang=en)), and **[Agent Cross-Species Throat RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)**.
 
@@ -85,12 +86,25 @@ Instead of predicting waveforms through gigabytes of neural weights, **Universal
 
 > Use `--depth 1` to skip legacy history and save ~420 MB.
 
-### 1. Native CLI (30 Seconds, No Rust Required)
-Prebuilt binaries for Linux (`x86_64`), macOS (`arm64` / `x86_64`), and Windows (`x86_64`) are verified by SHA-256 automatically:
+### 1. EN v1 Pure-Physical Route A (TTS · 3s Voice Clone · Physical Mimic)
+Build the standalone zero-allocation Rust FDTD engine (`engine/`) and run inference with the bundled MIT ONNX weights (`weights/`):
 
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
+(cd engine && cargo test --release && cargo build --release --bin ut-clean)
+pip install -e brain
+
+# Preset TTS (en_01..en_08), 3-second zero-shot cloning, or acoustic-to-physical mimic:
+python -m universal_throat.infer --mode tts --text "Every sound comes from air and geometry." --voice en_01 --out tts.wav
+python -m universal_throat.infer --mode clone --text "Cloned into a physical throat." --ref speaker_3s.wav --out cloned.wav
+python -m universal_throat.infer --mode mimic --in web/public/ut-clean/demos/demo_f01.wav --out mimic.wav
+```
+
+### 2. Multi-Language Native CLI (30 Seconds, No Rust Required)
+Prebuilt binaries for Linux (`x86_64`), macOS (`arm64` / `x86_64`), and Windows (`x86_64`) are verified by SHA-256 automatically:
+
+```bash
 ./tools/quickstart.sh          # macOS / Linux / Git Bash -> quickstart.wav
 # Windows PowerShell: .\tools\quickstart.ps1
 ```
@@ -103,7 +117,7 @@ python3 examples/character_voices/render_scene.py   # 6 distinct ~400 B voices +
 ```
 
 <a id="rest-api"></a>
-### 2. OpenAI-Compatible Local TTS API (Zero GPU)
+### 3. OpenAI-Compatible Local TTS API (Zero GPU)
 
 ```bash
 # Zero-clone 1-line Docker (CPU-only, Swagger UI at http://127.0.0.1:8780/docs):
@@ -130,7 +144,7 @@ node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --v
 ```
 
 <a id="integrations"></a>
-### 3. Ecosystem Integrations &amp; Local Dev
+### 4. Ecosystem Integrations &amp; Local Dev
 
 | Integration / Target | Command or Guide |
 | :--- | :--- |
@@ -140,7 +154,7 @@ node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --v
 | **AI Agent Voice Skill** *(Claude Code / Cursor / Codex)* | `npx skills add .` *(or `npx skills add babysor/UniversalThroat`)* |
 | **Offline Game NPC Batch Pack** | `python3 examples/batch_npc_voices.py` |
 | **DAW Plugin** *(CLAP / VST3 / AU)* | `cargo build --profile plugin -p chimera-plugin` |
-| **Local 3D Web Studio** *(Rust `wasm32` + Bun)* | `cd web && bun install && bun run dev` · `bun run test` |
+| **Local 3D Web Studio** *(Full + EN v1 Studio)* | `cd web && npm install && npm run dev` *(full Studio incl. `EN v1` tab)* · `npm run studio` *(standalone EN v1)* |
 
 <details>
 <summary><strong>REST API Endpoints &amp; Voice Cloning CLI</strong></summary>
@@ -206,6 +220,9 @@ cargo run --release -p chimera --example bench
 Solved directly in CGS fluid mechanics ($\rho = 1.14\times 10^{-3}\,\text{g/cm}^3$, $c = 35\,000\,\text{cm/s}$, $\mu = 1.86\times 10^{-4}\,\text{P}$): dynamic Birkholz–Titze zipper glottis, $Re^2$ pitch-synchronous jet aspiration, branched staggered-grid FDTD with Borda–Carnot nonlinear loss, Ishizaka–Flanagan yielding walls + RC viscothermal loss, 650 Hz pharyngeal mucosal resonator, Kolmogorov turbulence + incisor sibilant source, nasal tract, bilateral piriform fossae, epiglottic vallecula, sphenoid sinus, and 3D finite-head baffle radiation.
 
 ### Repository Map
+- `engine/` — **EN v1 Pure-Physical Route A** standalone Rust FDTD vocal-tract solver (`rust_ut_clean` / `ut-clean` CLI + `159 KB` zero-alloc WASM ABI)
+- `brain/` — Inference-only Python neural brain (`universal_throat`: PyTorch forward reference, 78-D `physics_contract`, `VoiceAssetCard` I/O, ONNX Runtime CLI)
+- `weights/` — MIT-licensed FP16 ONNX checkpoints (`c1_prosody.onnx`, `c2_renderer.onnx`, `b2_stft_analyzer.onnx`, `mel_enroll.onnx`), `models.json`, and 8 preset EN voice cards
 - `crates/chimera/` — Core zero-allocation Rust FDTD vocal-tract engine, pure-physics V7 Unified, G2P, prosody, and 8-species bioacoustics
 - `crates/chimera-wasm/` — WASM SIMD128 C-ABI bridge for the Speak Web Worker &amp; AudioWorklet
 - `crates/chimera-cli/` — Native offline renderer, daemon, and acoustic diagnostics

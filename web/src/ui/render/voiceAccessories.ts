@@ -10,8 +10,7 @@
  */
 import * as THREE from "three";
 import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
-import type { VoiceModel } from "../analysis.ts";
-import { bodyPoint } from "./profile.ts";
+import { type AnatomyModel, bodyPoint } from "./profile.ts";
 
 export type AccessoryKind =
   | "pearl_set"        // zh_qinghe: 清禾 · 珍珠项链 + 珍珠耳坠
@@ -673,7 +672,7 @@ export class VoiceAccessories3D {
     this.style = style;
   }
 
-  update(presetId: string | null | undefined, model: VoiceModel, _f: HumanFrame, _a: HumanArtic, facing: 1 | -1): void {
+  update(presetId: string | null | undefined, model: AnatomyModel, _f: HumanFrame, _a: HumanArtic, facing: 1 | -1): void {
     const spec = getVoiceAccessory(presetId);
     if (!spec) {
       this.group.visible = false;
@@ -714,7 +713,7 @@ export class VoiceAccessories3D {
 export function drawVoiceAccessory2D(
   ctx: CanvasRenderingContext2D,
   presetId: string | null | undefined,
-  model: VoiceModel,
+  model: AnatomyModel,
   X: (p: { x: number; y: number }) => number,
   Y: (p: { x: number; y: number }) => number,
   scale: number,

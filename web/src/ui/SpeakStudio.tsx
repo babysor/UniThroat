@@ -1434,6 +1434,16 @@ export function SpeakStudio() {
           >
             {t.modeBeatboxShort}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={false}
+            className="st-mode-tab"
+            title="Pure-Physical Route A EN v1 · TTS, 3s Zero-Shot Voice Cloning, Physical Mimic & 78-D Anatomy Lab"
+            onClick={() => setMode("en-v1")}
+          >
+            {t.modeEnV1Short}
+          </button>
         </nav>
 
         <div className="st-right-bar">

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "universal-throat"
+version = "1.0.0"
+description = "Universal Throat EN v1 — Pure-Physical Neural Vocal-Tract Speech Synthesis Brain & CLI"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "soundfile>=0.12",
+    "onnxruntime>=1.18",
+]
+
+[project.optional-dependencies]
+torch = ["torch>=2.4"]
+
+[project.scripts]
+universal-throat = "universal_throat.infer:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["universal_throat*"]
+
+[tool.setuptools.package-data]
+universal_throat = ["data/cmudict.txt.gz", "data/CMUDICT-LICENSE.txt"]

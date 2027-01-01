@@ -12,10 +12,9 @@
 import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
 import type { Vec } from "./geom.ts";
 import type { TelemetryMessage } from "../../worklet/protocol.ts";
-import type { VoiceModel } from "../analysis.ts";
 import { V, heat, pressureLevel } from "../colors.ts";
 import { beam, beamPts, chaikin, dot, handle, label, ring, seg, type Pt } from "./vector.ts";
-import { buildProfile, Gaze, jawFn, VIEW, type Profile } from "./profile.ts";
+import { type AnatomyModel, buildProfile, Gaze, jawFn, VIEW, type Profile } from "./profile.ts";
 import { drawReadouts, type Slot } from "./readouts.ts";
 import { Expression } from "./expression.ts";
 import { drawVoiceAccessory2D } from "./voiceAccessories.ts";
@@ -31,7 +30,7 @@ export interface Handle {
 }
 
 /** where the articulators' handles sit (body cm) */
-export function faceHandles(model: VoiceModel, f: HumanFrame, a: HumanArtic): Handle[] {
+export function faceHandles(model: AnatomyModel, f: HumanFrame, a: HumanArtic): Handle[] {
   const t = model.tract;
   const J = jawFn(model, a);
   const lips = { x: (f.upperLip[6].x + f.lowerLip[6].x) / 2 + 0.15, y: (f.upperLip[6].y + f.lowerLip[6].y) / 2 };
@@ -47,7 +46,7 @@ export function faceHandles(model: VoiceModel, f: HumanFrame, a: HumanArtic): Ha
 
 /** What an overlay needs of a face view: where a body point lands on screen, and the scale there. */
 export interface FaceView {
-  handles(model: VoiceModel, f: HumanFrame, a: HumanArtic): Handle[];
+  handles(model: AnatomyModel, f: HumanFrame, a: HumanArtic): Handle[];
   X(p: Vec): number;
   Y(p: Vec): number;
   readonly pxPerCm: number;
@@ -204,12 +203,12 @@ export class AnatomyRenderer {
     return this.scale;
   }
 
-  handles(model: VoiceModel, f: HumanFrame, a: HumanArtic): Handle[] {
+  handles(model: AnatomyModel, f: HumanFrame, a: HumanArtic): Handle[] {
     return faceHandles(model, f, a);
   }
 
   // ------------------------------------------------------------------ geometry
-  private geometry(model: VoiceModel, f: HumanFrame, a: HumanArtic): Profile {
+  private geometry(model: AnatomyModel, f: HumanFrame, a: HumanArtic): Profile {
     if (this.geo && this.geo.f === f && this.geo.model === model) return this.geo;
     return (this.geo = buildProfile(model, f, a));
   }
@@ -240,7 +239,7 @@ export class AnatomyRenderer {
   // ------------------------------------------------------------------ main draw
   draw(
     ctx: CanvasRenderingContext2D,
-    model: VoiceModel,
+    model: AnatomyModel,
     f: HumanFrame,
     a: HumanArtic,
     tele: TelemetryMessage | null,
@@ -441,7 +440,7 @@ export class AnatomyRenderer {
     return values[best] ?? 0;
   }
 
-  private drawPressure(ctx: CanvasRenderingContext2D, model: VoiceModel, f: HumanFrame, tele: TelemetryMessage): void {
+  private drawPressure(ctx: CanvasRenderingContext2D, model: AnatomyModel, f: HumanFrame, tele: TelemetryMessage): void {
     const t = tele.t;
     const nodeS = model.nodeS(t.phLen, t.orLen);
     if (nodeS.length !== t.pressureRms.length) return;
@@ -451,7 +450,7 @@ export class AnatomyRenderer {
     }
   }
 
-  private drawParticles(ctx: CanvasRenderingContext2D, model: VoiceModel, f: HumanFrame, tele: TelemetryMessage, dt: number): void {
+  private drawParticles(ctx: CanvasRenderingContext2D, model: AnatomyModel, f: HumanFrame, tele: TelemetryMessage, dt: number): void {
     const t = tele.t;
     const nodeS = model.nodeS(t.phLen, t.orLen);
     const areas = new Float32Array(t.phAreas.length + t.orAreas.length);
@@ -490,7 +489,7 @@ export class AnatomyRenderer {
     path.forEach((pa, i) => beam(ctx, pa, "#ffe2a8", 1.1, { alpha: 0.16 + 0.2 * i }));
   }
 
-  private drawTurbulence(ctx: CanvasRenderingContext2D, model: VoiceModel, f: HumanFrame, tele: TelemetryMessage): void {
+  private drawTurbulence(ctx: CanvasRenderingContext2D, model: AnatomyModel, f: HumanFrame, tele: TelemetryMessage): void {
     const t = tele.t;
     if (!(t.noiseLevel > 1) || t.noiseNode < 0) return;
     const s = model.branchS(t.noiseNode, t.phLen, t.orLen);
@@ -523,7 +522,7 @@ export class AnatomyRenderer {
     label(ctx, ma <= 0.0005 ? "CLOSED" : `${ma.toFixed(2)} CM²`, lx, ly, { size: 11, color: V.white, ls: 0.12, align: atLips ? "right" : "left" });
   }
 
-  private drawHandles(ctx: CanvasRenderingContext2D, model: VoiceModel, f: HumanFrame, a: HumanArtic, hover: HandleId | null, drag: HandleId | null): void {
+  private drawHandles(ctx: CanvasRenderingContext2D, model: AnatomyModel, f: HumanFrame, a: HumanArtic, hover: HandleId | null, drag: HandleId | null): void {
     const colour: Record<HandleId, string> = { tongue: V.green, jaw: V.red, lips: V.pink, velum: V.white, tip: V.blueMid, larynx: V.blueMid };
     const size: Record<HandleId, number> = { tongue: 8, jaw: 7, lips: 7, velum: 6, tip: 5, larynx: 5 };
     for (const h of this.handles(model, f, a)) {

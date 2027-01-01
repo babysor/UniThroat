@@ -10,7 +10,7 @@
  */
 import * as THREE from "three";
 import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
-import type { VoiceModel } from "../analysis.ts";
+import type { AnatomyModel } from "./profile.ts";
 import type { UiLang } from "../i18n.ts";
 
 export interface PartSpec {
@@ -461,7 +461,7 @@ export class AnatomyPartsOverlay3D {
   }
 
   update(
-    model: VoiceModel,
+    model: AnatomyModel,
     f: HumanFrame,
     _a: HumanArtic,
     facing: 1 | -1,
@@ -614,6 +614,8 @@ export function drawPartsOverlay(
     hudVisible: boolean;
     hoveredId: string | null;
     pinnedId: string | null;
+    titlePos?: { x: number; y: number };
+    topSafe?: number;
   },
 ): ProjectedPartHit[] {
   if (!opts.visible || anchors.length === 0 || w < 220 || h < 200) return [];
@@ -626,7 +628,7 @@ export function drawPartsOverlay(
   const isJa = lang === "ja";
   const pad = 12;
   const compact = w < 520;
-  const topSafe = opts.hudVisible ? (compact ? 116 : 138) : 44;
+  const topSafe = opts.topSafe ?? (opts.hudVisible ? (compact ? 116 : 138) : 44);
   const bottomSafe = h - (opts.hudVisible ? 58 : 22);
   const pillH = 20;
   const minGap = 23;
@@ -651,12 +653,18 @@ export function drawPartsOverlay(
     const rightStart = opts.hudVisible && nerveW >= 116 ? w - hudPad - nerveW : w - hudPad;
     const gap = rightStart - leftEnd;
     const fitsTopGap = !opts.hudVisible || gap >= legW + 16;
-    const lx = !opts.hudVisible
-      ? Math.round((w - legW) * 0.5)
+    const lx = opts.titlePos
+      ? opts.titlePos.x
+      : !opts.hudVisible
+        ? Math.round((w - legW) * 0.5)
+        : fitsTopGap
+          ? Math.round(leftEnd + (gap - legW) * 0.5)
+          : pad;
+    const ly = opts.titlePos
+      ? opts.titlePos.y
       : fitsTopGap
-        ? Math.round(leftEnd + (gap - legW) * 0.5)
-        : pad;
-    const ly = fitsTopGap ? 14 : Math.max(14, topSafe - 26);
+        ? 14
+        : Math.max(14, topSafe - 26);
 
     if (lx >= 4 && lx + legW <= w - 4) {
       ctx.fillStyle = "rgba(6, 10, 13, 0.84)";

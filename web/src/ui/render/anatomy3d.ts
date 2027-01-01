@@ -17,14 +17,12 @@
  */
 import * as THREE from "three";
 import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
-import { NEUTRAL } from "../../wasm/engine.ts";
 import type { TelemetryMessage } from "../../worklet/protocol.ts";
-import type { VoiceModel } from "../analysis.ts";
 import { V, heat, pressureLevel } from "../colors.ts";
 import { catmullRom, rotateAbout, type Vec } from "./geom.ts";
 import { chaikin, type Pt } from "./vector.ts";
 import { Beams, Poly } from "./beams3d.ts";
-import { bodyPoint, buildProfile, Gaze, jawAngle, wallX } from "./profile.ts";
+import { NEUTRAL, type AnatomyModel, bodyPoint, buildProfile, Gaze, jawAngle, wallX } from "./profile.ts";
 import { faceHandles, type FaceView, type ViewFlags } from "./anatomy.ts";
 import { Expression } from "./expression.ts";
 import { AnatomyPartsOverlay3D, type PartAnchor3D } from "./partsOverlay3d.ts";
@@ -210,7 +208,7 @@ interface Skinned {
 
 /** everything that only depends on the body, in the rest pose (jaw closed) */
 interface Rest {
-  model: VoiceModel;
+  model: AnatomyModel;
   head: Shape;
   condyle: Vec;
   /** the lips' patch reaches this far to each side (the shell leaves a hole for it), between these heights */
@@ -314,7 +312,7 @@ const cumulative = (p: Vec[]): number[] => {
 
 // ------------------------------------------------------------------ the rest pose
 
-function buildRest(model: VoiceModel): Rest {
+function buildRest(model: AnatomyModel): Rest {
   const t = model.tract;
   const k = t.scale;
   const ph = model.bodyParams.pharynx;
@@ -728,7 +726,7 @@ export class Anatomy3D {
   // ---- the head's skin as a surface, for a renderer that draws it as a mesh (src/rig/head.ts)
   /** the head's lowest and highest points, and its cross-section at a height (front, back and
    *  half-width), body cm */
-  headShape(model: VoiceModel): { y0: number; y1: number; at: (y: number) => { F: number; Bk: number; W: number } | null } {
+  headShape(model: AnatomyModel): { y0: number; y1: number; at: (y: number) => { F: number; Bk: number; W: number } | null } {
     const h = this.restFor(model).head;
     return { y0: h.y0, y1: h.y1, at: (y) => h.at(y) };
   }
@@ -740,7 +738,7 @@ export class Anatomy3D {
    *  the ear) is drawn in to the neck, so the jaw has an edge and the neck runs up behind it.
    *  `face` is how much the point is the face's (1) rather than the neck's under the jaw (0), and 0
    *  round the back, where there is no jaw. */
-  skinAt(model: VoiceModel, y: number, turn: number): { x: number; z: number; face: number } | null {
+  skinAt(model: AnatomyModel, y: number, turn: number): { x: number; z: number; face: number } | null {
     const r = this.restFor(model), s = r.head.at(y);
     if (!s) return null;
     const k = model.tract.scale, ph = model.bodyParams.pharynx;
@@ -774,7 +772,7 @@ export class Anatomy3D {
   }
 
   /** the turn (as `skinAt`'s) of the skin's point nearest (x, z) at height y */
-  skinTurn(model: VoiceModel, y: number, x: number, z: number): number {
+  skinTurn(model: AnatomyModel, y: number, x: number, z: number): number {
     const s = this.restFor(model).head.at(y);
     if (!s) return Math.atan2(z, x);
     const u = Math.min(1, Math.abs(z) / s.W), sg = z < 0 ? -1 : 1;
@@ -782,14 +780,14 @@ export class Anatomy3D {
   }
 
   /** how much of the jaw's turn and the cheeks' puff a point of the skin takes (rest pose) */
-  skinWeights(model: VoiceModel, x: number, y: number): { jaw: number; cheek: number } {
+  skinWeights(model: AnatomyModel, x: number, y: number): { jaw: number; cheek: number } {
     const k = model.tract.scale, ph = model.bodyParams.pharynx;
     return { jaw: jawWeight(k, ph, x, y), cheek: cheekWeight(k, ph, x, y) };
   }
 
   /** where rest points of the skin are now (flat xyz in, flat xyz out): carried by the jaw and
    *  the cheeks by their weights; before the head's own turn (`headGroup`) */
-  skinNow(model: VoiceModel, a: HumanArtic, rest: ArrayLike<number>, jaw: ArrayLike<number>, cheek: ArrayLike<number>, out: Float32Array): void {
+  skinNow(model: AnatomyModel, a: HumanArtic, rest: ArrayLike<number>, jaw: ArrayLike<number>, cheek: ArrayLike<number>, out: Float32Array): void {
     const r = this.restFor(model), k = model.tract.scale, phi = jawAngle(model, a.jaw), C = r.condyle;
     for (let i = 0; i < jaw.length; i++) {
       const z = rest[3 * i + 2];
@@ -802,7 +800,7 @@ export class Anatomy3D {
   }
 
   /** the lips' patch (rest pose): between two heights, this far to each side, on the front */
-  lipBox(model: VoiceModel): { bottom: number; top: number; half: number } {
+  lipBox(model: AnatomyModel): { bottom: number; top: number; half: number } {
     const r = this.restFor(model);
     return { bottom: r.lipBottom, top: r.lipTop, half: r.lipHalf };
   }
@@ -810,7 +808,7 @@ export class Anatomy3D {
   /** The lips' line for an articulation (body cm, before the head's own turn), as the lips are
    *  drawn: the upper lip's edge and the lower's, each n + 1 points evenly across from the −z
    *  corner of the mouth to the +z, sharing their corners; one line when the lips are together. */
-  lipEdges(model: VoiceModel, a: HumanArtic = REST_ARTIC, n = 24): { upper: Float32Array; lower: Float32Array } {
+  lipEdges(model: AnatomyModel, a: HumanArtic = REST_ARTIC, n = 24): { upper: Float32Array; lower: Float32Array } {
     const rest = this.restFor(model);
     const { pt, Wm, open } = this.lipPatch(rest, model, model.frame(a), a, jawAngle(model, a.jaw));
     const upper = new Float32Array(3 * (n + 1)), lower = new Float32Array(3 * (n + 1));
@@ -823,7 +821,7 @@ export class Anatomy3D {
   }
 
   /** the point the head turns about (its nods and tilts; a body's neck), body cm */
-  pivot(model: VoiceModel): THREE.Vector3 {
+  pivot(model: AnatomyModel): THREE.Vector3 {
     return this.pivotOf(this.restFor(model), model.tract.scale, new THREE.Vector3());
   }
 
@@ -861,7 +859,7 @@ export class Anatomy3D {
   }
 
   /** the head's centre and camera positions for this body: the turned "home" view and the 2D view's side */
-  poses(model: VoiceModel): { target: THREE.Vector3; home: THREE.Vector3; side: THREE.Vector3 } {
+  poses(model: AnatomyModel): { target: THREE.Vector3; home: THREE.Vector3; side: THREE.Vector3 } {
     const r = this.restFor(model);
     const half = Math.tan((this.camera.fov * Math.PI) / 360);
     // fit the head's height (and its width in a narrow screen) at a male's size, so bodies compare
@@ -876,7 +874,7 @@ export class Anatomy3D {
     };
   }
 
-  private restFor(model: VoiceModel): Rest {
+  private restFor(model: AnatomyModel): Rest {
     if (!this.rest || this.rest.model !== model) this.rest = buildRest(model);
     return this.rest;
   }
@@ -898,7 +896,7 @@ export class Anatomy3D {
   }
 
   /** the top of the head on screen (CSS px) and the head's scale there (px per body cm) */
-  crown(model: VoiceModel): { x: number; y: number; cmPx: number } {
+  crown(model: AnatomyModel): { x: number; y: number; cmPx: number } {
     const rest = this.restFor(model);
     const k = model.tract.scale;
     const s = rest.head.at(rest.head.y1 - 1.2 * k);
@@ -908,7 +906,7 @@ export class Anatomy3D {
   }
 
   /** what the words at the mouth (and other overlays) need of this view */
-  faceView(model: VoiceModel, f: HumanFrame, a: HumanArtic, camera: THREE.Camera = this.camera): FaceView {
+  faceView(model: AnatomyModel, f: HumanFrame, a: HumanArtic, camera: THREE.Camera = this.camera): FaceView {
     const lips = faceHandles(model, f, a).find((h) => h.id === "lips")!.pos;
     return {
       handles: faceHandles,
@@ -924,7 +922,7 @@ export class Anatomy3D {
 
   // ------------------------------------------------------------------ one frame
   update(
-    model: VoiceModel,
+    model: AnatomyModel,
     f: HumanFrame,
     a: HumanArtic,
     tele: TelemetryMessage | null,
@@ -1197,7 +1195,7 @@ export class Anatomy3D {
    * way, and towards the patch's edges each point follows the face's skin. Returns the opening's
    * outline (for the afterglow) when the lips are apart.
    */
-  private lips(rest: Rest, model: VoiceModel, f: HumanFrame, a: HumanArtic, phi: number, widen = 1): Float32Array | null {
+  private lips(rest: Rest, model: AnatomyModel, f: HumanFrame, a: HumanArtic, phi: number, widen = 1): Float32Array | null {
     const k = model.tract.scale, B = this.beams, P = this.tmp;
     const { pt, Wm, Wl, open } = this.lipPatch(rest, model, f, a, phi);
     const row = (upper: boolean, t: (z: number) => number, z0: number, z1: number, n: number): Poly => {
@@ -1240,7 +1238,7 @@ export class Anatomy3D {
 
   /** the lips' patch for a frame: its points (`pt`), the opening's half-width, the patch's, and
    *  whether the lips are apart (in the engine's frame) */
-  private lipPatch(rest: Rest, model: VoiceModel, f: HumanFrame, a: HumanArtic, phi: number): { pt: (upper: boolean, t: number, z: number) => V3; Wm: number; Wl: number; open: boolean } {
+  private lipPatch(rest: Rest, model: AnatomyModel, f: HumanFrame, a: HumanArtic, phi: number): { pt: (upper: boolean, t: number, z: number) => V3; Wm: number; Wl: number; open: boolean } {
     const k = model.tract.scale, C = rest.condyle, head = rest.head;
     const ph = model.bodyParams.pharynx;
     const Wl = rest.lipHalf;
@@ -1322,7 +1320,7 @@ export class Anatomy3D {
   }
 
   // ------------------------------------------------------------------ the airway
-  private airway(model: VoiceModel, f: HumanFrame, tele: TelemetryMessage | null, view: ViewFlags, k: number): void {
+  private airway(model: AnatomyModel, f: HumanFrame, tele: TelemetryMessage | null, view: ViewFlags, k: number): void {
     const g = f.grid;
     const R = this.ring;
     R.n = 0;
@@ -1404,7 +1402,7 @@ export class Anatomy3D {
     return [l(R.cx) + l(R.ux) * a, l(R.cy) + l(R.uy) * a, b];
   }
 
-  private drawParticles(model: VoiceModel, f: HumanFrame, tele: TelemetryMessage, dt: number): void {
+  private drawParticles(model: AnatomyModel, f: HumanFrame, tele: TelemetryMessage, dt: number): void {
     const t = tele.t;
     const nodeS = model.nodeS(t.phLen, t.orLen);
     const areas = new Float32Array(t.phAreas.length + t.orAreas.length);
@@ -1438,7 +1436,7 @@ export class Anatomy3D {
     }
   }
 
-  private drawTurbulence(model: VoiceModel, f: HumanFrame, tele: TelemetryMessage): void {
+  private drawTurbulence(model: AnatomyModel, f: HumanFrame, tele: TelemetryMessage): void {
     const t = tele.t;
     if (!(t.noiseLevel > 1) || t.noiseNode < 0) return;
     const s = model.branchS(t.noiseNode, t.phLen, t.orLen);
@@ -1533,7 +1531,7 @@ export class Anatomy3D {
   }
 
   /** the larynx's cartilages and folds round the glottis, the trachea down to the neck's end (bottom) */
-  private larynx(model: VoiceModel, f: HumanFrame, a: HumanArtic, tele: TelemetryMessage | null, k: number, dt: number, bottom: number, cut: number): void {
+  private larynx(model: AnatomyModel, f: HumanFrame, a: HumanArtic, tele: TelemetryMessage | null, k: number, dt: number, bottom: number, cut: number): void {
     const g = f.glottis, B = this.beams;
     const L = new Lines();
     const at = (x: number, y: number, z: number): V3 => [g.x + x * k, g.y + y * k, z * k];

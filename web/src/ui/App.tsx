@@ -25,6 +25,7 @@ const BestiaryRight = lazy(() => import("./components/BestiaryPanel.tsx").then((
 const CreatureView = lazy(() => import("./components/CreatureView.tsx").then((m) => ({ default: m.CreatureView })));
 const BeatboxRight = lazy(() => import("./components/BeatboxPanel.tsx").then((m) => ({ default: m.BeatboxRight })));
 const BeatOverlay = lazy(() => import("./components/BeatboxPanel.tsx").then((m) => ({ default: m.BeatOverlay })));
+const RouteAStudio = lazy(() => import("../utClean/StudioApp.tsx").then((m) => ({ default: m.StudioApp })));
 
 // Lazily resolve face overlay callbacks for Sing and Beatbox once their chunks load
 let singFace: { info: typeof speechInfo; words: typeof speechWords; slots: typeof speechSlots } | null = null;
@@ -223,10 +224,11 @@ function LeftScreen() {
   );
 }
 
-/** optional initial mode from `?mode=speak|beatbox|bestiary` deep-links (or `?species=` / `?song=`) */
+/** optional initial mode from `?mode=en-v1|speak|beatbox|bestiary` deep-links (or `?species=` / `?song=`) */
 function urlMode(): Mode | null {
   const sp = new URLSearchParams(window.location.search);
   const m = sp.get("mode");
+  if (m === "en-v1" || m === "route-a" || m === "studio") return "en-v1";
   if (m === "speak" || m === "beatbox" || m === "bestiary" || m === "play" || m === "sing") return m;
   if (sp.has("species") || sp.has("song") || sp.has("melody") || sp.has("duet")) return "bestiary";
   return null;
@@ -268,6 +270,25 @@ export function App() {
         <DuetPage id={show} />
       </Suspense>
     );
+  const uiLang = useUiLang();
+  const t = uiText(uiLang);
+  if (!inPlugin && mode === "en-v1") {
+    return (
+      <Suspense fallback={<div style={{ height: "100vh", display: "grid", placeItems: "center", background: "#050408", color: "#b8adb4" }}>Loading Universal Throat EN v1…</div>}>
+        <RouteAStudio
+          embedded={{
+            onSelectMode: (next) => setMode(next),
+            labels: {
+              bestiary: t.modeSpeciesShort,
+              speak: t.modeSpeakShort,
+              beatbox: t.modeBeatboxShort,
+              enV1: t.modeEnV1Short,
+            },
+          }}
+        />
+      </Suspense>
+    );
+  }
   // Standalone web app keeps the dedicated SpeakStudio UI (with in-place 3D creature & FDTD beatbox)
   // for Speak, Bestiary & Beatbox; DAW plugin and other modes use Wall.
   if (!inPlugin && (mode === "speak" || mode === "bestiary" || mode === "beatbox")) return <SpeakStudio />;

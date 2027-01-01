@@ -12,9 +12,8 @@
 import * as THREE from "three";
 import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
 import type { TelemetryMessage } from "../../worklet/protocol.ts";
-import type { VoiceModel } from "../analysis.ts";
 import { applyFresnelGlass } from "./bioMaterials.ts";
-import { buildProfile } from "./profile.ts";
+import { type AnatomyModel, buildProfile } from "./profile.ts";
 import type { Vec } from "./geom.ts";
 
 function clamp(x: number, lo: number, hi: number): number {
@@ -446,7 +445,7 @@ export class BioTranslucentTract {
   }
 
   update(
-    model: VoiceModel,
+    model: AnatomyModel,
     f: HumanFrame,
     a: HumanArtic,
     tele: TelemetryMessage | null,

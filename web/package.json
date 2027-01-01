@@ -5,15 +5,19 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "studio": "vite --config vite.studio.ts --host 127.0.0.1 --open /studio.html",
+    "build:studio": "tsc --noEmit && vite build --config vite.studio.ts",
     "dev": "bun run wasm && vite --host 127.0.0.1",
     "build": "bun run wasm && tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "bun run wasm && cargo test --workspace --manifest-path ../Cargo.toml && bun test tests",
     "typecheck": "tsc --noEmit",
     "lint:layout": "bun run wasm && bun ../tools/layout-lint.ts",
-    "wasm": "RUSTFLAGS=\"-C target-feature=+simd128\" cargo build --manifest-path ../Cargo.toml -p chimera-wasm --release --target wasm32-unknown-unknown && cp ../target/wasm32-unknown-unknown/release/chimera_wasm.wasm src/wasm/chimera.wasm"
+    "wasm": "RUSTFLAGS=\"-C target-feature=+simd128\" cargo build --manifest-path ../Cargo.toml -p chimera-wasm --release --target wasm32-unknown-unknown && cp ../target/wasm32-unknown-unknown/release/chimera_wasm.wasm src/wasm/chimera.wasm",
+    "wasm:ut-clean": "RUSTFLAGS=\"-C target-feature=+simd128\" cargo build --manifest-path ../engine/Cargo.toml --lib --release --target wasm32-unknown-unknown && cp ../engine/target/wasm32-unknown-unknown/release/rust_ut_clean.wasm public/ut_clean_wasm.wasm"
   },
   "dependencies": {
+    "onnxruntime-web": "1.31.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.186.1",

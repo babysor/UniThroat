@@ -17,7 +17,7 @@ type SingMod = typeof import("./singing.ts");
 let singMod: SingMod | null = null;
 const loadSing = (): Promise<SingMod> => (singMod ? Promise.resolve(singMod) : import("./singing.ts").then((m) => (singMod = m)));
 
-export type Mode = "play" | "speak" | "sing" | "bestiary" | "beatbox";
+export type Mode = "play" | "speak" | "sing" | "bestiary" | "beatbox" | "en-v1";
 
 export interface BeatState {
   steps: (BeatStep | null)[];
@@ -224,6 +224,7 @@ export const useStore = create<State>((set, get) => ({
     const prev = get().mode;
     if (prev === m) return;
     if (inPlugin) {
+      if (m === "en-v1") return;
       // Rust stops the notes and the breath when the mode changes, and sets Beatbox's posture
       set((s) => ({ mode: m, heldNotes: [], hold: false, artic: m === "beatbox" ? { ...s.artic, ...beatReady(s.body) } : s.artic }));
       engine.pluginMode(m);
@@ -261,7 +262,7 @@ export const useStore = create<State>((set, get) => ({
     if (prev === "sing") singMod?.stopSinging();
     if (m === "sing") void loadSing();
     // speech and song breathe by themselves: a held breath would drone under them
-    if (m === "speak" || m === "sing") set({ hold: false });
+    if (m === "speak" || m === "sing" || m === "en-v1") set({ hold: false });
     if (m === "beatbox") {
       // a beatboxer waits with the jaw nearly closed; the sounds bring their own breath
       set({ hold: false });

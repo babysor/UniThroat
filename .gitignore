@@ -3,10 +3,12 @@ dist
 out
 .DS_Store
 target/
+engine/target/
 web/src/wasm/chimera.wasm
 
 # Audio & video media (never commit recordings or renders)
 *.wav
+!web/public/ut-clean/demos/*.wav
 *.mp3
 *.flac
 *.ogg
@@ -22,6 +24,7 @@ web/src/wasm/chimera.wasm
 # Python caches & temporary artifacts
 __pycache__/
 *.py[cod]
+*.egg-info/
 *.nbc
 *.nbi
 .venv/
@@ -32,6 +35,7 @@ __pycache__/
 *.ckpt
 *.safetensors
 *.onnx
+!weights/*.onnx
 tools/voice-clone/vowel_jacobian_cal*.json
 tools/voice-clone/wave32b_anchor_cal.json
 

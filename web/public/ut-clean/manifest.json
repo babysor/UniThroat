@@ -1,0 +1,638 @@
+{
+  "schema": "VoiceAssetCard_v1_MP",
+  "byte_order": "little",
+  "cards": [
+    {
+      "card_id": "en_01",
+      "label": "Maya",
+      "is_female": true,
+      "f0_med_hz": 194.1,
+      "bin_url": "en_01.bin",
+      "c1_bin_url": "en_01_c1.bin",
+      "c1_tokens_url": "en_01_c1.bin",
+      "ref_habits": [
+        0.655709,
+        0.340889,
+        0.264421,
+        0.037599
+      ],
+      "habits": [
+        0.655709,
+        0.340889,
+        0.264421,
+        0.037599
+      ],
+      "shape": {
+        "profile_u": [
+          78
+        ],
+        "speaker": [
+          128
+        ],
+        "tokens": [
+          16,
+          320
+        ],
+        "f0_stats": [
+          2
+        ]
+      },
+      "byte_size": 11072,
+      "offsets": {
+        "profile_u": 0,
+        "speaker": 312,
+        "tokens": 824,
+        "f0_stats": 11064
+      },
+      "dtypes": {
+        "profile_u": "float32",
+        "speaker": "float32",
+        "tokens": "float16",
+        "f0_stats": "float32"
+      },
+      "c1_layout": {
+        "byte_size": 6976,
+        "offsets": {
+          "profile_u": 0,
+          "speaker": 312,
+          "tokens": 824,
+          "f0_stats": 6968
+        },
+        "dtypes": {
+          "profile_u": "float32",
+          "speaker": "float32",
+          "tokens": "float16",
+          "f0_stats": "float32"
+        },
+        "shapes": {
+          "profile_u": [
+            78
+          ],
+          "speaker": [
+            128
+          ],
+          "tokens": [
+            16,
+            192
+          ],
+          "f0_stats": [
+            2
+          ]
+        }
+      }
+    },
+    {
+      "card_id": "en_02",
+      "label": "Arthur",
+      "is_female": false,
+      "f0_med_hz": 103.2,
+      "bin_url": "en_02.bin",
+      "c1_bin_url": "en_02_c1.bin",
+      "c1_tokens_url": "en_02_c1.bin",
+      "ref_habits": [
+        0.648688,
+        0.325394,
+        0.26053,
+        0.100767
+      ],
+      "habits": [
+        0.648688,
+        0.325394,
+        0.26053,
+        0.100767
+      ],
+      "shape": {
+        "profile_u": [
+          78
+        ],
+        "speaker": [
+          128
+        ],
+        "tokens": [
+          16,
+          320
+        ],
+        "f0_stats": [
+          2
+        ]
+      },
+      "byte_size": 11072,
+      "offsets": {
+        "profile_u": 0,
+        "speaker": 312,
+        "tokens": 824,
+        "f0_stats": 11064
+      },
+      "dtypes": {
+        "profile_u": "float32",
+        "speaker": "float32",
+        "tokens": "float16",
+        "f0_stats": "float32"
+      },
+      "c1_layout": {
+        "byte_size": 6976,
+        "offsets": {
+          "profile_u": 0,
+          "speaker": 312,
+          "tokens": 824,
+          "f0_stats": 6968
+        },
+        "dtypes": {
+          "profile_u": "float32",
+          "speaker": "float32",
+          "tokens": "float16",
+          "f0_stats": "float32"
+        },
+        "shapes": {
+          "profile_u": [
+            78
+          ],
+          "speaker": [
+            128
+          ],
+          "tokens": [
+            16,
+            192
+          ],
+          "f0_stats": [
+            2
+          ]
+        }
+      }
+    },
+    {
+      "card_id": "en_03",
+      "label": "Clara",
+      "is_female": true,
+      "f0_med_hz": 193.4,
+      "bin_url": "en_03.bin",
+      "c1_bin_url": "en_03_c1.bin",
+      "c1_tokens_url": "en_03_c1.bin",
+      "ref_habits": [
+        0.767998,
+        0.231225,
+        0.225116,
+        0.024865
+      ],
+      "habits": [
+        0.767998,
+        0.231225,
+        0.225116,
+        0.024865
+      ],
+      "shape": {
+        "profile_u": [
+          78
+        ],
+        "speaker": [
+          128
+        ],
+        "tokens": [
+          16,
+          320
+        ],
+        "f0_stats": [
+          2
+        ]
+      },
+      "byte_size": 11072,
+      "offsets": {
+        "profile_u": 0,
+        "speaker": 312,
+        "tokens": 824,
+        "f0_stats": 11064
+      },
+      "dtypes": {
+        "profile_u": "float32",
+        "speaker": "float32",
+        "tokens": "float16",
+        "f0_stats": "float32"
+      },
+      "c1_layout": {
+        "byte_size": 6976,
+        "offsets": {
+          "profile_u": 0,
+          "speaker": 312,
+          "tokens": 824,
+          "f0_stats": 6968
+        },
+        "dtypes": {
+          "profile_u": "float32",
+          "speaker": "float32",
+          "tokens": "float16",
+          "f0_stats": "float32"
+        },
+        "shapes": {
+          "profile_u": [
+            78
+          ],
+          "speaker": [
+            128
+          ],
+          "tokens": [
+            16,
+            192
+          ],
+          "f0_stats": [
+            2
+          ]
+        }
+      }
+    },
+    {
+      "card_id": "en_04",
+      "label": "Owen",
+      "is_female": false,
+      "f0_med_hz": 107.7,
+      "bin_url": "en_04.bin",
+      "c1_bin_url": "en_04_c1.bin",
+      "c1_tokens_url": "en_04_c1.bin",
+      "ref_habits": [
+        0.726896,
+        0.267391,
+        0.281933,
+        0.049826
+      ],
+      "habits": [
+        0.726896,
+        0.267391,
+        0.281933,
+        0.049826
+      ],
+      "shape": {
+        "profile_u": [
+          78
+        ],
+        "speaker": [
+          128
+        ],
+        "tokens": [
+          16,
+          320
+        ],
+        "f0_stats": [
+          2
+        ]
+      },
+      "byte_size": 11072,
+      "offsets": {
+        "profile_u": 0,
+        "speaker": 312,
+        "tokens": 824,
+        "f0_stats": 11064
+      },
+      "dtypes": {
+        "profile_u": "float32",
+        "speaker": "float32",
+        "tokens": "float16",
+        "f0_stats": "float32"
+      },
+      "c1_layout": {
+        "byte_size": 6976,
+        "offsets": {
+          "profile_u": 0,
+          "speaker": 312,
+          "tokens": 824,
+          "f0_stats": 6968
+        },
+        "dtypes": {
+          "profile_u": "float32",
+          "speaker": "float32",
+          "tokens": "float16",
+          "f0_stats": "float32"
+        },
+        "shapes": {
+          "profile_u": [
+            78
+          ],
+          "speaker": [
+            128
+          ],
+          "tokens": [
+            16,
+            192
+          ],
+          "f0_stats": [
+            2
+          ]
+        }
+      }
+    },
+    {
+      "card_id": "en_05",
+      "label": "Iris",
+      "is_female": true,
+      "f0_med_hz": 206.3,
+      "bin_url": "en_05.bin",
+      "c1_bin_url": "en_05_c1.bin",
+      "c1_tokens_url": "en_05_c1.bin",
+      "ref_habits": [
+        0.774924,
+        0.21962,
+        0.179371,
+        0.02487
+      ],
+      "habits": [
+        0.774924,
+        0.21962,
+        0.179371,
+        0.02487
+      ],
+      "shape": {
+        "profile_u": [
+          78
+        ],
+        "speaker": [
+          128
+        ],
+        "tokens": [
+          16,
+          320
+        ],
+        "f0_stats": [
+          2
+        ]
+      },
+      "byte_size": 11072,
+      "offsets": {
+        "profile_u": 0,
+        "speaker": 312,
+        "tokens": 824,
+        "f0_stats": 11064
+      },
+      "dtypes": {
+        "profile_u": "float32",
+        "speaker": "float32",
+        "tokens": "float16",
+        "f0_stats": "float32"
+      },
+      "c1_layout": {
+        "byte_size": 6976,
+        "offsets": {
+          "profile_u": 0,
+          "speaker": 312,
+          "tokens": 824,
+          "f0_stats": 6968
+        },
+        "dtypes": {
+          "profile_u": "float32",
+          "speaker": "float32",
+          "tokens": "float16",
+          "f0_stats": "float32"
+        },
+        "shapes": {
+          "profile_u": [
+            78
+          ],
+          "speaker": [
+            128
+          ],
+          "tokens": [
+            16,
+            192
+          ],
+          "f0_stats": [
+            2
+          ]
+        }
+      }
+    },
+    {
+      "card_id": "en_06",
+      "label": "Leo",
+      "is_female": false,
+      "f0_med_hz": 115.8,
+      "bin_url": "en_06.bin",
+      "c1_bin_url": "en_06_c1.bin",
+      "c1_tokens_url": "en_06_c1.bin",
+      "ref_habits": [
+        0.656963,
+        0.342659,
+        0.287441,
+        0.012
+      ],
+      "habits": [
+        0.656963,
+        0.342659,
+        0.287441,
+        0.012
+      ],
+      "shape": {
+        "profile_u": [
+          78
+        ],
+        "speaker": [
+          128
+        ],
+        "tokens": [
+          16,
+          320
+        ],
+        "f0_stats": [
+          2
+        ]
+      },
+      "byte_size": 11072,
+      "offsets": {
+        "profile_u": 0,
+        "speaker": 312,
+        "tokens": 824,
+        "f0_stats": 11064
+      },
+      "dtypes": {
+        "profile_u": "float32",
+        "speaker": "float32",
+        "tokens": "float16",
+        "f0_stats": "float32"
+      },
+      "c1_layout": {
+        "byte_size": 6976,
+        "offsets": {
+          "profile_u": 0,
+          "speaker": 312,
+          "tokens": 824,
+          "f0_stats": 6968
+        },
+        "dtypes": {
+          "profile_u": "float32",
+          "speaker": "float32",
+          "tokens": "float16",
+          "f0_stats": "float32"
+        },
+        "shapes": {
+          "profile_u": [
+            78
+          ],
+          "speaker": [
+            128
+          ],
+          "tokens": [
+            16,
+            192
+          ],
+          "f0_stats": [
+            2
+          ]
+        }
+      }
+    },
+    {
+      "card_id": "en_07",
+      "label": "Elena",
+      "is_female": true,
+      "f0_med_hz": 223.1,
+      "bin_url": "en_07.bin",
+      "c1_bin_url": "en_07_c1.bin",
+      "c1_tokens_url": "en_07_c1.bin",
+      "ref_habits": [
+        0.791249,
+        0.208751,
+        0.215455,
+        0.011596
+      ],
+      "habits": [
+        0.791249,
+        0.208751,
+        0.215455,
+        0.011596
+      ],
+      "shape": {
+        "profile_u": [
+          78
+        ],
+        "speaker": [
+          128
+        ],
+        "tokens": [
+          16,
+          320
+        ],
+        "f0_stats": [
+          2
+        ]
+      },
+      "byte_size": 11072,
+      "offsets": {
+        "profile_u": 0,
+        "speaker": 312,
+        "tokens": 824,
+        "f0_stats": 11064
+      },
+      "dtypes": {
+        "profile_u": "float32",
+        "speaker": "float32",
+        "tokens": "float16",
+        "f0_stats": "float32"
+      },
+      "c1_layout": {
+        "byte_size": 6976,
+        "offsets": {
+          "profile_u": 0,
+          "speaker": 312,
+          "tokens": 824,
+          "f0_stats": 6968
+        },
+        "dtypes": {
+          "profile_u": "float32",
+          "speaker": "float32",
+          "tokens": "float16",
+          "f0_stats": "float32"
+        },
+        "shapes": {
+          "profile_u": [
+            78
+          ],
+          "speaker": [
+            128
+          ],
+          "tokens": [
+            16,
+            192
+          ],
+          "f0_stats": [
+            2
+          ]
+        }
+      }
+    },
+    {
+      "card_id": "en_08",
+      "label": "Reid",
+      "is_female": false,
+      "f0_med_hz": 116.3,
+      "bin_url": "en_08.bin",
+      "c1_bin_url": "en_08_c1.bin",
+      "c1_tokens_url": "en_08_c1.bin",
+      "ref_habits": [
+        0.65794,
+        0.323975,
+        0.301708,
+        0.042052
+      ],
+      "habits": [
+        0.65794,
+        0.323975,
+        0.301708,
+        0.042052
+      ],
+      "shape": {
+        "profile_u": [
+          78
+        ],
+        "speaker": [
+          128
+        ],
+        "tokens": [
+          16,
+          320
+        ],
+        "f0_stats": [
+          2
+        ]
+      },
+      "byte_size": 11072,
+      "offsets": {
+        "profile_u": 0,
+        "speaker": 312,
+        "tokens": 824,
+        "f0_stats": 11064
+      },
+      "dtypes": {
+        "profile_u": "float32",
+        "speaker": "float32",
+        "tokens": "float16",
+        "f0_stats": "float32"
+      },
+      "c1_layout": {
+        "byte_size": 6976,
+        "offsets": {
+          "profile_u": 0,
+          "speaker": 312,
+          "tokens": 824,
+          "f0_stats": 6968
+        },
+        "dtypes": {
+          "profile_u": "float32",
+          "speaker": "float32",
+          "tokens": "float16",
+          "f0_stats": "float32"
+        },
+        "shapes": {
+          "profile_u": [
+            78
+          ],
+          "speaker": [
+            128
+          ],
+          "tokens": [
+            16,
+            192
+          ],
+          "f0_stats": [
+            2
+          ]
+        }
+      }
+    }
+  ]
+}

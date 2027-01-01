@@ -6,7 +6,9 @@
 
 [![在线体验 3D Studio](https://img.shields.io/badge/在线体验_3D_Studio-零安装直玩-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniversalThroat/)
 &nbsp;
-[![下载预编译 CLI v2.0.2](https://img.shields.io/badge/下载预编译_CLI-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniversalThroat/releases/latest)
+[![EN v1 纯物理引擎](https://img.shields.io/badge/EN_v1_纯物理引擎-3秒克隆%20%C2%B7%2078维解剖-C4452D?style=for-the-badge)](https://babysor.github.io/UniversalThroat/?mode=en-v1&lang=zh)
+&nbsp;
+[![1.0 发版说明](https://img.shields.io/badge/Release_Notes-1.0-181715?style=for-the-badge)](docs/RELEASE_NOTES_v1.0.md)
 &nbsp;
 [![完整中文文档](https://img.shields.io/badge/完整中文文档-README__ZH.md-3A5BC7?style=for-the-badge)](docs/README_ZH.md)
 &nbsp;
@@ -34,7 +36,7 @@
 
 > [!TIP]
 > **从旧版 `MockingBird/README-CN.md` 跳转过来？**
-> - **体验全新 v2（推荐）**：直接零安装打开 **[Live 3D Studio](https://babysor.github.io/UniversalThroat/?lang=zh)**（默认 100% 纯物理 **V7 Unified** 英文发声 ~12 MB 按需加载、中/日文离线合成、5 秒 `~700 B` 本地克隆、**15 秒内宠物视频上传自动裁剪克隆**、**浏览器实时猫×狗双声部合唱与对话 `?duet=jingle`**、一键外放测主子反应），或查看完整中文文档 **[docs/README_ZH.md](docs/README_ZH.md)**。
+> - **体验全新版本（推荐）**：直接零安装打开 **[Live 3D Studio](https://babysor.github.io/UniversalThroat/?lang=zh)** 或直达全新 **[EN v1 纯物理 Route A 引擎](https://babysor.github.io/UniversalThroat/?mode=en-v1&lang=zh)**（零声码器 64 kHz FDTD 英文 TTS + **3 秒零样本物理克隆 `18 KB` 声道卡** + **语音反演物理模仿** + **78 维实时解剖实验室**；同时包含中/日文离线合成、**15 秒内宠物视频上传自动裁剪克隆**与**猫×狗实时合唱 `?duet=jingle`**），详情见 **[Release Notes 1.0](docs/RELEASE_NOTES_v1.0.md)** 与 **[docs/README_ZH.md](docs/README_ZH.md)**。
 > - **找回 2021 年旧版 PyTorch MockingBird (v1)**：完整代码保存在 `v1-legacy` 分支：
 >   ```bash
 >   git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git
