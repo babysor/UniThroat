@@ -1,5 +1,5 @@
-name: "🎙️ Share a Playable Gesture (67 B) or Sculpted Voice (.voice.json)"
-description: "Share a 67-byte playable gesture performance or a ~700-byte pure-physical vocal-tract recipe (zero recorded audio)."
+name: "🎙️ Share a Voice Card, Pet Clone, or 67-Byte Playable Gesture"
+description: "Share a 67-byte playable gesture, a sculpted human vocal-tract recipe, or a cloned pet voice / Cat×Dog duet."
 title: "[Showcase]: "
 labels: ["voice-showcase", "v2"]
 body:
@@ -15,7 +15,8 @@ body:
       label: "Submission Type"
       options:
         - "Playable Gesture File (67-byte JSON for Play the Voice)"
-        - "Sculpted / Cloned Voice Profile (~700-byte .voice.json)"
+        - "Sculpted / Cloned Human Voice Profile (Route A / .voice.json)"
+        - "Cloned Pet Voice or Cat×Dog Duet Preset"
     validations:
       required: true
 

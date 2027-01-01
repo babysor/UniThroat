@@ -8,12 +8,12 @@ body:
     attributes:
       label: "Area"
       options:
+        - "Speak Studio & Voice Cloning (3s Human / ≤15s Pet)"
+        - "Physics, Living Species & Cat×Dog Duet"
         - "Play the Voice (Gestures, Scores & Choir)"
-        - "Voice Cloning (WebGPU / .voice.json)"
         - "New Language or Accent"
-        - "Physics or New Living Species"
         - "3D CT Studio / Avatar Integration"
-        - "CLI, REST API, or SDK"
+        - "MCP Server, Agent Skills, CLI, REST API, or SDK"
     validations:
       required: true
 

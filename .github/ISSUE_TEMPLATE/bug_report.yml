@@ -1,5 +1,5 @@
 name: "🐛 Bug Report"
-description: "Report a bug in UniThroat v2 (Rust / WASM SIMD128 / WebGPU)."
+description: "Report a bug in UniThroat v2 (Rust / WASM SIMD128 / Route A FDTD / MCP)."
 title: "[Bug]: "
 labels: ["bug", "v2"]
 body:
@@ -13,13 +13,13 @@ body:
     attributes:
       label: "Runtime Surface"
       options:
-        - "Live 3D Studio (Browser WASM / WebGPU)"
+        - "Live 3D Studio — Speak (Route A 64 kHz FDTD / 3s Cloning / Voice X-Ray)"
+        - "8 Living Species, ≤15s Pet Video Cloning & Cat×Dog Duet (?mode=bestiary)"
         - "Play the Voice (?mode=sing)"
-        - "Browser Voice Cloning (5s WebGPU)"
-        - "Prebuilt CLI Binary (v2.0.1)"
+        - "Official MCP Server (stdio / Docker ghcr.io/babysor/unithroat-mcp)"
+        - "Prebuilt CLI Binary (v2.0.2) or Local Rust CLI"
+        - "OpenAI-Compatible REST Server / Docker (ghcr.io/babysor/unithroat)"
         - "Local Web Dev (cd web && bun run dev)"
-        - "Native Rust CLI (cargo / chimera-cli)"
-        - "FastAPI REST Server (tools/api-server)"
         - "ComfyUI Custom Nodes"
         - "DAW Plugin (CLAP / VST3 / AU)"
     validations:
@@ -30,11 +30,12 @@ body:
     attributes:
       label: "Modality / Subsystem"
       options:
+        - "Speak Studio (Route A FDTD / PlanEditor / 78-D Anatomy Lab)"
+        - "Voice Cloning (3s Human / Voice X-Ray / ≤15s Pet Video Clone)"
+        - "Living Species, 15 Pet Breeds & Cat×Dog Duet"
         - "Play the Voice (Live M/O/X Gestures & Choir)"
-        - "Speech (EN / ZH / JA / IPA)"
-        - "Voice Cloning (.voice.json / WebGPU)"
         - "Pure-FDTD Beatbox"
-        - "Living Species & Pet Breeds (Dog / Cat / Songbird / etc.)"
+        - "MCP Server / REST API / Docker"
         - "3D CT Anatomy & Telemetry UI"
         - "Audio Engine / Sample Rate / Latency"
     validations:

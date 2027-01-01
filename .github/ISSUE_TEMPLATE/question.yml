@@ -16,10 +16,11 @@ body:
     attributes:
       label: "Topic"
       options:
-        - "Using the Live Browser Studio (Speak / Sing / Beatbox / Species)"
+        - "Using the Live Browser Studio (Speak / 8 Species / Pet Clone / Beatbox)"
+        - "Official MCP Server (Claude Code / Cursor / Codex / Docker)"
         - "Installing or running the Prebuilt CLI / REST API"
         - "ComfyUI / SillyTavern / Open WebUI Integration"
-        - "Voice Cloning (.voice.json) or 67-Byte Gestures"
+        - "Voice Cloning (3s Human / ≤15s Pet) or 67-Byte Gestures"
         - "First Contribution / Dev Environment Setup"
         - "Other"
     validations:

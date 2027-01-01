@@ -5,10 +5,10 @@ contact_links:
     about: Browse beginner-friendly issues (mobile QA, language evals, species poll, docs & examples) and our #1045 Roadmap.
   - name: "🌐 Live 3D Studio (Zero Install · 100% Offline)"
     url: https://babysor.github.io/UniThroat/
-    about: Try Pure-Physics V7 speech (~12 MB on-demand), 5s browser voice cloning, FDTD beatbox & living species before filing setup issues.
-  - name: "🎹 Play the Voice (Live 67-Byte Gesture Mode)"
-    url: https://babysor.github.io/UniThroat/?mode=sing
-    about: Play "You came back." live with M / O / X lip & nasal gestures, replay as a 3-voice choir, and share in #1044.
+    about: Try Route A 64 kHz Pure-FDTD speech, 3s human & ≤15s pet video cloning, Beatbox & 8 living species before filing setup issues.
+  - name: "🔌 Official MCP Server & Docker Setup"
+    url: https://babysor.github.io/UniThroat/mcp-tts/
+    about: Connect UniThroat to Claude Code, Cursor, Codex CLI, or OpenAI-compatible clients with zero GPU.
   - name: "📦 Legacy v1 Archive (2021 PyTorch / SV2TTS)"
     url: https://github.com/babysor/UniThroat/tree/v1-legacy
     about: The 2021 MockingBird v1 PyTorch codebase is archived on v1-legacy and no longer maintained. Please use UniThroat v2.
