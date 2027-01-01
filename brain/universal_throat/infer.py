@@ -1,4 +1,4 @@
-"""End-to-end ONNX Runtime + Rust FDTD engine CLI for Universal Throat EN v1.
+"""End-to-end ONNX Runtime + Rust FDTD engine CLI for UniThroat EN v1.
 
 Modes:
   - `tts`:   Text -> C1 Prosody Brain -> C2 Motor Renderer -> Rust FDTD Engine
@@ -297,7 +297,7 @@ def render_with_engine(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Universal Throat EN v1 — Pure-Physical Speech CLI")
+    p = argparse.ArgumentParser(description="UniThroat EN v1 — Pure-Physical Speech CLI")
     p.add_argument("--mode", choices=("tts", "clone", "mimic"), required=True)
     p.add_argument("--text", type=str, help="Input English text (or 'ipa: ...') for tts/clone")
     p.add_argument("--voice", type=str, default="en_01", help="Preset voice card ID (en_01..en_08) for tts")

@@ -245,7 +245,7 @@ mod tests {
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&tmp);
-        let repo = mk_fake_repo(&tmp.join("Universal Throat"));
+        let repo = mk_fake_repo(&tmp.join("UniThroat"));
         let bin = repo.join("target").join("release").join("chimera");
         std::fs::create_dir_all(bin.parent().unwrap()).unwrap();
         let unrelated = tmp.join("other dir");

@@ -24,7 +24,7 @@ describe("creatureDuet presets & URL deep-link codec", () => {
   });
 
   test("round-trips share URL cleanly with lang parameter", () => {
-    const url = buildDuetShareUrl("https://babysor.github.io/UniversalThroat/?foo=1", "ode", "cat_british", "dog_golden", "ja");
+    const url = buildDuetShareUrl("https://babysor.github.io/UniThroat/?foo=1", "ode", "cat_british", "dog_golden", "ja");
     expect(url).toContain("mode=bestiary");
     expect(url).toContain("duet=ode");
     expect(url).toContain("p1=cat_british");

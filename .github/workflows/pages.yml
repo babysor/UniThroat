@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'babysor/UniversalThroat'
+    if: github.repository == 'babysor/UniThroat'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -105,20 +105,20 @@ jobs:
         uses: actions/deploy-pages@v4
 
       - name: Notify IndexNow (Bing / Yandex / DuckDuckGo / Naver — zero cookies, static key)
-        if: github.repository == 'babysor/UniversalThroat'
+        if: github.repository == 'babysor/UniThroat'
         run: |
           curl -sS -X POST "https://api.indexnow.org/indexnow" \
             -H "Content-Type: application/json; charset=utf-8" \
             -d '{
               "host": "babysor.github.io",
               "key": "8f3c9a4b7d2e1f6a5c0b9e8d7a6f5e4d",
-              "keyLocation": "https://babysor.github.io/UniversalThroat/8f3c9a4b7d2e1f6a5c0b9e8d7a6f5e4d.txt",
+              "keyLocation": "https://babysor.github.io/UniThroat/8f3c9a4b7d2e1f6a5c0b9e8d7a6f5e4d.txt",
               "urlList": [
-                "https://babysor.github.io/UniversalThroat/",
-                "https://babysor.github.io/UniversalThroat/mcp-tts/",
-                "https://babysor.github.io/UniversalThroat/offline-rust-tts/",
-                "https://babysor.github.io/UniversalThroat/pet-voice-clone/",
-                "https://babysor.github.io/UniversalThroat/playable-voice/",
-                "https://babysor.github.io/UniversalThroat/llms.txt"
+                "https://babysor.github.io/UniThroat/",
+                "https://babysor.github.io/UniThroat/mcp-tts/",
+                "https://babysor.github.io/UniThroat/offline-rust-tts/",
+                "https://babysor.github.io/UniThroat/pet-voice-clone/",
+                "https://babysor.github.io/UniThroat/playable-voice/",
+                "https://babysor.github.io/UniThroat/llms.txt"
               ]
             }' -w "\nIndexNow HTTP %{http_code}\n" || true

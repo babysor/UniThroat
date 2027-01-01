@@ -2,7 +2,7 @@
 # and attaches them + SHA256SUMS to the matching GitHub Release.
 #
 # Triggers:
-# - Tag push `v*` on any repository hosting this workflow (including `babysor/UniversalThroat`)
+# - Tag push `v*` on any repository hosting this workflow (including `babysor/UniThroat`)
 # - Publishing a GitHub Release
 # - Manual `workflow_dispatch` with a release tag (e.g. `v2.0.1`)
 name: Release Prebuilt CLI Binaries
@@ -182,6 +182,6 @@ jobs:
             gh release upload "$TAG" -R "$REPO" dist/* --clobber
           else
             gh release create "$TAG" -R "$REPO" dist/* \
-              --title "Universal Throat ${TAG} — Prebuilt CLI Binaries & 6-Character Voice Pack" \
+              --title "UniThroat ${TAG} — Prebuilt CLI Binaries & 6-Character Voice Pack" \
               --notes "Standalone pure-Rust \`chimera\` CLI binaries for Linux (x86_64, glibc >= 2.35), macOS (Apple Silicon & Intel), and Windows (x86_64), verified with out-of-tree \`--conformer\` speech and \`--bio-cavity\` creature synthesis tests. See \`SHA256SUMS\` for digests."
           fi

@@ -1,4 +1,4 @@
-"""Unit tests for the Universal Throat EN v1 inference brain package."""
+"""Unit tests for the UniThroat EN v1 inference brain package."""
 from __future__ import annotations
 
 import json

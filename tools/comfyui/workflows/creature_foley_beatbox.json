@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "UniversalThroatCreature",
+      "type": "UniThroatCreature",
       "pos": [80, 80],
       "size": [360, 260],
       "flags": {},
@@ -13,7 +13,7 @@
       "outputs": [
         { "name": "audio", "type": "AUDIO", "links": [1], "slot_index": 0 }
       ],
-      "properties": { "Node name for S&R": "UniversalThroatCreature" },
+      "properties": { "Node name for S&R": "UniThroatCreature" },
       "widgets_values": ["wolf", "howl", true, 1.0, 0.4, 100.0, 0.0, true]
     },
     {
@@ -31,7 +31,7 @@
     },
     {
       "id": 3,
-      "type": "UniversalThroatCreature",
+      "type": "UniThroatCreature",
       "pos": [80, 390],
       "size": [360, 260],
       "flags": {},
@@ -40,7 +40,7 @@
       "outputs": [
         { "name": "audio", "type": "AUDIO", "links": [2], "slot_index": 0 }
       ],
-      "properties": { "Node name for S&R": "UniversalThroatCreature" },
+      "properties": { "Node name for S&R": "UniThroatCreature" },
       "widgets_values": ["cat", "melody:twinkle", true, 1.0, 0.4, 112.0, 0.0, true]
     },
     {
@@ -58,7 +58,7 @@
     },
     {
       "id": 5,
-      "type": "UniversalThroatBeatbox",
+      "type": "UniThroatBeatbox",
       "pos": [80, 700],
       "size": [360, 190],
       "flags": {},
@@ -67,7 +67,7 @@
       "outputs": [
         { "name": "audio", "type": "AUDIO", "links": [3], "slot_index": 0 }
       ],
-      "properties": { "Node name for S&R": "UniversalThroatBeatbox" },
+      "properties": { "Node name for S&R": "UniThroatBeatbox" },
       "widgets_values": ["Boom Bap", "male", 96.0, 2, true]
     },
     {
@@ -91,7 +91,7 @@
   ],
   "groups": [
     {
-      "title": "Universal Throat — Zero-VRAM Creature Foley, Singing Cat & Beatbox",
+      "title": "UniThroat — Zero-VRAM Creature Foley, Singing Cat & Beatbox",
       "bounding": [40, 20, 800, 910],
       "color": "#2a5d7c"
     }

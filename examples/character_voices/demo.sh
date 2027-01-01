@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Universal Throat — Render all 6 character voices + wolf howl into out/character_voices/scene_mix.wav
+# UniThroat — Render all 6 character voices + wolf howl into out/character_voices/scene_mix.wav
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

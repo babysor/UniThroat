@@ -1,29 +1,29 @@
-# Universal Throat + Open WebUI (Zero-GPU Physical Voice Backend)
+# UniThroat + Open WebUI (Zero-GPU Physical Voice Backend)
 
-Give your local LLM in [Open WebUI](https://docs.openwebui.com/features/voice/text-to-speech/) a **100% offline, CPU-only, OpenAI-compatible voice** powered by Universal Throat's pure-Rust FDTD vocal tract engine (`11.81 MB` pure-physics English default, zero neural vocoder, zero VRAM required).
+Give your local LLM in [Open WebUI](https://docs.openwebui.com/features/voice/text-to-speech/) a **100% offline, CPU-only, OpenAI-compatible voice** powered by UniThroat's pure-Rust FDTD vocal tract engine (`11.81 MB` pure-physics English default, zero neural vocoder, zero VRAM required).
 
 ---
 
 ## Option 1: One-Command Docker Compose (Fresh Stack)
 
 ```bash
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat
+git clone --depth 1 https://github.com/babysor/UniThroat.git
+cd UniThroat
 docker compose -f tools/docker/docker-compose.openwebui.yml up --build
 ```
 
-- **Open WebUI:** `http://localhost:3000` (pre-wired to `http://universal-throat:8780/v1`)
-- **Universal Throat Swagger UI:** `http://localhost:8780/docs`
+- **Open WebUI:** `http://localhost:3000` (pre-wired to `http://unithroat:8780/v1`)
+- **UniThroat Swagger UI:** `http://localhost:8780/docs`
 
 ---
 
 ## Option 2: Connect to an Existing Open WebUI Instance
 
-### 1. Start Universal Throat Locally (No Docker Needed)
+### 1. Start UniThroat Locally (No Docker Needed)
 
 ```bash
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat
+git clone --depth 1 https://github.com/babysor/UniThroat.git
+cd UniThroat
 ./tools/quickstart.sh --serve
 ```
 
@@ -38,7 +38,7 @@ In Open WebUI, open **Admin Panel → Settings → Audio → Text-to-Speech**:
 | **Text-to-Speech Engine** | `OpenAI` |
 | **API Base URL** | `http://127.0.0.1:8780/v1` *(or `http://host.docker.internal:8780/v1` if Open WebUI runs in Docker)* |
 | **API Key** | `local` *(any non-empty string)* |
-| **TTS Model** | `universal-throat` |
+| **TTS Model** | `unithroat` |
 | **TTS Voice** | `nova` *(or any voice ID below)* |
 | **Additional Params** *(recommended for Safari/iOS)* | `{"response_format":"mp3"}` *(matches Open WebUI's `.mp3` audio cache)* |
 
@@ -48,9 +48,9 @@ Click **Save**, then click the speaker icon under any LLM response to hear it sy
 
 ## Built-in Voices & OpenAI Aliases
 
-Universal Throat maps standard OpenAI voice names automatically, plus exposes native EN / ZH / JA studio profiles and custom `~700 B` cloned voices:
+UniThroat maps standard OpenAI voice names automatically, plus exposes native EN / ZH / JA studio profiles and custom `~700 B` cloned voices:
 
-| OpenAI Alias | Universal Throat Voice | Style / Language |
+| OpenAI Alias | UniThroat Voice | Style / Language |
 | :--- | :--- | :--- |
 | `nova` *(recommended)* | `fa` | Bright studio female (EN) |
 | `shimmer` | `fc` | Clear studio female (EN) |

@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           # Ensure no inherited GITHUB_TOKEN extraheader overrides MOCKINGBIRD_SYNC_TOKEN.
           git config --local --unset-all http.https://github.com/.extraheader || true
-          TARGET_URL="https://x-access-token:${MOCKINGBIRD_SYNC_TOKEN}@github.com/babysor/MockingBird.git"
+          TARGET_URL="https://x-access-token:${MOCKINGBIRD_SYNC_TOKEN}@github.com/babysor/UniThroat.git"
           git remote add mockingbird "$TARGET_URL"
 
           # Preserve original 2021 SV2TTS `main` on `v1-legacy` (and `v1.0-final`) before updating `main`.

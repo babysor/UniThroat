@@ -1,4 +1,4 @@
-"""Universal Throat EN v1 — Pure-Physical Neural Vocal-Tract Brain (Inference)."""
+"""UniThroat EN v1 — Pure-Physical Neural Vocal-Tract Brain (Inference)."""
 
 from .physics_contract import (
     BODY_BOUNDS,

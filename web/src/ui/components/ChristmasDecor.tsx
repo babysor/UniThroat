@@ -1,7 +1,7 @@
 /**
  * Pure-UI Christmas holiday decorations for SpeakStudio:
  * - SnowflakeIcon: crisp 6-point snowflake SVG for pills and festive example chips
- * - SantaHatIcon: minimal Santa hat perched on the UNIVERSAL THROAT wordmark
+ * - SantaHatIcon: minimal Santa hat perched on the UNITHROAT wordmark
  * - ChristmasGarland: slim decorative SVG string-light garland along the top bar
  * - ChristmasSnowCanvas: HiDPI 3-layer drifting snowfall over the 3D vocal stage
  *   with a gentle lateral breeze while speaking and prefers-reduced-motion support.

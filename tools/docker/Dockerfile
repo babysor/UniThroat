@@ -1,4 +1,4 @@
-# Universal Throat — Zero-GPU OpenAI-Compatible Local TTS Server
+# UniThroat — Zero-GPU OpenAI-Compatible Local TTS Server
 # Builds the pure-Rust 96–192 kHz FDTD engine (`chimera-cli`) and serves
 # `/v1/audio/speech`, `/v1/voices/clone`, `/v1/audio/sing`, `/v1/audio/beatbox`,
 # and `/v1/audio/creature` on port 8780 (compatible with Open WebUI & OpenAI SDKs).

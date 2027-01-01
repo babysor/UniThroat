@@ -1,4 +1,4 @@
-"""Inference-only PyTorch neural brain architecture reference for Universal Throat EN v1.
+"""Inference-only PyTorch neural brain architecture reference for UniThroat EN v1.
 
 Contains the forward-only definitions of the four neural modules exported to ONNX:
   - `MelVoiceEnroller`: 80-mel Slaney 50 Hz Perceiver Resampler for 3s zero-shot voice enrollment.

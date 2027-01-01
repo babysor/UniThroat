@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Welcome to the **Universal Throat Showcase**!
+        Welcome to the **UniThroat Showcase**!
         Both **67-byte playable gesture files** (`Atlas-Hum.json`) and **~700-byte `.voice.json` vocal-tract recipes** contain zero recorded audio — just pure physical geometry and articulation timings that anyone can replay in the browser.
 
   - type: dropdown

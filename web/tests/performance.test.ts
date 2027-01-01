@@ -1,5 +1,5 @@
 /**
- * Week 1 Acceptance Suite for Universal Throat · Play the Voice (v1):
+ * Week 1 Acceptance Suite for UniThroat · Play the Voice (v1):
  * 1. Format & validation: Atlas-Hum.json is exact 67 bytes, round-trips byte-identically,
  *    rejects out-of-range ticks, out-of-order events, unknown versions/scores/actions.
  * 2. Acoustic physics: Original vs M vs X are bit-identical before sample 61,440 (1.28 s @ 48 kHz),

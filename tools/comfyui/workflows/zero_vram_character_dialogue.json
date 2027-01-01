@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "UniversalThroatSpeak",
+      "type": "UniThroatSpeak",
       "pos": [80, 80],
       "size": [400, 290],
       "flags": {},
@@ -13,7 +13,7 @@
       "outputs": [
         { "name": "audio", "type": "AUDIO", "links": [1], "slot_index": 0 }
       ],
-      "properties": { "Node name for S&R": "UniversalThroatSpeak" },
+      "properties": { "Node name for S&R": "UniThroatSpeak" },
       "widgets_values": [
         "Hold the gate. Something is moving beyond the ridge.",
         "auto",
@@ -40,7 +40,7 @@
     },
     {
       "id": 3,
-      "type": "UniversalThroatSpeak",
+      "type": "UniThroatSpeak",
       "pos": [80, 420],
       "size": [400, 290],
       "flags": {},
@@ -49,7 +49,7 @@
       "outputs": [
         { "name": "audio", "type": "AUDIO", "links": [2], "slot_index": 0 }
       ],
-      "properties": { "Node name for S&R": "UniversalThroatSpeak" },
+      "properties": { "Node name for S&R": "UniThroatSpeak" },
       "widgets_values": [
         "Relax, commander. Every sound here is pure physics — zero megabytes of VRAM.",
         "auto",
@@ -81,7 +81,7 @@
   ],
   "groups": [
     {
-      "title": "Universal Throat — Zero-VRAM Multi-Character Dialogue (~400 B Profiles)",
+      "title": "UniThroat — Zero-VRAM Multi-Character Dialogue (~400 B Profiles)",
       "bounding": [40, 20, 840, 730],
       "color": "#2a5d7c"
     }

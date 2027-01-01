@@ -507,7 +507,7 @@ export function CreatureSingStudio() {
           </button>
           <a
             className="st-chip"
-            href="https://github.com/babysor/UniversalThroat"
+            href="https://github.com/babysor/UniThroat"
             target="_blank"
             rel="noreferrer"
             style={{ textDecoration: "none", whiteSpace: "nowrap" }}

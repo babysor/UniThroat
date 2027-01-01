@@ -259,7 +259,7 @@ export function CreatureDuetStudio() {
           </button>
           <a
             className="st-chip"
-            href="https://github.com/babysor/UniversalThroat"
+            href="https://github.com/babysor/UniThroat"
             target="_blank"
             rel="noreferrer"
             style={{ textDecoration: "none", whiteSpace: "nowrap" }}
@@ -344,7 +344,7 @@ export function CreatureDuetStudio() {
         <div className="st-duet-post-aha">
           <a
             className="st-cc-mini-btn st-star-pill"
-            href="https://github.com/babysor/UniversalThroat"
+            href="https://github.com/babysor/UniThroat"
             target="_blank"
             rel="noreferrer"
           >

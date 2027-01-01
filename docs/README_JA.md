@@ -2,35 +2,35 @@
 
 [English](../README.md) · [简体中文](README_ZH.md) · **日本語**
 &nbsp;&nbsp;|&nbsp;&nbsp;
-[3D Studio](https://babysor.github.io/UniversalThroat/) · [リリースノート 1.0](RELEASE_NOTES_v1.0.md) · [クイックスタート](#quick-start) · [エコシステム連携](#integrations) · [アーキテクチャ](#architecture)
+[3D Studio](https://babysor.github.io/UniThroat/) · [リリースノート 1.0](RELEASE_NOTES_v1.0.md) · [クイックスタート](#quick-start) · [エコシステム連携](#integrations) · [アーキテクチャ](#architecture)
 
 <br />
 
 <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4">
-  <img src="banner.jpg" alt="Universal Throat — 映像を再生（音声オン）" width="100%" />
+  <img src="banner.jpg" alt="UniThroat — 映像を再生（音声オン）" width="100%" />
 </a>
 
-<h3>Universal Throat — 演奏できる 3D 物理声道</h3>
+<h3>UniThroat — 演奏できる 3D 物理声道</h3>
 
 **Rust · WASM SIMD128 · WebGPU** で動作するリアルタイム物理声道エンジン —— **100% オフライン**・**オーディオスレッド確保 0 B**・録音サンプルゼロ。
 
-[![3D Studio を試す](https://img.shields.io/badge/3D_Studio_を試す-インストール不要-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniversalThroat/)
+[![3D Studio を試す](https://img.shields.io/badge/3D_Studio_を試す-インストール不要-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniThroat/)
 &nbsp;
 [![映像を再生](https://img.shields.io/badge/映像を再生-音声オン-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
-[![ビルド済み CLI v2.0.2](https://img.shields.io/badge/CLI_ダウンロード-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniversalThroat/releases/latest)
+[![ビルド済み CLI v2.0.2](https://img.shields.io/badge/CLI_ダウンロード-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniThroat/releases/latest)
 
 <sub>
 ブラウザで今すぐ試す：
-<a href="https://babysor.github.io/UniversalThroat/?mode=en-v1&amp;lang=ja"><strong>EN v1 純物理エンジン (NEW)</strong></a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=speak">読み上げ・5秒クローン</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=sing">声を演奏 (67 B)</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?duet=newyear&amp;lang=ja">2027 猫×犬デュエット</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=bestiary">8種の生物 &amp; 犬猫品種</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=beatbox">FDTD ビートボックス</a>
+<a href="https://babysor.github.io/UniThroat/?mode=en-v1&amp;lang=ja"><strong>EN v1 純物理エンジン (NEW)</strong></a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=speak">読み上げ・5秒クローン</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=sing">声を演奏 (67 B)</a> ·
+<a href="https://babysor.github.io/UniThroat/?duet=newyear&amp;lang=ja">2027 猫×犬デュエット</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=bestiary">8種の生物 &amp; 犬猫品種</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=beatbox">FDTD ビートボックス</a>
 &nbsp;·&nbsp;
-<a href="https://github.com/babysor/UniversalThroat/stargazers"><img src="https://img.shields.io/github/stars/babysor/UniversalThroat?style=flat&amp;color=D97706&amp;label=%E2%98%85%20Star" alt="GitHub Stars" align="absmiddle" /></a>
-<a href="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
+<a href="https://github.com/babysor/UniThroat/stargazers"><img src="https://img.shields.io/github/stars/babysor/UniThroat?style=flat&amp;color=D97706&amp;label=%E2%98%85%20Star" alt="GitHub Stars" align="absmiddle" /></a>
+<a href="https://github.com/babysor/UniThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
 </sub>
 
 </div>
@@ -39,23 +39,23 @@
 
 ## なぜ発声器官そのものをシミュレートするのか？
 
-数 GB のニューラルボコーダーで波形を予測する代わりに、**Universal Throat** は決定論的な **96–192 kHz 分岐スタガードグリッド FDTD 気道**（肺、動的ジッパー声門／鳥類の双声鳴管、軟組織壁、側腔、舌、顎、唇）をリアルタイムで直接解きます：
+数 GB のニューラルボコーダーで波形を予測する代わりに、**UniThroat** は決定論的な **96–192 kHz 分岐スタガードグリッド FDTD 気道**（肺、動的ジッパー声門／鳥類の双声鳴管、軟組織壁、側腔、舌、顎、唇）をリアルタイムで直接解きます：
 
 - **NEW — EN v1 純物理 Route A 推論スイート（`?mode=en-v1` · [Release Notes 1.0](RELEASE_NOTES_v1.0.md)）**：ボコーダーゼロの英語 TTS（`c1_prosody.onnx` 12 MB + `c2_renderer.onnx` 28 MB）、**3 秒ゼロショット音声クローン**（`mel_enroll.onnx` 5.1 MB → `18 KB` `VoiceAssetCard`）、**音響→物理声道ミミック**（`b2_stft_analyzer.onnx` 14 MB）、**78 次元リアルタイム解剖ラボ**を `159 KB` のゼロ確保 Rust/WASM 64 kHz FDTD 声道で実行（MIT 公開重みを [`weights/`](../weights/)・[`engine/`](../engine/)・[`brain/`](../brain/) に同梱）。
 - **多言語オフライン Studio**：純物理 V7 英語（オンデマンド約 12 MB、`0.42%` held16 WER）に加え、オフラインの**日本語・中国語**・任意 **IPA** 発話と 5 秒 WebGPU 物理音声クローン（約 700 B `.voice.json`、スタジオ Top-1 ID `97.2%`）に対応。
 - **67 バイトで演奏できる人声**：歌唱中に `M`（閉唇ハミング）／`O`（丸唇）／`X`（口鼻閉鎖）をリアルタイム入力し、3 声部合唱 WAV として書き出し可能（例：[`Atlas-Hum.json`](examples/Atlas-Hum.json)）。
-- **人間を超えて・Agent 対応**：純物理ビートボックス、**8 種の生物 / 15 品種の犬猫**、**15 秒以内のペット動画アップロード自動トリミングクローン**（複数サンプル統合＋オフライン声道 X 線デコーダ）、**26 種の [オープン動物エソグラム](pet-ethogram.md)**（`ekekek`・ゴロゴロ甘え・ハスキーおしゃべり・遊びくしゃみ・ハァハァ・左右鳴管デュエット）、**ブラウザ 2 系統リアルタイム猫×犬デュエット＆会話**（[`?duet=jingle`](https://babysor.github.io/UniversalThroat/?duet=jingle&lang=ja)）、および **[Agent 異種声道 RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)**。
+- **人間を超えて・Agent 対応**：純物理ビートボックス、**8 種の生物 / 15 品種の犬猫**、**15 秒以内のペット動画アップロード自動トリミングクローン**（複数サンプル統合＋オフライン声道 X 線デコーダ）、**26 種の [オープン動物エソグラム](pet-ethogram.md)**（`ekekek`・ゴロゴロ甘え・ハスキーおしゃべり・遊びくしゃみ・ハァハァ・左右鳴管デュエット）、**ブラウザ 2 系統リアルタイム猫×犬デュエット＆会話**（[`?duet=jingle`](https://babysor.github.io/UniThroat/?duet=jingle&lang=ja)）、および **[Agent 異種声道 RFC (#1049)](https://github.com/babysor/UniThroat/issues/1049)**。
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="https://babysor.github.io/UniversalThroat/">
+      <a href="https://babysor.github.io/UniThroat/">
         <img src="assets/demo-ct-airway.gif" alt="リアルタイム 3D CT 半透明声道と FDTD 気流シミュレーション" width="100%" />
       </a>
       <sub><strong>リアルタイム 3D CT 声道 &amp; 気流粒子</strong> — 舌の立体運動と空力粒子</sub>
     </td>
     <td width="50%" align="center">
-      <a href="https://babysor.github.io/UniversalThroat/">
+      <a href="https://babysor.github.io/UniThroat/">
         <img src="assets/demo-13-parts.gif" alt="13 の結合解剖構造とリアルタイム EMG・音響テレメトリ" width="100%" />
       </a>
       <sub><strong>13 の解剖構造 &amp; テレメトリ</strong> — 梨状陥凹・喉頭蓋谷・リアルタイム F0 / F1 / F2</sub>
@@ -66,7 +66,7 @@
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-ja.mp4">
         <img src="assets/demo-cat-clone-ja.jpg" alt="作者の飼い猫 0.7 秒鳴き声の物理声道クローン実演：A/B 類似度比較 → 挨拶・甘え声 → 歓喜の歌（クリックして 8 秒音声付きデモを再生）" width="100%" />
       </a>
-      <sub><strong>作者の飼い猫 · 0.7 秒 物理声道クローン実演（クリックで 8 秒音声付き再生）</strong> — 実録 → A/B クローン類似度比較 → 同じ声道でごあいさつ・甘え声 →「歓喜の歌」歌唱、100% ブラウザ WASM 駆動 · <a href="https://babysor.github.io/UniversalThroat/?mode=bestiary&amp;lang=ja">15秒以内のペット動画で試す ↗</a></sub>
+      <sub><strong>作者の飼い猫 · 0.7 秒 物理声道クローン実演（クリックで 8 秒音声付き再生）</strong> — 実録 → A/B クローン類似度比較 → 同じ声道でごあいさつ・甘え声 →「歓喜の歌」歌唱、100% ブラウザ WASM 駆動 · <a href="https://babysor.github.io/UniThroat/?mode=bestiary&amp;lang=ja">15秒以内のペット動画で試す ↗</a></sub>
     </td>
   </tr>
   <tr>
@@ -74,7 +74,7 @@
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-ja.mp4">
         <img src="assets/demo-cat-dog-duet-ja.jpg" alt="猫 × 犬 物理声道デュエット実演：猫の声道クローン + 犬の声道クローン → 純物理 FDTD ビート付きジングルベル合唱（クリックして 12 秒音声付きデモを再生）" width="100%" />
       </a>
-      <sub><strong>猫 × 犬 物理声道デュエット（クリックで 12 秒音声付き再生）</strong> — 猫と犬それぞれの物理声道をクローン → 純物理 FDTD ビートボックスに乗せて「ジングルベル」2声合唱、録音切り貼りゼロ · <a href="https://babysor.github.io/UniversalThroat/?duet=jingle&amp;lang=ja">ライブ猫×犬デュエットを試す ↗</a></sub>
+      <sub><strong>猫 × 犬 物理声道デュエット（クリックで 12 秒音声付き再生）</strong> — 猫と犬それぞれの物理声道をクローン → 純物理 FDTD ビートボックスに乗せて「ジングルベル」2声合唱、録音切り貼りゼロ · <a href="https://babysor.github.io/UniThroat/?duet=jingle&amp;lang=ja">ライブ猫×犬デュエットを試す ↗</a></sub>
     </td>
   </tr>
 </table>
@@ -90,8 +90,8 @@
 独立したゼロ確保 Rust FDTD エンジン（`engine/`）と MIT 同梱 ONNX 重み（`weights/`）でローカル実行できます：
 
 ```bash
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat
+git clone --depth 1 https://github.com/babysor/UniThroat.git
+cd UniThroat
 (cd engine && cargo test --release && cargo build --release --bin ut-clean)
 pip install -e brain
 
@@ -120,7 +120,7 @@ python3 examples/character_voices/render_scene.py   # 約 400 B の 6 キャラ�
 
 ```bash
 # クローン不要の 1 行 Docker（CPU のみ、Swagger UI: http://127.0.0.1:8780/docs）：
-docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest
+docker run -p 8780:8780 ghcr.io/babysor/unithroat:latest
 # またはリポジトリからローカル起動：
 ./tools/quickstart.sh --serve
 # または Docker Compose で Open WebUI を起動（http://localhost:3000）：
@@ -143,10 +143,10 @@ node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --v
 
 | 連携 / ターゲット | コマンド・ガイド |
 | :--- | :--- |
-| **依存ゼロ MCP Server** *（Claude Code / Cursor / Codex）* | `node tools/mcp-server/server.mjs` · [docs/mcp.md](mcp.md) · [Agent RFC #1049](https://github.com/babysor/UniversalThroat/issues/1049) |
-| **ComfyUI カスタムノード** *（VRAM 0 MB・追加 pip 不要）* | `cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniversalThroat.git` · [docs/comfyui.md](comfyui.md) |
+| **依存ゼロ MCP Server** *（Claude Code / Cursor / Codex）* | `node tools/mcp-server/server.mjs` · [docs/mcp.md](mcp.md) · [Agent RFC #1049](https://github.com/babysor/UniThroat/issues/1049) |
+| **ComfyUI カスタムノード** *（VRAM 0 MB・追加 pip 不要）* | `cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniThroat.git` · [docs/comfyui.md](comfyui.md) |
 | **Open WebUI &amp; SillyTavern** | [docs/open-webui.md](open-webui.md) · [docs/sillytavern.md](sillytavern.md) · [6 キャラクターパック](../examples/character_voices/README.md) |
-| **AI エージェント音声スキル** *（Claude Code / Cursor / Codex）* | `npx skills add .` *（または `npx skills add babysor/UniversalThroat`）* |
+| **AI エージェント音声スキル** *（Claude Code / Cursor / Codex）* | `npx skills add .` *（または `npx skills add babysor/UniThroat`）* |
 | **オフライン NPC 一括生成** | `python3 examples/batch_npc_voices.py` |
 | **DAW プラグイン** *（CLAP / VST3 / AU）* | `cargo build --profile plugin -p chimera-plugin` |
 | **ローカル 3D Studio** *（Rust `wasm32` + Bun）* | `cd web && bun install && bun run dev` · `bun run test` |
@@ -182,7 +182,7 @@ cargo run --release -p chimera --example bench
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-ja-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="assets/architecture-ja-light.svg" />
-  <img alt="Universal Throat システムアーキテクチャ：制御フロントエンド、96-192 kHz FDTD 物理コア + WebGPU 声学腔体、ブラウザ/DAW/API サーフェス" src="assets/architecture-ja-light.svg" width="100%" />
+  <img alt="UniThroat システムアーキテクチャ：制御フロントエンド、96-192 kHz FDTD 物理コア + WebGPU 声学腔体、ブラウザ/DAW/API サーフェス" src="assets/architecture-ja-light.svg" width="100%" />
 </picture>
 
 | 指標 | 結果 | 検証方法 |
@@ -233,7 +233,7 @@ CGS 流体力学（$\rho = 1.14\times 10^{-3}\,\text{g/cm}^3$, $c = 35\,000\,\te
 
 ## コミュニティ・v1 アーカイブ・ライセンス
 
-- **参加する**：**[Agent 異種声道 RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)** · **[スタートガイド &amp; ロードマップ (#1045)](https://github.com/babysor/UniversalThroat/issues/1045)** · **[Good First Issues](https://github.com/babysor/UniversalThroat/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[ショーケース (#1044)](https://github.com/babysor/UniversalThroat/issues/1044)** · **[第 9 種投票 (#1039)](https://github.com/babysor/UniversalThroat/issues/1039)**
-- **2021 年 PyTorch MockingBird (v1) をお探しの方**：[`v1-legacy`](https://github.com/babysor/UniversalThroat/tree/v1-legacy) ブランチに無改変で保存されています（`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`）。
+- **参加する**：**[Agent 異種声道 RFC (#1049)](https://github.com/babysor/UniThroat/issues/1049)** · **[スタートガイド &amp; ロードマップ (#1045)](https://github.com/babysor/UniThroat/issues/1045)** · **[Good First Issues](https://github.com/babysor/UniThroat/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[ショーケース (#1044)](https://github.com/babysor/UniThroat/issues/1044)** · **[第 9 種投票 (#1039)](https://github.com/babysor/UniThroat/issues/1039)**
+- **2021 年 PyTorch MockingBird (v1) をお探しの方**：[`v1-legacy`](https://github.com/babysor/UniThroat/tree/v1-legacy) ブランチに無改変で保存されています（`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniThroat.git`）。
 - **謝辞**：物理声道合成の原点となった **[CHIMERA](https://github.com/jamesondh/chimera-vocal-synth)**（Jameson Hodge 氏）に深く感謝します。
 - **ライセンス**：ソースコードは **[MIT License](../LICENSE)** で公開されています（著作権保護された音声は一切含まれません）。サードパーティ資産：[CMUdict](../web/public/data/CMUDICT-LICENSE.txt) · [Mandarin Pinyin](../web/public/data/MANDARIN-PINYIN-LICENSE.txt) · [OpenJTalk Dic](../web/public/data/OPENJTALK-DIC-LICENSE.txt) · [UD NLP](../web/public/data/NLP-UD-LICENSE.txt) · [BodyParts3D CT](../web/public/models/ATTRIBUTION.md)。

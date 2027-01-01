@@ -1,6 +1,6 @@
-# Universal Throat — Release Notes 1.0 (EN v1 Pure-Physical Route A + Full Platform)
+# UniThroat — Release Notes 1.0 (EN v1 Pure-Physical Route A + Full Platform)
 
-> **版本定位 / Scope:** 合并 `release/en-v1-public`（`6632aed`）纯净推理管线到 `main` 与主 3D Studio GUI，形成开源可完整运行的 **Universal Throat 1.0（纯物理 Route A EN v1 + 跨物种 3D 物理声道全平台）**。
+> **版本定位 / Scope:** 合并 `release/en-v1-public`（`6632aed`）纯净推理管线到 `main` 与主 3D Studio GUI，形成开源可完整运行的 **UniThroat 1.0（纯物理 Route A EN v1 + 跨物种 3D 物理声道全平台）**。
 > 本文件同时作为 **官方发版说明** 与 **新宣传片 / 产品演示视频的拍摄分镜与数据依据**。
 
 ---
@@ -47,7 +47,7 @@
 ### 1.3 全仓库纯净推理工程结构（MIT 开源，零训练废料）
 
 - **`engine/`**：独立纯物理 Rust FDTD 求解器（`rust_ut_clean` + 原生 CLI `ut-clean` + 零分配 `wasm32-unknown-unknown` ABI，仅 `serde_json` 单依赖，22/22 release 测试通过）。
-- **`brain/`**：纯净推理 Python 包 `universal-throat`（PyTorch 前向参考架构 + 78 维 `physics_contract` + `VoiceAssetCard` 读写 + ONNX Runtime CLI：`--mode tts | clone | mimic`）。
+- **`brain/`**：纯净推理 Python 包 `unithroat`（PyTorch 前向参考架构 + 78 维 `physics_contract` + `VoiceAssetCard` 读写 + ONNX Runtime CLI：`--mode tts | clone | mimic`）。
 - **`weights/`**：4 个 FP16 存储的 ONNX 权重（总计 **~58 MB**）+ `models.json` + 8 组预置 `VoiceAssetCard`。
 - **`web/`**：
   - 统一主入口直接新增 **`EN v1`** 模式（懒加载，零影响现有 `8 Species` / `Speak` / `Beatbox` 启动速度，深链 `?mode=en-v1`）。
@@ -62,7 +62,7 @@
 1. **多语言离线 & 67 B 可演奏人声**：除 EN v1（Route A）外，`Speak` 模式内置 V7 英文、离线中文、日文与任意 IPA；`Sing` / `Play` 支持实时按 `M` / `O` / `X` 捏嘴唇、闭鼻腔演奏人声并导出 67 B 手势谱。
 2. **8 种生灵 × 15 种猫狗品种 & 15 秒宠物视频克隆**：上传 ≤15 秒手机视频自动裁剪提取叫声、多样本融合、离线声道 X 光解码，让同一只猫/狗的物理喉咙发出 **26 种 Open Pet Ethogram 表达**（看鸟 `ekekek`、边呼噜边撒娇、二哈顶嘴等）或直接唱歌。
 3. **猫 × 狗实时双声部合唱 & 对话（`?duet=jingle` / `?duet=newyear`）**：双 AudioWorklet 并发 + 纯物理 FDTD Beatbox 鼓点，全程零采样拼接。
-4. **开发者 & AI Agent 生态**：一键零 GPU Docker OpenAI 兼容 TTS API（`ghcr.io/babysor/universal-throat:latest`）、零依赖 MCP Server（`ghcr.io/babysor/universal-throat-mcp:latest` / `tools/mcp-server/server.mjs`）、ComfyUI 自定义节点、DAW 插件（CLAP / VST3 / AU）。
+4. **开发者 & AI Agent 生态**：一键零 GPU Docker OpenAI 兼容 TTS API（`ghcr.io/babysor/unithroat:latest`）、零依赖 MCP Server（`ghcr.io/babysor/unithroat-mcp:latest` / `tools/mcp-server/server.mjs`）、ComfyUI 自定义节点、DAW 插件（CLAP / VST3 / AU）。
 
 ---
 
@@ -77,7 +77,7 @@
 | **0:16–0:28** | 点击 **`+ Clone Voice`**，拖入一段 3 秒人声（或现场对着麦克风说 3 秒）→ 卡片秒出 `Clone` 徽章 → 输入一句新台词点 Speak 播放。 | `11,072 B / card` + `Enrolled ... Hz` 提示 | **中**：给它听 3 秒声音，本地 5 MB 小模型直接把你的喉咙压缩成一张 18 KB 的物理声道卡，不存任何原声，开口就能说任意新话。<br>**EN**: Give it 3 seconds of voice. A 5 MB local model distills your throat into an 18 KB portable anatomy card—zero audio stored. |
 | **0:28–0:42** | 切到 **`Physical Mimic`** Tab，点一次 Quick sample（或现场录一句）看 36 格 × 200 Hz 声道轨迹热力图生成 → 点开右上角 **`Anatomy Lab 78`**，现场拉动声道长度 / 声带参数，立刻重放同一句话（声音从女声/男声/不同喉咙体型无缝变形）。 | `36 cells · 200 Hz` 轨迹图 + `Anatomy Lab 78` 滑块 | **中**：更酷的是反向拆解：把任何人的说话还原成 200 Hz 肌肉运动，再打开 78 维解剖实验室，直接改造它的喉咙尺寸和声带。<br>**EN**: Invert real speech back into 200 Hz tract motion—then sculpt 78 anatomical parameters live. |
 | **0:42–0:55** | 点顶部导航切回 **`8 Species`**（一键丝滑切换），快速闪切：自家猫 0.7 秒克隆 → 换表情/唱《欢乐颂》 → **猫 × 狗双声部 FDTD Beatbox 合唱**（`?duet=jingle`）。 | 同一个引擎从人类喉咙切到猫狗物理声道 | **中**：同一套物理声学原理，不止能模拟人类——8 种动物、上传 15 秒自家宠物视频，还能让猫和狗用物理喉咙对唱。<br>**EN**: The same physics goes beyond humans—8 species, 15s pet video cloning, and live Cat × Dog physical duets. |
-| **0:55–1:05** | 终端快切一行命令（`universal-throat --mode clone` 或 `docker run ...`）→ 收尾定格 GitHub 仓库 + 在线 Studio 二维码/网址 + **MIT Open Source**。 | `~58 MB ONNX + 159 KB WASM · MIT` | **中**：全部 100% 本地离线、MIT 开源，打开浏览器零安装就能试。<br>**EN**: 100% offline. ~58 MB weights + 159 KB WASM. MIT open source—try it live in your browser. |
+| **0:55–1:05** | 终端快切一行命令（`unithroat --mode clone` 或 `docker run ...`）→ 收尾定格 GitHub 仓库 + 在线 Studio 二维码/网址 + **MIT Open Source**。 | `~58 MB ONNX + 159 KB WASM · MIT` | **中**：全部 100% 本地离线、MIT 开源，打开浏览器零安装就能试。<br>**EN**: 100% offline. ~58 MB weights + 159 KB WASM. MIT open source—try it live in your browser. |
 
 ### 方案 B：30 秒强冲击短视频版（适合 X / 朋友圈 / 小红书 / B 站竖屏）
 1. **0–4s（反常识钩子）**：直接上 `EN v1` 3D 透明喉咙开口说话 + 字幕「**0 声码器，纯靠空气和 3D 喉咙算出来的声音**」。

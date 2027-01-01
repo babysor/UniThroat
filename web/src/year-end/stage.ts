@@ -3,7 +3,7 @@ import art from "./band.svg?raw";
 import page from "./markup.html?raw";
 import { bar, downbeat, mixRate, songs, type Mix } from "./songs.ts";
 
-document.title = "2026 牛马年会 · Universal Throat";
+document.title = "2026 牛马年会 · UniThroat";
 document.documentElement.lang = "zh-CN";
 document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#8a141c");
 const sheet = document.createElement("style");

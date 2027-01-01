@@ -445,7 +445,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
       <header className="st-bar">
         <div className="st-brand">
           <span className="st-title">
-            <span>UNIVERSAL</span>
+            <span>UNI</span>
             <span className="st-title-accent">THROAT</span>
           </span>
           <span className="st-brand-sub">Pure Physical Vocal Tract · EN v1</span>

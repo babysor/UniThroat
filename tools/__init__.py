@@ -1,1 +1,1 @@
-"""Utility scripts, local servers, and ecosystem integrations for Universal Throat."""
+"""Utility scripts, local servers, and ecosystem integrations for UniThroat."""

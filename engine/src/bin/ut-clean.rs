@@ -1,4 +1,4 @@
-//! Universal Throat native CLI (`ut-clean`).
+//! UniThroat native CLI (`ut-clean`).
 //!
 //! Supports two rendering modes:
 //! 1. `--stream <stream.json> --data <stream.bin> --out-wav <out.wav> [--seed N]`

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="122" viewBox="0 0 1160 122" role="img" aria-label="Universal Throat Key Telemetry">
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="122" viewBox="0 0 1160 122" role="img" aria-label="UniThroat Key Telemetry">
 <rect x="0.0" y="4" width="220.8" height="114" rx="13" fill="#FAF7F2" stroke="#E3DCD0" stroke-width="1"/><line x1="13.0" y1="4.8" x2="207.8" y2="4.8" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/>
 <circle cx="18.0" cy="26" r="3.2" fill="#0E7C66"/>
 <text x="28.0" y="30" font-family="'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace" font-size="10.2" font-weight="600" letter-spacing="0.6" fill="#877F74">UTMOSv2 音质</text>

@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "universal-throat"
+name = "unithroat"
 version = "1.0.0"
-description = "Universal Throat EN v1 — Pure-Physical Neural Vocal-Tract Speech Synthesis Brain & CLI"
+description = "UniThroat EN v1 — Pure-Physical Neural Vocal-Tract Speech Synthesis Brain & CLI"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -20,6 +20,7 @@ dependencies = [
 torch = ["torch>=2.4"]
 
 [project.scripts]
+unithroat = "universal_throat.infer:main"
 universal-throat = "universal_throat.infer:main"
 
 [tool.setuptools.packages.find]

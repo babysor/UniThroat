@@ -1,4 +1,4 @@
-# Universal Throat Engine (`rust_ut_clean` / `ut-clean`)
+# UniThroat Engine (`rust_ut_clean` / `ut-clean`)
 
 Pure-physical, forward-only 36-cell (18 pharyngeal + 18 oral) acoustic waveguide vocal-tract FDTD synthesizer in Rust, compiling to both native binaries and WebAssembly (`wasm32-unknown-unknown`).
 

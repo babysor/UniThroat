@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Universal Throat v2 — Agent Skill helper wrapper around native `chimera-cli` (zero Rust required).
+# UniThroat v2 — Agent Skill helper wrapper around native `chimera-cli` (zero Rust required).
 #
 # Usage:
 #   bash skills/speak/scripts/speak.sh "Hello world." [out_stem] [male|female|child]

@@ -1,4 +1,4 @@
-# Publishes Universal Throat's MCP server manifest (`server.json`) to the Official MCP Registry
+# Publishes UniThroat's MCP server manifest (`server.json`) to the Official MCP Registry
 # (`https://registry.modelcontextprotocol.io`) via GitHub Actions OIDC (`github-oidc`),
 # with zero long-lived secrets. Downstream directories (GitHub MCP Registry, VS Code MCP Gallery,
 # PulseMCP, etc.) automatically index published servers.
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'babysor/UniversalThroat'
+    if: github.repository == 'babysor/UniThroat'
     runs-on: ubuntu-latest
     env:
       MCP_PUBLISHER_VERSION: v1.8.65

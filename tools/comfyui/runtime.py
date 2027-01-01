@@ -1,10 +1,10 @@
-"""Safe, SHA-256 verified binary resolution and execution for Universal Throat ComfyUI nodes.
+"""Safe, SHA-256 verified binary resolution and execution for UniThroat ComfyUI nodes.
 
 Security & hygiene invariants:
 - ZERO network, disk writes, or subprocess execution at Python import time.
 - Local-first resolution: CHIMERA_BIN -> <repo>/target/release/chimera -> cached verified binary -> PATH.
 - Optional first-run fetch uses ONLY hardcoded official GitHub Release URLs on
-  `babysor/UniversalThroat` and verifies pinned 64-hex SHA-256 digests BEFORE extraction/chmod.
+  `babysor/UniThroat` and verifies pinned 64-hex SHA-256 digests BEFORE extraction/chmod.
 - Always invokes `subprocess.run(..., shell=False)` with bounded timeouts.
 """
 
@@ -24,7 +24,7 @@ import zipfile
 from pathlib import Path
 
 RELEASE_TAG = "v2.0.2"
-RELEASE_BASE_URL = f"https://github.com/babysor/UniversalThroat/releases/download/{RELEASE_TAG}"
+RELEASE_BASE_URL = f"https://github.com/babysor/UniThroat/releases/download/{RELEASE_TAG}"
 
 # Pinned official release archive metadata (filename, SHA-256 hex digest from v2.0.2 SHA256SUMS).
 RELEASE_ASSETS: dict[str, tuple[str, str]] = {
@@ -133,7 +133,7 @@ def ensure_chimera_binary(allow_auto_download: bool = True) -> Path:
     offline = os.environ.get("UT_COMFY_OFFLINE", "").strip() in ("1", "true", "TRUE", "yes")
     if not allow_auto_download or offline:
         raise RuntimeError(
-            "Universal Throat `chimera` binary not found locally and auto-download is disabled.\n"
+            "UniThroat `chimera` binary not found locally and auto-download is disabled.\n"
             f"Build locally with `cargo build --release -p chimera-cli` in {REPO_ROOT} "
             f"or place the {RELEASE_TAG} binary at {cached} (or set CHIMERA_BIN)."
         )
@@ -146,8 +146,8 @@ def ensure_chimera_binary(allow_auto_download: bool = True) -> Path:
                 if cached.is_file():
                     return cached
                 url = f"{RELEASE_BASE_URL}/{archive_name}"
-                print(f"[UniversalThroat] Downloading prebuilt {RELEASE_TAG} CLI ({plat}) from {url}")
-                req = urllib.request.Request(url, headers={"User-Agent": f"UniversalThroat-ComfyUI/{RELEASE_TAG}"})
+                print(f"[UniThroat] Downloading prebuilt {RELEASE_TAG} CLI ({plat}) from {url}")
+                req = urllib.request.Request(url, headers={"User-Agent": f"UniThroat-ComfyUI/{RELEASE_TAG}"})
                 with urllib.request.urlopen(req, timeout=60) as resp:
                     payload = resp.read()
                 actual_sha = _sha256_bytes(payload)
@@ -157,12 +157,12 @@ def ensure_chimera_binary(allow_auto_download: bool = True) -> Path:
                         f"expected {expected_sha}, got {actual_sha}"
                     )
                 _extract_verified_binary(archive_name, payload, cached)
-                print(f"[UniversalThroat] Verified SHA-256 ({actual_sha[:12]}...) -> {cached}")
+                print(f"[UniThroat] Verified SHA-256 ({actual_sha[:12]}...) -> {cached}")
                 return cached
 
     cargo = shutil.which("cargo")
     if cargo:
-        print("[UniversalThroat] Building native Rust engine (`cargo build --release -p chimera-cli`)...")
+        print("[UniThroat] Building native Rust engine (`cargo build --release -p chimera-cli`)...")
         subprocess.run(
             [cargo, "build", "--release", "-p", "chimera-cli"],
             cwd=str(REPO_ROOT),
@@ -174,7 +174,7 @@ def ensure_chimera_binary(allow_auto_download: bool = True) -> Path:
             return local_release
 
     raise RuntimeError(
-        f"No prebuilt Universal Throat binary available for platform ({platform.system()} {platform.machine()}) "
+        f"No prebuilt UniThroat binary available for platform ({platform.system()} {platform.machine()}) "
         "and `cargo` was not found on PATH. Install Rust (https://rustup.rs) or set CHIMERA_BIN."
     )
 

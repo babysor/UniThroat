@@ -1,5 +1,5 @@
 /**
- * Universal Throat · Play the Voice (v1)
+ * UniThroat · Play the Voice (v1)
  *
  * Fixed score ("atlas-120-0": "You came back."), versioned 67-byte gesture format,
  * live hold/release gesture builders, deterministic offline WASM renderer, and

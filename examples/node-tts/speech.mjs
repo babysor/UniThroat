@@ -26,7 +26,7 @@ export async function synthesizeSpeech({
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      model: "universal-throat",
+      model: "unithroat",
       voice,
       input: text,
       response_format: "wav",

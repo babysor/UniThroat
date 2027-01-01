@@ -57,7 +57,7 @@ interface PetCopy {
 const COPY: Record<PetLang, PetCopy> = {
   en: {
     htmlLang: "en",
-    docTitle: "Would you recognize your cat? · Universal Throat",
+    docTitle: "Would you recognize your cat? · UniThroat",
     phaseInit: "CAT LISTENING TEST　/　01",
     titleInit: "Would you recognize it?",
     storyInitHtml: "One meow at the door and you know it’s yours.<br>What if it sings a tune it’s never heard?",
@@ -105,7 +105,7 @@ const COPY: Record<PetLang, PetCopy> = {
   },
   zh: {
     htmlLang: "zh-CN",
-    docTitle: "你听得出是它吗？ · Universal Throat",
+    docTitle: "你听得出是它吗？ · UniThroat",
     phaseInit: "猫声盲听实验　/　01",
     titleInit: "你听得出是它吗？",
     storyInitHtml: "平时它在门口叫一声，你就知道是它。<br>换成一首它从没唱过的歌呢？",
@@ -153,7 +153,7 @@ const COPY: Record<PetLang, PetCopy> = {
   },
   ja: {
     htmlLang: "ja",
-    docTitle: "うちの猫だとわかる？ · Universal Throat",
+    docTitle: "うちの猫だとわかる？ · UniThroat",
     phaseInit: "猫声ブラインド実験　/　01",
     titleInit: "うちの猫だとわかる？",
     storyInitHtml: "玄関でひと鳴きすれば、すぐにわかるはず。<br>では、聞いたことのない歌を歌ったら？",

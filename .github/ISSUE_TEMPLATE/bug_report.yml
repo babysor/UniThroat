@@ -1,12 +1,12 @@
 name: "🐛 Bug Report"
-description: "Report a bug in Universal Throat v2 (Rust / WASM SIMD128 / WebGPU)."
+description: "Report a bug in UniThroat v2 (Rust / WASM SIMD128 / WebGPU)."
 title: "[Bug]: "
 labels: ["bug", "v2"]
 body:
   - type: markdown
     attributes:
       value: |
-        > **Note:** The 2021 PyTorch **v1 (`v1-legacy`)** branch is archived and no longer maintained. Please confirm you are running **Universal Throat v2**.
+        > **Note:** The 2021 PyTorch **v1 (`v1-legacy`)** branch is archived and no longer maintained. Please confirm you are running **UniThroat v2**.
 
   - type: dropdown
     id: surface

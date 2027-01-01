@@ -1,6 +1,6 @@
-# Universal Throat Brain (`universal-throat`)
+# UniThroat Brain (`unithroat`)
 
-Inference-only Python package, PyTorch architecture reference, acoustic feature extraction, English text/IPA frontend, `VoiceAssetCard` binary I/O, and ONNX Runtime CLI for **Universal Throat EN v1** (Pure-Physical Route A Vocal-Tract Speech Synthesis).
+Inference-only Python package, PyTorch architecture reference, acoustic feature extraction, English text/IPA frontend, `VoiceAssetCard` binary I/O, and ONNX Runtime CLI for **UniThroat EN v1** (Pure-Physical Route A Vocal-Tract Speech Synthesis).
 
 ## Installation
 
@@ -20,13 +20,13 @@ Build the native Rust FDTD engine binary first (`cd ../engine && cargo build --r
 
 ```bash
 # Preset TTS (en_01 .. en_08)
-universal-throat --mode tts --text "Hello world." --voice en_01 --out out.wav
+unithroat --mode tts --text "Hello world." --voice en_01 --out out.wav
 
 # 3-second zero-shot voice cloning
-universal-throat --mode clone --text "Hello world." --ref speaker_3s.wav --out cloned.wav
+unithroat --mode clone --text "Hello world." --ref speaker_3s.wav --out cloned.wav
 
 # Acoustic-to-physical mimicry
-universal-throat --mode mimic --in input.wav --out mimic.wav
+unithroat --mode mimic --in input.wav --out mimic.wav
 ```
 
 ## License

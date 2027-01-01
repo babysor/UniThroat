@@ -2,35 +2,35 @@
 
 [English](../README.md) · **简体中文** · [日本語](README_JA.md)
 &nbsp;&nbsp;|&nbsp;&nbsp;
-[在线 3D Studio](https://babysor.github.io/UniversalThroat/) · [1.0 发版说明](RELEASE_NOTES_v1.0.md) · [快速开始](#quick-start) · [生态集成](#integrations) · [架构与基准](#architecture)
+[在线 3D Studio](https://babysor.github.io/UniThroat/) · [1.0 发版说明](RELEASE_NOTES_v1.0.md) · [快速开始](#quick-start) · [生态集成](#integrations) · [架构与基准](#architecture)
 
 <br />
 
 <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4">
-  <img src="banner.jpg" alt="Universal Throat — 点击播放宣传片（请打开声音）" width="100%" />
+  <img src="banner.jpg" alt="UniThroat — 点击播放宣传片（请打开声音）" width="100%" />
 </a>
 
-<h3>Universal Throat — 可演奏的 3D 物理声道</h3>
+<h3>UniThroat — 可演奏的 3D 物理声道</h3>
 
 基于 **Rust · WASM SIMD128 · WebGPU** 的实时物理声道引擎 —— **100% 离线**、**音频线程 0 堆分配**、零录音采样。
 
-[![在线体验 3D Studio](https://img.shields.io/badge/在线体验_3D_Studio-零安装直玩-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniversalThroat/)
+[![在线体验 3D Studio](https://img.shields.io/badge/在线体验_3D_Studio-零安装直玩-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniThroat/)
 &nbsp;
 [![观看演示片](https://img.shields.io/badge/观看演示片-请打开声音-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
-[![下载预编译 CLI v2.0.2](https://img.shields.io/badge/下载预编译_CLI-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniversalThroat/releases/latest)
+[![下载预编译 CLI v2.0.2](https://img.shields.io/badge/下载预编译_CLI-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniThroat/releases/latest)
 
 <sub>
 直达在线体验：
-<a href="https://babysor.github.io/UniversalThroat/?mode=en-v1&amp;lang=zh"><strong>EN v1 纯物理引擎 (NEW)</strong></a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=speak">朗读与 5 秒克隆</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=sing">演奏人声 (67 B)</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?duet=newyear&amp;lang=zh">2027 猫×狗拜年合唱</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=bestiary">8 种动物与猫狗品种</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=beatbox">纯物理口技</a>
+<a href="https://babysor.github.io/UniThroat/?mode=en-v1&amp;lang=zh"><strong>EN v1 纯物理引擎 (NEW)</strong></a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=speak">朗读与 5 秒克隆</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=sing">演奏人声 (67 B)</a> ·
+<a href="https://babysor.github.io/UniThroat/?duet=newyear&amp;lang=zh">2027 猫×狗拜年合唱</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=bestiary">8 种动物与猫狗品种</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=beatbox">纯物理口技</a>
 &nbsp;·&nbsp;
-<a href="https://github.com/babysor/UniversalThroat/stargazers"><img src="https://img.shields.io/github/stars/babysor/UniversalThroat?style=flat&amp;color=D97706&amp;label=%E2%98%85%20Star" alt="GitHub Stars" align="absmiddle" /></a>
-<a href="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
+<a href="https://github.com/babysor/UniThroat/stargazers"><img src="https://img.shields.io/github/stars/babysor/UniThroat?style=flat&amp;color=D97706&amp;label=%E2%98%85%20Star" alt="GitHub Stars" align="absmiddle" /></a>
+<a href="https://github.com/babysor/UniThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
 </sub>
 
 </div>
@@ -39,23 +39,23 @@
 
 ## 为什么要模拟发声器官？
 
-不同于依赖数 GB 神经声码器的传统 TTS，**Universal Throat** 直接用确定性的 **96–192 kHz 分支交错网格 FDTD 气道** 实时求解肺部、动态拉链声门 / 鸣禽双声道鸣管、软组织壁、侧腔、舌头、下颌与双唇：
+不同于依赖数 GB 神经声码器的传统 TTS，**UniThroat** 直接用确定性的 **96–192 kHz 分支交错网格 FDTD 气道** 实时求解肺部、动态拉链声门 / 鸣禽双声道鸣管、软组织壁、侧腔、舌头、下颌与双唇：
 
 - **NEW — EN v1 纯物理 Route A 推理套件（`?mode=en-v1` · [Release Notes 1.0](RELEASE_NOTES_v1.0.md)）**：完整零声码器英文 TTS（`c1_prosody.onnx` 12 MB + `c2_renderer.onnx` 28 MB）、**3 秒零样本物理声音克隆**（`mel_enroll.onnx` 5.1 MB → `18 KB` 便携 `VoiceAssetCard`）、**语音反演物理模仿**（`b2_stft_analyzer.onnx` 14 MB）与 **78 维实时物理器官实验室**，驱动 `159 KB` 零分配 Rust/WASM 64 kHz FDTD 声道，MIT 开源权重已内置在 [`weights/`](../weights/)、[`engine/`](../engine/) 与 [`brain/`](../brain/)。
 - **多语种离线 Studio**：默认纯物理 V7 英文（~12 MB 按需加载，`0.42%` held16 WER），内置离线**中文**、**日文**、任意 **IPA** 以及 5 秒本地 WebGPU 物理克隆（`~700 B .voice.json`，录音棚 Top-1 ID `97.2%`）。
 - **67 字节可演奏人声**：演唱中实时按住 `M`（闭唇哼唱）/ `O`（拢唇）/ `X`（闭唇闭鼻），确定性重演并导出三声部合唱 WAV（示例：[`Atlas-Hum.json`](examples/Atlas-Hum.json)）。
-- **超越人声 & 面向 Agent**：纯物理 FDTD 口技、**8 种生灵 / 15 种主流猫狗品种**、**15 秒内手机视频上传自动裁剪克隆**（支持多样本融合如呼噜+喵叫、离线声道 X 光解码与同嗓安全回话）、**26 种可组合 [开放宠物行为声学图谱](pet-ethogram.md)**（看鸟 `ekekek`、边呼噜边撒娇、二哈顶嘴、邀玩打喷嚏、吐舌喘气、双鸣管对唱）、**浏览器双引擎实时猫 × 狗合唱与对话**（[`?duet=jingle`](https://babysor.github.io/UniversalThroat/?duet=jingle&lang=zh)），以及 **[Agent 跨物种物理喉咙 RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)**。
+- **超越人声 & 面向 Agent**：纯物理 FDTD 口技、**8 种生灵 / 15 种主流猫狗品种**、**15 秒内手机视频上传自动裁剪克隆**（支持多样本融合如呼噜+喵叫、离线声道 X 光解码与同嗓安全回话）、**26 种可组合 [开放宠物行为声学图谱](pet-ethogram.md)**（看鸟 `ekekek`、边呼噜边撒娇、二哈顶嘴、邀玩打喷嚏、吐舌喘气、双鸣管对唱）、**浏览器双引擎实时猫 × 狗合唱与对话**（[`?duet=jingle`](https://babysor.github.io/UniThroat/?duet=jingle&lang=zh)），以及 **[Agent 跨物种物理喉咙 RFC (#1049)](https://github.com/babysor/UniThroat/issues/1049)**。
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="https://babysor.github.io/UniversalThroat/">
+      <a href="https://babysor.github.io/UniThroat/">
         <img src="assets/demo-ct-airway.gif" alt="实时 3D CT 透明声道与 FDTD 气流粒子仿真" width="100%" />
       </a>
       <sub><strong>实时 3D CT 透明声道与气流仿真</strong> — 真实舌肌运动与流体粒子</sub>
     </td>
     <td width="50%" align="center">
-      <a href="https://babysor.github.io/UniversalThroat/">
+      <a href="https://babysor.github.io/UniThroat/">
         <img src="assets/demo-13-parts.gif" alt="13 层耦合解剖结构、实时肌肉 EMG 与声学遥测" width="100%" />
       </a>
       <sub><strong>13 层耦合器官与实时遥测</strong> — 梨状窝、会厌谷与实时 F0 / F1 / F2</sub>
@@ -66,7 +66,7 @@
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-zh.mp4">
         <img src="assets/demo-cat-clone-zh.jpg" alt="作者自家猫 0.7 秒实录物理克隆演示：原声快速 A/B 对比相似度 → 打招呼与撒娇表达 → 唱《欢乐颂》（点击播放 8 秒有声演示）" width="100%" />
       </a>
-      <sub><strong>作者自家猫 · 0.7 秒物理喉咙克隆实测（点击播放 8 秒有声视频）</strong> — 真猫原声 → 快速 A/B 相似度对比 → 同一声道打招呼 / 撒娇 → 唱《欢乐颂》，100% 浏览器纯物理驱动 · <a href="https://babysor.github.io/UniversalThroat/?mode=bestiary&amp;lang=zh">上传 15 秒内主子视频试试 ↗</a></sub>
+      <sub><strong>作者自家猫 · 0.7 秒物理喉咙克隆实测（点击播放 8 秒有声视频）</strong> — 真猫原声 → 快速 A/B 相似度对比 → 同一声道打招呼 / 撒娇 → 唱《欢乐颂》，100% 浏览器纯物理驱动 · <a href="https://babysor.github.io/UniThroat/?mode=bestiary&amp;lang=zh">上传 15 秒内主子视频试试 ↗</a></sub>
     </td>
   </tr>
   <tr>
@@ -74,7 +74,7 @@
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-zh.mp4">
         <img src="assets/demo-cat-dog-duet-zh.jpg" alt="猫狗物理喉咙双声部合唱《铃儿响叮当》：猫声道克隆 + 犬声道克隆 → 纯物理 FDTD 鼓点双声部合唱（点击播放 12 秒有声视频）" width="100%" />
       </a>
-      <sub><strong>猫 × 狗 物理喉咙跨物种合唱（点击播放 12 秒有声视频）</strong> — 先各自物理克隆猫声道与犬声道 → 叠加纯物理 FDTD Beatbox 鼓点双声部合唱《铃儿响叮当》，全链路零录音拼接 · <a href="https://babysor.github.io/UniversalThroat/?duet=jingle&amp;lang=zh">在线体验猫狗实时合唱 / 对话 ↗</a></sub>
+      <sub><strong>猫 × 狗 物理喉咙跨物种合唱（点击播放 12 秒有声视频）</strong> — 先各自物理克隆猫声道与犬声道 → 叠加纯物理 FDTD Beatbox 鼓点双声部合唱《铃儿响叮当》，全链路零录音拼接 · <a href="https://babysor.github.io/UniThroat/?duet=jingle&amp;lang=zh">在线体验猫狗实时合唱 / 对话 ↗</a></sub>
     </td>
   </tr>
 </table>
@@ -90,8 +90,8 @@
 直接编译零分配 Rust 物理引擎（`engine/`），用仓库内置 MIT ONNX 权重（`weights/`）即可本地跑通全链路：
 
 ```bash
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat
+git clone --depth 1 https://github.com/babysor/UniThroat.git
+cd UniThroat
 (cd engine && cargo test --release && cargo build --release --bin ut-clean)
 pip install -e brain
 
@@ -121,7 +121,7 @@ python3 examples/character_voices/render_scene.py   # 6 个 ~400 B 物理角色�
 
 ```bash
 # 免克隆一键 Docker（纯 CPU，Swagger 文档位于 http://127.0.0.1:8780/docs）：
-docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest
+docker run -p 8780:8780 ghcr.io/babysor/unithroat:latest
 # 或在本地仓库启动：
 ./tools/quickstart.sh --serve
 # 或一条命令通过 Docker Compose 拉起 Open WebUI（http://localhost:3000）：
@@ -144,10 +144,10 @@ node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --v
 
 | 集成 / 目标 | 命令或指南 |
 | :--- | :--- |
-| **零依赖 MCP Server** *（Claude Code / Cursor / Codex / Antigravity）* | `node tools/mcp-server/server.mjs` · [docs/mcp.md](mcp.md) · [Agent 跨物种 RFC #1049](https://github.com/babysor/UniversalThroat/issues/1049) |
-| **ComfyUI 自定义节点** *（0 MB 显存，零额外 pip 依赖）* | `cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniversalThroat.git` · [docs/comfyui.md](comfyui.md) |
+| **零依赖 MCP Server** *（Claude Code / Cursor / Codex / Antigravity）* | `node tools/mcp-server/server.mjs` · [docs/mcp.md](mcp.md) · [Agent 跨物种 RFC #1049](https://github.com/babysor/UniThroat/issues/1049) |
+| **ComfyUI 自定义节点** *（0 MB 显存，零额外 pip 依赖）* | `cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniThroat.git` · [docs/comfyui.md](comfyui.md) |
 | **Open WebUI &amp; SillyTavern** | [docs/open-webui.md](open-webui.md) · [docs/sillytavern.md](sillytavern.md) · [6 角色声线包](../examples/character_voices/README.md) |
-| **AI Agent 语音 Skill** *（Claude Code / Cursor / Codex）* | `npx skills add .` *（或 `npx skills add babysor/UniversalThroat`）* |
+| **AI Agent 语音 Skill** *（Claude Code / Cursor / Codex）* | `npx skills add .` *（或 `npx skills add babysor/UniThroat`）* |
 | **批量 NPC 配音包** | `python3 examples/batch_npc_voices.py` |
 | **DAW 乐器插件** *（CLAP / VST3 / AU）* | `cargo build --profile plugin -p chimera-plugin` |
 | **本地 3D Studio** *（完整版 + EN v1 独立版）* | `cd web && npm install && npm run dev` *（含 `EN v1` 标签）* · `npm run studio` *（EN v1 独立页）* |
@@ -183,7 +183,7 @@ cargo run --release -p chimera --example bench
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-zh-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="assets/architecture-zh-light.svg" />
-  <img alt="Universal Throat 端到端系统架构图：控制前端、96-192 kHz FDTD 物理核心与 WebGPU 声学腔体、浏览器/DAW/API 交互表面" src="assets/architecture-zh-light.svg" width="100%" />
+  <img alt="UniThroat 端到端系统架构图：控制前端、96-192 kHz FDTD 物理核心与 WebGPU 声学腔体、浏览器/DAW/API 交互表面" src="assets/architecture-zh-light.svg" width="100%" />
 </picture>
 
 | 维度 | 实测指标 | 验证方式 |
@@ -234,7 +234,7 @@ cargo run --release -p chimera --example bench
 
 ## 社区、v1 归档与开源协议
 
-- **参与共建**：**[Agent 跨物种喉咙共创 (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)** · **[新手入门与路线图 (#1045)](https://github.com/babysor/UniversalThroat/issues/1045)** · **[Good First Issues](https://github.com/babysor/UniversalThroat/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[作品墙 (#1044)](https://github.com/babysor/UniversalThroat/issues/1044)** · **[第 9 物种投票 (#1039)](https://github.com/babysor/UniversalThroat/issues/1039)**
-- **找回 2021 年旧版 PyTorch MockingBird (v1)**：完整代码保留在 [`v1-legacy`](https://github.com/babysor/UniversalThroat/tree/v1-legacy) 分支：`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`。
+- **参与共建**：**[Agent 跨物种喉咙共创 (#1049)](https://github.com/babysor/UniThroat/issues/1049)** · **[新手入门与路线图 (#1045)](https://github.com/babysor/UniThroat/issues/1045)** · **[Good First Issues](https://github.com/babysor/UniThroat/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[作品墙 (#1044)](https://github.com/babysor/UniThroat/issues/1044)** · **[第 9 物种投票 (#1039)](https://github.com/babysor/UniThroat/issues/1039)**
+- **找回 2021 年旧版 PyTorch MockingBird (v1)**：完整代码保留在 [`v1-legacy`](https://github.com/babysor/UniThroat/tree/v1-legacy) 分支：`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniThroat.git`。
 - **致谢**：特别感谢 **[CHIMERA](https://github.com/jamesondh/chimera-vocal-synth)**（Jameson Hodge）在物理声道建模方向带来的开源基础与灵感。
 - **协议**：源代码采用 **[MIT License](../LICENSE)**（零受版权保护音频）。第三方许可：[CMUdict](../web/public/data/CMUDICT-LICENSE.txt) · [Mandarin Pinyin](../web/public/data/MANDARIN-PINYIN-LICENSE.txt) · [OpenJTalk Dic](../web/public/data/OPENJTALK-DIC-LICENSE.txt) · [UD NLP](../web/public/data/NLP-UD-LICENSE.txt) · [BodyParts3D CT](../web/public/models/ATTRIBUTION.md)。

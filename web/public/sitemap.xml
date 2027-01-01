@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://babysor.github.io/UniversalThroat/</loc>
+    <loc>https://babysor.github.io/UniThroat/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://babysor.github.io/UniversalThroat/mcp-tts/</loc>
+    <loc>https://babysor.github.io/UniThroat/mcp-tts/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://babysor.github.io/UniversalThroat/offline-rust-tts/</loc>
+    <loc>https://babysor.github.io/UniThroat/offline-rust-tts/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://babysor.github.io/UniversalThroat/pet-voice-clone/</loc>
+    <loc>https://babysor.github.io/UniThroat/pet-voice-clone/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://babysor.github.io/UniversalThroat/playable-voice/</loc>
+    <loc>https://babysor.github.io/UniThroat/playable-voice/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://babysor.github.io/UniversalThroat/llms.txt</loc>
+    <loc>https://babysor.github.io/UniThroat/llms.txt</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

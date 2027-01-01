@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Package the 100% client-side Universal Throat 3D Web Studio as a zero-GPU Hugging Face Static Space.
+# Package the 100% client-side UniThroat 3D Web Studio as a zero-GPU Hugging Face Static Space.
 #
 # Usage:
 #   ./tools/hf-space/build-space.sh [output-dir]
-#   cd <output-dir> && git init && git remote add space https://huggingface.co/spaces/<user>/universal-throat && git push -f space main
+#   cd <output-dir> && git init && git remote add space https://huggingface.co/spaces/<user>/unithroat && git push -f space main
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -24,4 +24,4 @@ EOF
 
 echo "[HF Space] Ready at: $OUT_DIR"
 du -sh "$OUT_DIR"
-echo "Next: cd $OUT_DIR && git init -b main && git lfs install && git add . && git commit -m 'Deploy Universal Throat Static Space' && git remote add space https://huggingface.co/spaces/<user>/universal-throat && git push -f space main"
+echo "Next: cd $OUT_DIR && git init -b main && git lfs install && git add . && git commit -m 'Deploy UniThroat Static Space' && git remote add space https://huggingface.co/spaces/<user>/unithroat && git push -f space main"

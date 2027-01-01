@@ -1,12 +1,12 @@
 # How We Simulated a 3D Physical Vocal Tract in Rust Without a Neural Vocoder
 
-> **TL;DR:** Instead of generating audio waveforms with a multi-gigabyte neural vocoder, [Universal Throat](https://github.com/babysor/UniversalThroat) solves a zero-allocation **96–192 kHz branched staggered-grid CGS FDTD airway** in Rust + WASM SIMD128. The default offline English model is **11.81 MB** (`UTMOSv2 3.693`, `Seed-TTS-Eval EN 2.09% norm WER`), allocates **0 bytes on the audio thread**, runs on CPU/mobile browsers without WebGPU, and lets you physically pinch the lips or shut the nasal port mid-syllable (`≥ 40 dB` RMS drop, bit-identical prior PCM).
+> **TL;DR:** Instead of generating audio waveforms with a multi-gigabyte neural vocoder, [UniThroat](https://github.com/babysor/UniThroat) solves a zero-allocation **96–192 kHz branched staggered-grid CGS FDTD airway** in Rust + WASM SIMD128. The default offline English model is **11.81 MB** (`UTMOSv2 3.693`, `Seed-TTS-Eval EN 2.09% norm WER`), allocates **0 bytes on the audio thread**, runs on CPU/mobile browsers without WebGPU, and lets you physically pinch the lips or shut the nasal port mid-syllable (`≥ 40 dB` RMS drop, bit-identical prior PCM).
 
 Every benchmark, test, and acoustic proof in this walkthrough is reproducible locally in under two minutes:
 
 ```bash
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat
+git clone --depth 1 https://github.com/babysor/UniThroat.git
+cd UniThroat
 ./tools/quickstart.sh
 ```
 
@@ -81,7 +81,7 @@ A common question from HN and Rust engineers: *"If there is no neural vocoder, w
 
 ## 4. A 67-Byte Proof That It Is Real Physics, Not Audio Playback
 
-In **[Play the Voice (`?mode=sing`)](https://babysor.github.io/UniversalThroat/?mode=sing)**, the engine loops `"You came back."` (120 BPM, 3.0 s = 1,125 ticks at 48 kHz / 128 samples). Look at `docs/examples/Atlas-Hum.json` — literally **67 bytes**:
+In **[Play the Voice (`?mode=sing`)](https://babysor.github.io/UniThroat/?mode=sing)**, the engine loops `"You came back."` (120 BPM, 3.0 s = 1,125 ticks at 48 kHz / 128 samples). Look at `docs/examples/Atlas-Hum.json` — literally **67 bytes**:
 
 ```json
 {"v":1,"score":"atlas-120-0","body":"M","events":[[480,1],[660,0]]}
@@ -92,8 +92,8 @@ In **[Play the Voice (`?mode=sing`)](https://babysor.github.io/UniversalThroat/?
 - **Bit-identical before `t = 1.28 s`** (sample `61,440` at 48 kHz): identical pitch, identical lung pressure, zero audio crossfading. Between `1.40–1.70 s`, shutting the nasal port drops RMS energy by **≥ 40 dB** purely from acoustic impedance!
 
 Hear both live directly via URL hash (`#g=`):
-- **`M` (lips shut, nose open):** [Replay 67 B Hum](https://babysor.github.io/UniversalThroat/?mode=sing#g=eyJ2IjoxLCJzY29yZSI6ImF0bGFzLTEyMC0wIiwiYm9keSI6Ik0iLCJldmVudHMiOltbNDgwLDFdLFs2NjAsMF1dfQ)
-- **`X` (lips shut + nose shut):** [Replay 67 B Shut Airway](https://babysor.github.io/UniversalThroat/?mode=sing#g=eyJ2IjoxLCJzY29yZSI6ImF0bGFzLTEyMC0wIiwiYm9keSI6Ik0iLCJldmVudHMiOltbNDgwLDNdLFs2NjAsMF1dfQ)
+- **`M` (lips shut, nose open):** [Replay 67 B Hum](https://babysor.github.io/UniThroat/?mode=sing#g=eyJ2IjoxLCJzY29yZSI6ImF0bGFzLTEyMC0wIiwiYm9keSI6Ik0iLCJldmVudHMiOltbNDgwLDFdLFs2NjAsMF1dfQ)
+- **`X` (lips shut + nose shut):** [Replay 67 B Shut Airway](https://babysor.github.io/UniThroat/?mode=sing#g=eyJ2IjoxLCJzY29yZSI6ImF0bGFzLTEyMC0wIiwiYm9keSI6Ik0iLCJldmVudHMiOltbNDgwLDNdLFs2NjAsMF1dfQ)
 
 Verify the physics test locally:
 ```bash
@@ -108,7 +108,7 @@ cd web && bun install --frozen-lockfile && bun run wasm && bun test tests/perfor
 Because identity lives in tract geometry rather than audio embeddings, cloning a human voice inverts 5 seconds of speech into an **87-parameter `.voice.json` (~700 B)** describing Schroeder–Fant Chebyshev area geometry, wall impedance, side cavities, and glottal parameters (**97.2% Top-1 Speaker ID** on 6 studio speakers, `WavLM-SV 0.8103`, 0 real human training audio in the synthetic encoder).
 
 And swapping the organ geometry altogether gives **8 living species** (two-voice avian syrinx, cat, alligator, elephant proboscis, wolf, bullfrog vocal sac, elk, Weddell seal) + **15 dog & cat breeds** with an interactive 10-row piano-roll melody arranger:
-- [Hear a physical cat tract sing Twinkle Twinkle (zero samples)](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle)
+- [Hear a physical cat tract sing Twinkle Twinkle (zero samples)](https://babysor.github.io/UniThroat/?mode=bestiary&species=cat&song=twinkle)
 
 ---
 
@@ -116,16 +116,16 @@ And swapping the organ geometry altogether gives **8 living species** (two-voice
 
 We are transparent about what physical modeling does *not* beat yet:
 - **Conversational expressivity ceiling:** Large neural TTS / flow-matching systems still sound warmer and more varied on casual long-form dialogue.
-- **Noisy/reverberant wild voice cloning:** Physical inversion degrades under heavy room reverb (`40.0%` Top-1 across 5 wild distorted conditions — tracked in [#1040](https://github.com/babysor/UniversalThroat/issues/1040)).
-- **Mobile AudioWorklet latency variance:** Bluetooth SCO and iOS Safari audio scheduling still need broader cross-device telemetry (tracked in [#1043](https://github.com/babysor/UniversalThroat/issues/1043)).
+- **Noisy/reverberant wild voice cloning:** Physical inversion degrades under heavy room reverb (`40.0%` Top-1 across 5 wild distorted conditions — tracked in [#1040](https://github.com/babysor/UniThroat/issues/1040)).
+- **Mobile AudioWorklet latency variance:** Bluetooth SCO and iOS Safari audio scheduling still need broader cross-device telemetry (tracked in [#1043](https://github.com/babysor/UniThroat/issues/1043)).
 
 ---
 
 ## Try It Locally (CLI, DAW Plugin, or OpenAI TTS Server)
 
 ```bash
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat
+git clone --depth 1 https://github.com/babysor/UniThroat.git
+cd UniThroat
 
 # 1. Native Rust CLI (renders 48 kHz speech.wav in pure physics)
 ./tools/quickstart.sh
@@ -137,6 +137,6 @@ cd UniversalThroat
 cargo build --profile plugin -p chimera-plugin
 ```
 
-- **Repository (MIT):** [github.com/babysor/UniversalThroat](https://github.com/babysor/UniversalThroat)
+- **Repository (MIT):** [github.com/babysor/UniThroat](https://github.com/babysor/UniThroat)
 - **Open WebUI zero-GPU guide:** [docs/open-webui.md](open-webui.md)
-- **Live 3D Studio:** [babysor.github.io/UniversalThroat](https://babysor.github.io/UniversalThroat/)
+- **Live 3D Studio:** [babysor.github.io/UniThroat](https://babysor.github.io/UniThroat/)

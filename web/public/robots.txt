@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://babysor.github.io/UniversalThroat/sitemap.xml
+Sitemap: https://babysor.github.io/UniThroat/sitemap.xml

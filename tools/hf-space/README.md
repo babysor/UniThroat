@@ -1,5 +1,5 @@
 ---
-title: Universal Throat — 3D Physical Vocal Tract
+title: UniThroat — 3D Physical Vocal Tract
 emoji: 🎙️
 colorFrom: pink
 colorTo: green
@@ -19,7 +19,7 @@ tags:
   - physical-synthesis
 ---
 
-# Universal Throat — Live 3D Physical Vocal Tract (Zero GPU)
+# UniThroat — Live 3D Physical Vocal Tract (Zero GPU)
 
 100% client-side **Rust · WASM SIMD128 · WebGPU** physical vocal tract simulator running directly in your browser.
 
@@ -29,4 +29,4 @@ tags:
 - **26-Expression Composable Pet Ethogram**, 6 zero-alloc physical events (`!click`, `!sneeze`, `!pant`), and offline Acoustic X-Ray Decoder
 - **Zero-GPU CLI, OpenAI-Compatible API, ComfyUI Nodes & Zero-Dep MCP Server**
 
-👉 **Source code & Star on GitHub:** https://github.com/babysor/UniversalThroat
+👉 **Source code & Star on GitHub:** https://github.com/babysor/UniThroat

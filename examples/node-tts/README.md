@@ -1,6 +1,6 @@
 # Node / Bun Local TTS
 
-Synthesize speech through Universal Throat's OpenAI-compatible local API with no npm packages. Node 18+ and Bun provide the required `fetch` API.
+Synthesize speech through UniThroat's OpenAI-compatible local API with no npm packages. Node 18+ and Bun provide the required `fetch` API.
 
 ## Start the local server
 

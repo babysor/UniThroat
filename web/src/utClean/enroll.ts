@@ -1,4 +1,4 @@
-// Pure-TS browser-side voice enrollment matching the Universal Throat slaney80_50hz_fp16_v1 spec
+// Pure-TS browser-side voice enrollment matching the UniThroat slaney80_50hz_fp16_v1 spec
 // and brain/universal_throat/features.py (Slaney power filterbank, F0 moments, and speaking habits).
 
 export const ENROLL_SR = 32000;

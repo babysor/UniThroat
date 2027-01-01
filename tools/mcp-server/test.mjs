@@ -72,7 +72,7 @@ try {
     capabilities: {},
     clientInfo: { name: "ut-mcp-test", version: "1.0.0" },
   });
-  assert.equal(init.result.serverInfo.name, "universal-throat");
+  assert.equal(init.result.serverInfo.name, "unithroat");
 
   const list = await rpc("tools/list");
   const names = list.result.tools.map((t) => t.name).sort();

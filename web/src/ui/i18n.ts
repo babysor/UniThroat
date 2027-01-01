@@ -1,5 +1,5 @@
 /**
- * Lightweight Chinese / English / Japanese UI localization store & string catalog for Universal Throat.
+ * Lightweight Chinese / English / Japanese UI localization store & string catalog for UniThroat.
  * Auto-detects the browser/system language on first visit, persists manual overrides in localStorage,
  * and supports both React hooks (`useUiLang`) and zero-overhead reads from the 60fps canvas loop (`getUiLang`).
  */

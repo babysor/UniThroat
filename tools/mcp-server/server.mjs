@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Universal Throat — Zero-Dependency Local MCP Server (stdio JSON-RPC 2.0)
+ * UniThroat — Zero-Dependency Local MCP Server (stdio JSON-RPC 2.0)
  *
  * Gives any MCP-compatible AI Agent (Claude Code, Cursor, Codex, Antigravity, Windsurf,
  * Claude Desktop) a deterministic, zero-VRAM physical vocal tract that speaks human
@@ -23,10 +23,10 @@ const ENSURE_SCRIPT = join(REPO_ROOT, "tools", "ensure-chimera.sh");
 const CHAR_VOICES_DIR = join(REPO_ROOT, "examples", "character_voices");
 const DEFAULT_OUT_DIR = process.env.UT_MCP_OUT_DIR
   ? resolve(process.env.UT_MCP_OUT_DIR)
-  : join(tmpdir(), "universal-throat-mcp");
+  : join(tmpdir(), "unithroat-mcp");
 
 const SERVER_INFO = {
-  name: "universal-throat",
+  name: "unithroat",
   version: "2.0.2",
 };
 
@@ -152,7 +152,7 @@ const TOOLS = [
   {
     name: "speak",
     description:
-      "Synthesize offline, zero-GPU human speech via Universal Throat's deterministic 3D physical vocal tract (Rust FDTD). Returns the path and metadata of the rendered 48 kHz WAV file.",
+      "Synthesize offline, zero-GPU human speech via UniThroat's deterministic 3D physical vocal tract (Rust FDTD). Returns the path and metadata of the rendered 48 kHz WAV file.",
     inputSchema: {
       type: "object",
       properties: {
@@ -291,7 +291,7 @@ async function handleToolCall(name, args = {}) {
               character_voices: characters,
               emotions: Array.from(VALID_EMOTIONS),
               species_and_calls: creatures,
-              browser_studio: "https://babysor.github.io/UniversalThroat/?mode=bestiary",
+              browser_studio: "https://babysor.github.io/UniThroat/?mode=bestiary",
             },
             null,
             2,

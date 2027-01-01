@@ -1,14 +1,14 @@
 # Give your local Open WebUI a 100% offline, zero-GPU physical voice backend.
 # Usage:
 #   docker compose -f tools/docker/docker-compose.openwebui.yml up --build
-# Then open http://localhost:3000 (Open WebUI) and http://localhost:8780/docs (Universal Throat Swagger).
+# Then open http://localhost:3000 (Open WebUI) and http://localhost:8780/docs (UniThroat Swagger).
 
 services:
-  universal-throat:
+  unithroat:
     build:
       context: ../..
       dockerfile: tools/docker/Dockerfile
-    container_name: universal-throat-tts
+    container_name: unithroat-tts
     ports:
       - "8780:8780"
     volumes:
@@ -19,15 +19,15 @@ services:
     image: ghcr.io/open-webui/open-webui:main
     container_name: open-webui
     depends_on:
-      universal-throat:
+      unithroat:
         condition: service_healthy
     ports:
       - "3000:8080"
     environment:
       - AUDIO_TTS_ENGINE=openai
-      - AUDIO_TTS_OPENAI_API_BASE_URL=http://universal-throat:8780/v1
+      - AUDIO_TTS_OPENAI_API_BASE_URL=http://unithroat:8780/v1
       - AUDIO_TTS_OPENAI_API_KEY=local
-      - AUDIO_TTS_MODEL=universal-throat
+      - AUDIO_TTS_MODEL=unithroat
       - AUDIO_TTS_VOICE=nova
       - 'AUDIO_TTS_OPENAI_PARAMS={"response_format":"mp3"}'
     volumes:

@@ -1,4 +1,4 @@
-# Universal Throat — Zero-GPU Offline MCP Server
+# UniThroat — Zero-GPU Offline MCP Server
 
 Give any **Model Context Protocol (MCP)** AI Agent (**Claude Code**, **Cursor**, **Codex CLI**, **Antigravity**, **Windsurf**, **Claude Desktop**) a deterministic, **0 MB VRAM**, 100% offline physical vocal tract that speaks both **human languages** and **8 living animal species**.
 
@@ -11,8 +11,8 @@ Give any **Model Context Protocol (MCP)** AI Agent (**Claude Code**, **Cursor**,
 ## 1. Quick Setup (30 Seconds)
 
 ```bash
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat
+git clone --depth 1 https://github.com/babysor/UniThroat.git
+cd UniThroat
 ./tools/quickstart.sh   # verifies prebuilt CLI binary once (no Rust needed)
 node tools/mcp-server/test.mjs
 ```
@@ -26,9 +26,9 @@ node tools/mcp-server/test.mjs
 ```json
 {
   "mcpServers": {
-    "universal-throat": {
+    "unithroat": {
       "command": "node",
-      "args": ["/ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs"]
+      "args": ["/ABS/PATH/TO/UniThroat/tools/mcp-server/server.mjs"]
     }
   }
 }
@@ -37,13 +37,13 @@ node tools/mcp-server/test.mjs
 ### Claude Code CLI One-Liner
 
 ```bash
-claude mcp add universal-throat -- node /ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs
+claude mcp add unithroat -- node /ABS/PATH/TO/UniThroat/tools/mcp-server/server.mjs
 ```
 
 ### VS Code CLI One-Liner
 
 ```bash
-code --add-mcp '{"name":"universal-throat","command":"node","args":["/ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs"]}'
+code --add-mcp '{"name":"unithroat","command":"node","args":["/ABS/PATH/TO/UniThroat/tools/mcp-server/server.mjs"]}'
 ```
 
 ### Codex CLI (`~/.codex/config.toml`)
@@ -51,7 +51,7 @@ code --add-mcp '{"name":"universal-throat","command":"node","args":["/ABS/PATH/T
 ```toml
 [mcp_servers.universal_throat]
 command = "node"
-args = ["/ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs"]
+args = ["/ABS/PATH/TO/UniThroat/tools/mcp-server/server.mjs"]
 ```
 
 ---
@@ -69,15 +69,15 @@ args = ["/ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs"]
 
 ## 4. Zero-Clone Docker / Official MCP Registry / Glama Inspection (`stdio` Container)
 
-To run the stdio MCP server in an isolated, non-root Linux container (published to GHCR with `io.modelcontextprotocol.server.name="io.github.babysor/universal-throat"` for Official MCP Registry & Glama.ai automated security inspection):
+To run the stdio MCP server in an isolated, non-root Linux container (published to GHCR with `io.modelcontextprotocol.server.name="io.github.babysor/unithroat"` for Official MCP Registry & Glama.ai automated security inspection):
 
 ```bash
 # Zero-clone 1-line connect via GHCR:
-claude mcp add universal-throat -- docker run --rm -i ghcr.io/babysor/universal-throat-mcp:latest
+claude mcp add unithroat -- docker run --rm -i ghcr.io/babysor/unithroat-mcp:latest
 
 # Or build & E2E self-test locally:
-docker build -f tools/mcp-server/Dockerfile -t universal-throat-mcp .
-docker run --rm --entrypoint node universal-throat-mcp /app/tools/mcp-server/test.mjs
+docker build -f tools/mcp-server/Dockerfile -t unithroat-mcp .
+docker run --rm --entrypoint node unithroat-mcp /app/tools/mcp-server/test.mjs
 ```
 
 ---
@@ -85,6 +85,6 @@ docker run --rm --entrypoint node universal-throat-mcp /app/tools/mcp-server/tes
 ## 5. Environment Variables (Optional)
 
 - `CHIMERA_BIN`: Explicit path to a custom `chimera` CLI binary.
-- `UT_MCP_OUT_DIR`: Directory for rendered `.wav` files when `output_path` is omitted (defaults to `$TMPDIR/universal-throat-mcp`).
+- `UT_MCP_OUT_DIR`: Directory for rendered `.wav` files when `output_path` is omitted (defaults to `$TMPDIR/unithroat-mcp`).
 
-👉 Want to build multi-agent pet dialogue or embodied voice agents on top of this? Join **[RFC #1049](https://github.com/babysor/UniversalThroat/issues/1049)**!
+👉 Want to build multi-agent pet dialogue or embodied voice agents on top of this? Join **[RFC #1049](https://github.com/babysor/UniThroat/issues/1049)**!

@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Offline Rust &amp; WASM TTS (Zero GPU, OpenAI API, ComfyUI) — Universal Throat</title>
+    <title>Offline Rust &amp; WASM TTS (Zero GPU, OpenAI API, ComfyUI) — UniThroat</title>
     <meta name="description" content="Run a zero-GPU, zero-vocoder 3D physical vocal tract TTS engine in Rust and WASM. Prebuilt v2.0.2 CLI binaries, OpenAI-compatible /v1/audio/speech server, Open WebUI, SillyTavern, and zero-VRAM ComfyUI nodes." />
-    <link rel="canonical" href="https://babysor.github.io/UniversalThroat/offline-rust-tts/" />
+    <link rel="canonical" href="https://babysor.github.io/UniThroat/offline-rust-tts/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Universal Throat — Zero-GPU Offline Rust/WASM TTS &amp; OpenAI-Compatible API" />
+    <meta property="og:title" content="UniThroat — Zero-GPU Offline Rust/WASM TTS &amp; OpenAI-Compatible API" />
     <meta property="og:description" content="0 B audio-thread allocations, 0.42% held16 WER pure-physics V7 English + offline Mandarin &amp; Japanese, ~700 B physical voice cloning, and zero-VRAM ComfyUI nodes." />
-    <meta property="og:url" content="https://babysor.github.io/UniversalThroat/offline-rust-tts/" />
-    <meta property="og:image" content="https://babysor.github.io/UniversalThroat/atlas-social.jpg" />
+    <meta property="og:url" content="https://babysor.github.io/UniThroat/offline-rust-tts/" />
+    <meta property="og:image" content="https://babysor.github.io/UniThroat/atlas-social.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="../favicon.svg?v=2" type="image/svg+xml" />
     <script type="application/ld+json">
@@ -19,13 +19,13 @@
         "@graph": [
           {
             "@type": "SoftwareApplication",
-            "name": "Universal Throat Offline Rust TTS",
+            "name": "UniThroat Offline Rust TTS",
             "applicationCategory": "DeveloperApplication",
             "operatingSystem": "Web, macOS, Linux, Windows",
             "softwareVersion": "2.0.2",
             "license": "https://opensource.org/licenses/MIT",
-            "url": "https://babysor.github.io/UniversalThroat/offline-rust-tts/",
-            "codeRepository": "https://github.com/babysor/UniversalThroat",
+            "url": "https://babysor.github.io/UniThroat/offline-rust-tts/",
+            "codeRepository": "https://github.com/babysor/UniThroat",
             "isAccessibleForFree": true,
             "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
           },
@@ -34,10 +34,10 @@
             "mainEntity": [
               {
                 "@type": "Question",
-                "name": "How is Universal Throat different from neural TTS like Piper, Kokoro, or F5-TTS?",
+                "name": "How is UniThroat different from neural TTS like Piper, Kokoro, or F5-TTS?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Instead of predicting audio waveforms through neural vocoder weights, Universal Throat solves a deterministic 96-192 kHz 3D FDTD fluid-mechanics vocal tract in Rust with zero audio-thread heap allocations, ~700 B portable voice anatomy files, and real-time mid-syllable articulatory control."
+                  "text": "Instead of predicting audio waveforms through neural vocoder weights, UniThroat solves a deterministic 96-192 kHz 3D FDTD fluid-mechanics vocal tract in Rust with zero audio-thread heap allocations, ~700 B portable voice anatomy files, and real-time mid-syllable articulatory control."
                 }
               },
               {
@@ -92,7 +92,7 @@
           <a href="../pet-voice-clone/">Pet Cloning</a>
           <a href="../playable-voice/">Playable 3D Voice</a>
           <a href="../llms.txt">llms.txt</a>
-          <a href="https://github.com/babysor/UniversalThroat">GitHub ↗</a>
+          <a href="https://github.com/babysor/UniThroat">GitHub ↗</a>
         </div>
       </nav>
 
@@ -105,9 +105,9 @@
       </p>
 
       <div class="cta-row">
-        <a class="btn btn-star" href="https://github.com/babysor/UniversalThroat">★ Star on GitHub (36.8k+)</a>
+        <a class="btn btn-star" href="https://github.com/babysor/UniThroat">★ Star on GitHub (36.8k+)</a>
         <a class="btn btn-primary" href="../?mode=speak&amp;lang=en">Launch Browser Speech Studio →</a>
-        <a class="btn btn-ghost" href="https://github.com/babysor/UniversalThroat/releases/latest">Download v2.0.2 CLI ↗</a>
+        <a class="btn btn-ghost" href="https://github.com/babysor/UniThroat/releases/latest">Download v2.0.2 CLI ↗</a>
       </div>
 
       <section class="card">
@@ -123,16 +123,16 @@
       <section class="card">
         <h2>30-Second OpenAI-Compatible Local Server</h2>
         <pre><code># Zero-clone 1-line Docker (CPU-only, Swagger UI at http://127.0.0.1:8780/docs)
-docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest
+docker run -p 8780:8780 ghcr.io/babysor/unithroat:latest
 
 # Or shallow clone &amp; native prebuilt binary
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat &amp;&amp; ./tools/quickstart.sh --serve</code></pre>
+git clone --depth 1 https://github.com/babysor/UniThroat.git
+cd UniThroat &amp;&amp; ./tools/quickstart.sh --serve</code></pre>
         <pre><code>from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8780/v1", api_key="local")
 with client.audio.speech.with_streaming_response.create(
-    model="universal-throat", voice="nova", input="Every sound comes from air and geometry."
+    model="unithroat", voice="nova", input="Every sound comes from air and geometry."
 ) as resp:
     resp.stream_to_file("speech.wav")</code></pre>
       </section>
@@ -140,7 +140,7 @@ with client.audio.speech.with_streaming_response.create(
       <section class="card">
         <h2>Zero-VRAM ComfyUI Custom Nodes</h2>
         <pre><code>cd ComfyUI/custom_nodes
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git</code></pre>
+git clone --depth 1 https://github.com/babysor/UniThroat.git</code></pre>
         <p style="margin:0;color:#cbd5e1;font-size:14px">
           Generates speech, 6 character voices, 8 animal species, singing melodies, and FDTD beatbox on CPU alongside Wan / LTX / Flux video pipelines with zero pip dependencies.
         </p>
@@ -149,7 +149,7 @@ git clone --depth 1 https://github.com/babysor/UniversalThroat.git</code></pre>
       <footer>
         <span>Zero cookies · Zero third-party trackers · MIT License</span>
         <span>
-          <a href="https://github.com/babysor/UniversalThroat/blob/main/docs/engineering-no-vocoder-fdtd.md">Engineering Deep Dive</a> ·
+          <a href="https://github.com/babysor/UniThroat/blob/main/docs/engineering-no-vocoder-fdtd.md">Engineering Deep Dive</a> ·
           <a href="../mcp-tts/">MCP Server</a> ·
           <a href="../llms.txt">llms.txt</a>
         </span>

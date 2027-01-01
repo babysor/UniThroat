@@ -1,4 +1,4 @@
-"""Audio decoding helpers for Universal Throat ComfyUI nodes.
+"""Audio decoding helpers for UniThroat ComfyUI nodes.
 
 Uses only Python stdlib `wave` + lazy `torch` (zero torchaudio/soundfile/scipy dependency)
 so it works identically on Windows Portable ComfyUI (`python_embeded`), Linux, and macOS.

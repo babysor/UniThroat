@@ -1,6 +1,6 @@
 # Open Pet Ethogram & Physical Vocal Grammar (`docs/pet-ethogram.md`)
 
-**Universal Throat** exposes a declarative, zero-allocation physical vocalization architecture so contributors, bioacoustics researchers, and AI Agent builders can expand cat, dog, and songbird expressions **without writing Rust FDTD code**.
+**UniThroat** exposes a declarative, zero-allocation physical vocalization architecture so contributors, bioacoustics researchers, and AI Agent builders can expand cat, dog, and songbird expressions **without writing Rust FDTD code**.
 
 ## 1. Available Physical Discrete Events (Zero-Alloc, `CHBC0005`-Compatible)
 
@@ -33,4 +33,4 @@ Rather than pretending to do literal word-for-word pet translation, the offline 
 
 ## 4. Contributing a New Pet Dialect or Expression (No Rust Needed!)
 
-Add an entry to `ETHOGRAM_LIBRARY` in `web/src/ui/creatureEthogram.ts` with trilingual labels (`zh`, `en`, `ja`), `safeForPlayback`, and a `CallKey[]` trajectory — then run `bun test tests/creature-ethogram.test.ts` and open a PR referencing **[#1049](https://github.com/babysor/UniversalThroat/issues/1049)**!
+Add an entry to `ETHOGRAM_LIBRARY` in `web/src/ui/creatureEthogram.ts` with trilingual labels (`zh`, `en`, `ja`), `safeForPlayback`, and a `CallKey[]` trajectory — then run `bun test tests/creature-ethogram.test.ts` and open a PR referencing **[#1049](https://github.com/babysor/UniThroat/issues/1049)**!

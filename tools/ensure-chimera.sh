@@ -5,7 +5,7 @@
 #   1. Explicit CHIMERA_BIN env var
 #   2. Existing local release build (<repo>/target/release/chimera[.exe])
 #   3. Verified cached prebuilt binary (<repo>/.cache/bin/chimera-v2.0.2[.exe])
-#   4. Download pinned v2.0.2 release archive from babysor/UniversalThroat,
+#   4. Download pinned v2.0.2 release archive from babysor/UniThroat,
 #      verify exact SHA-256 digest before extracting/chmod, unless --build or UT_OFFLINE=1
 #   5. Fallback: `cargo build --release -p chimera-cli` if cargo is installed
 #
@@ -14,7 +14,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RELEASE_TAG="v2.0.2"
-RELEASE_BASE="https://github.com/babysor/UniversalThroat/releases/download/${RELEASE_TAG}"
+RELEASE_BASE="https://github.com/babysor/UniThroat/releases/download/${RELEASE_TAG}"
 
 # Pinned SHA-256 digests for v2.0.2 release archives (from official SHA256SUMS).
 SHA_LINUX_X86_64="d27e1e8a21eb3e40696d13e64cff9ff64c707824c3964a28662789b8f56e4812"
@@ -100,7 +100,7 @@ if [[ "$FORCE_BUILD" -eq 0 && "${UT_OFFLINE:-0}" != "1" && -n "$PLATFORM" ]] && 
     TMP_DIR="$(mktemp -d)"
     trap 'rm -rf "$TMP_DIR"' EXIT
     URL="${RELEASE_BASE}/${ARCHIVE}"
-    echo "[UniversalThroat] Fetching prebuilt ${RELEASE_TAG} CLI (${PLATFORM}, zero Rust needed)..." >&2
+    echo "[UniThroat] Fetching prebuilt ${RELEASE_TAG} CLI (${PLATFORM}, zero Rust needed)..." >&2
     if curl -fsSL --connect-timeout 15 --max-time 90 -o "$TMP_DIR/$ARCHIVE" "$URL"; then
       ACTUAL_SHA="$(sha256_file "$TMP_DIR/$ARCHIVE" | tr '[:upper:]' '[:lower:]')"
       EXPECTED_LOWER="$(printf '%s' "$EXPECTED_SHA" | tr '[:upper:]' '[:lower:]')"
@@ -119,17 +119,17 @@ if [[ "$FORCE_BUILD" -eq 0 && "${UT_OFFLINE:-0}" != "1" && -n "$PLATFORM" ]] && 
       fi
       chmod +x "$TMP_DIR/chimera${EXT}" || true
       mv -f "$TMP_DIR/chimera${EXT}" "$CACHED_BIN"
-      echo "[UniversalThroat] Verified SHA-256 (${ACTUAL_SHA:0:12}...) -> $CACHED_BIN" >&2
+      echo "[UniThroat] Verified SHA-256 (${ACTUAL_SHA:0:12}...) -> $CACHED_BIN" >&2
       printf '%s\n' "$CACHED_BIN"
       exit 0
     else
-      echo "[UniversalThroat] Prebuilt download failed; falling back to local cargo build if available..." >&2
+      echo "[UniThroat] Prebuilt download failed; falling back to local cargo build if available..." >&2
     fi
   fi
 fi
 
 if command -v cargo >/dev/null 2>&1; then
-  echo "[UniversalThroat] Building native Rust FDTD engine (cargo build --release -p chimera-cli)..." >&2
+  echo "[UniThroat] Building native Rust FDTD engine (cargo build --release -p chimera-cli)..." >&2
   (cd "$ROOT" && cargo build --release --locked -p chimera-cli >&2)
   printf '%s\n' "$LOCAL_BIN"
   exit 0
@@ -137,5 +137,5 @@ fi
 
 echo "Error: Could not fetch prebuilt chimera binary and Rust (cargo) is not installed." >&2
 echo "Install Rust via https://rustup.rs or download ${RELEASE_TAG} manually from:" >&2
-echo "  https://github.com/babysor/UniversalThroat/releases/tag/${RELEASE_TAG}" >&2
+echo "  https://github.com/babysor/UniThroat/releases/tag/${RELEASE_TAG}" >&2
 exit 1

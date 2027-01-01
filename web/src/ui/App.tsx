@@ -58,7 +58,7 @@ function TopBar() {
   return (
     <header className="topbar">
       <div className="brand">
-        <span className="wordmark">Universal Throat</span>
+        <span className="wordmark">UniThroat</span>
         <span className="tagline">{t.tagline}</span>
       </div>
       <Segmented<Mode>
@@ -105,12 +105,12 @@ function TopBar() {
           </span>
         ) : null}
         {!inPlugin && (
-          <a className="plugin-link" href={`${import.meta.env.BASE_URL}plugin/`} title="Universal Throat as a CLAP, VST3 and AU plugin for your DAW">
+          <a className="plugin-link" href={`${import.meta.env.BASE_URL}plugin/`} title="UniThroat as a CLAP, VST3 and AU plugin for your DAW">
             {t.pluginLink}
           </a>
         )}
         {!inPlugin && (
-          <a className="repo-link" href="https://github.com/babysor/UniversalThroat" target="_blank" rel="noreferrer" aria-label="Source code on GitHub" title="Universal Throat on GitHub">
+          <a className="repo-link" href="https://github.com/babysor/UniThroat" target="_blank" rel="noreferrer" aria-label="Source code on GitHub" title="UniThroat on GitHub">
             <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
               <path
                 fill="currentColor"
@@ -266,7 +266,7 @@ export function App() {
   const t = uiText(uiLang);
   if (!inPlugin && mode === "en-v1") {
     return (
-      <Suspense fallback={<div style={{ height: "100vh", display: "grid", placeItems: "center", background: "#050408", color: "#b8adb4" }}>Loading Universal Throat EN v1…</div>}>
+      <Suspense fallback={<div style={{ height: "100vh", display: "grid", placeItems: "center", background: "#050408", color: "#b8adb4" }}>Loading UniThroat EN v1…</div>}>
         <RouteAStudio
           embedded={{
             onSelectMode: (next) => setMode(next),

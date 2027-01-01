@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the 6-character Universal Throat voice pack + wolf howl cue into individual WAVs
+"""Render the 6-character UniThroat voice pack + wolf howl cue into individual WAVs
 and a single concatenated scene_mix.wav using only Python's standard library.
 
 Usage:

@@ -1,7 +1,7 @@
 {
   "$schema": "https://glama.ai/mcp/schemas/server.json",
   "maintainers": ["babysor"],
-  "name": "universal-throat",
+  "name": "unithroat",
   "description": "Zero-GPU offline 3D physical vocal tract MCP server in Rust FDTD: human speech, 6 ~400 B character voices, pure-FDTD beatbox, and 8 living animal species.",
   "type": "mcp_server",
   "transport": ["stdio"],

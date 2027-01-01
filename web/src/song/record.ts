@@ -62,7 +62,7 @@ export function formatFileSize(bytes: number): string {
 }
 
 /** Build a timestamped base filename (local time, no extension). */
-export function recordingFileBase(prefix = "universal-throat", now = new Date()): string {
+export function recordingFileBase(prefix = "unithroat", now = new Date()): string {
   const p2 = (n: number) => String(n).padStart(2, "0");
   const date = `${now.getFullYear()}${p2(now.getMonth() + 1)}${p2(now.getDate())}`;
   const time = `${p2(now.getHours())}${p2(now.getMinutes())}${p2(now.getSeconds())}`;
@@ -126,7 +126,7 @@ export class Clip {
         const k = Math.min(W / sw, (H - FOOT) / sh);
         ctx.drawImage(src, (W - sw * k) / 2, (H - FOOT - sh * k) / 2, sw * k, sh * k);
       }
-      label(ctx, "UNIVERSAL THROAT", W / 2, H - FOOT / 2, { size: 26, color: V.blue, weight: "m", ls: 0.24, align: "center" });
+      label(ctx, "UNITHROAT", W / 2, H - FOOT / 2, { size: 26, color: V.blue, weight: "m", ls: 0.24, align: "center" });
       this.raf = requestAnimationFrame(draw);
     };
     draw();

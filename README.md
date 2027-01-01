@@ -2,35 +2,35 @@
 
 **English** · [简体中文](docs/README_ZH.md) · [日本語](docs/README_JA.md)
 &nbsp;&nbsp;|&nbsp;&nbsp;
-[Live Studio](https://babysor.github.io/UniversalThroat/) · [Release Notes 1.0](docs/RELEASE_NOTES_v1.0.md) · [Quick Start](#quick-start) · [Integrations](#integrations) · [Architecture](#architecture)
+[Live Studio](https://babysor.github.io/UniThroat/) · [Release Notes 1.0](docs/RELEASE_NOTES_v1.0.md) · [Quick Start](#quick-start) · [Integrations](#integrations) · [Architecture](#architecture)
 
 <br />
 
 <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4">
-  <img src="docs/banner.jpg" alt="Universal Throat — A Voice You Can Play (Click to Watch Film, Sound On)" width="100%" />
+  <img src="docs/banner.jpg" alt="UniThroat — A Voice You Can Play (Click to Watch Film, Sound On)" width="100%" />
 </a>
 
-<h3>Universal Throat — A voice you can play.</h3>
+<h3>UniThroat — A voice you can play.</h3>
 
 Real-time 3D physical vocal tract in **Rust, WASM SIMD128 &amp; WebGPU** — **100% offline**, **0 B audio-thread allocations**, zero recorded samples.
 
-[![Try Live 3D Studio](https://img.shields.io/badge/Try_Live_3D_Studio-Zero_Install-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniversalThroat/)
+[![Try Live 3D Studio](https://img.shields.io/badge/Try_Live_3D_Studio-Zero_Install-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniThroat/)
 &nbsp;
 [![Watch Film](https://img.shields.io/badge/Watch_Film-Sound_On-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
-[![Prebuilt CLI v2.0.2](https://img.shields.io/badge/Download_CLI-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniversalThroat/releases/latest)
+[![Prebuilt CLI v2.0.2](https://img.shields.io/badge/Download_CLI-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniThroat/releases/latest)
 
 <sub>
 Jump straight into the browser studio:
-<a href="https://babysor.github.io/UniversalThroat/?mode=en-v1"><strong>EN v1 Pure-Physical (NEW)</strong></a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=speak">Speak &amp; 5s Clone</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=sing">Play the Voice (67 B)</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?duet=newyear&amp;lang=en">2027 Cat × Dog Duet</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=bestiary">8 Species &amp; Pet Breeds</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=beatbox">FDTD Beatbox</a>
+<a href="https://babysor.github.io/UniThroat/?mode=en-v1"><strong>EN v1 Pure-Physical (NEW)</strong></a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=speak">Speak &amp; 5s Clone</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=sing">Play the Voice (67 B)</a> ·
+<a href="https://babysor.github.io/UniThroat/?duet=newyear&amp;lang=en">2027 Cat × Dog Duet</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=bestiary">8 Species &amp; Pet Breeds</a> ·
+<a href="https://babysor.github.io/UniThroat/?mode=beatbox">FDTD Beatbox</a>
 &nbsp;·&nbsp;
-<a href="https://github.com/babysor/UniversalThroat/stargazers"><img src="https://img.shields.io/github/stars/babysor/UniversalThroat?style=flat&amp;color=D97706&amp;label=%E2%98%85%20Star" alt="GitHub Stars" align="absmiddle" /></a>
-<a href="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
+<a href="https://github.com/babysor/UniThroat/stargazers"><img src="https://img.shields.io/github/stars/babysor/UniThroat?style=flat&amp;color=D97706&amp;label=%E2%98%85%20Star" alt="GitHub Stars" align="absmiddle" /></a>
+<a href="https://github.com/babysor/UniThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
 </sub>
 
 </div>
@@ -39,23 +39,23 @@ Jump straight into the browser studio:
 
 ## Why Simulate the Organ?
 
-Instead of predicting waveforms through gigabytes of neural weights, **Universal Throat** solves a deterministic **96–192 kHz branched staggered-grid FDTD airway** (lungs, dynamic zipper glottis or dual-voice avian syrinx, soft-tissue walls, side cavities, tongue, jaw, and lips):
+Instead of predicting waveforms through gigabytes of neural weights, **UniThroat** solves a deterministic **96–192 kHz branched staggered-grid FDTD airway** (lungs, dynamic zipper glottis or dual-voice avian syrinx, soft-tissue walls, side cavities, tongue, jaw, and lips):
 
 - **NEW — EN v1 Pure-Physical Route A (`?mode=en-v1` · [Release Notes 1.0](docs/RELEASE_NOTES_v1.0.md)):** End-to-end zero-vocoder English TTS (`c1_prosody.onnx` 12 MB + `c2_renderer.onnx` 28 MB), **3-second zero-shot voice cloning** (`mel_enroll.onnx` 5.1 MB → portable `18 KB` `VoiceAssetCard`), **acoustic-to-physical mimic** (`b2_stft_analyzer.onnx` 14 MB), and a live **78-D Physical Anatomy Lab** driving a `159 KB` zero-alloc Rust/WASM 64 kHz FDTD vocal tract — MIT open weights included in [`weights/`](weights/), [`engine/`](engine/), and [`brain/`](brain/).
 - **Multi-Language Offline Studio:** Default pure-physics V7 English (~12 MB on-demand, `0.42%` held16 WER), plus offline **Mandarin**, **Japanese**, arbitrary **IPA**, and 5-second WebGPU physical voice cloning (`~700 B .voice.json`, `97.2%` studio Top-1 ID).
 - **Playable Live Instrument (`67 B` gesture files):** Pinch lips (`M`), round (`O`), or seal the nasal port (`X`) mid-syllable with deterministic audio-thread replay ([`Atlas-Hum.json`](docs/examples/Atlas-Hum.json)).
-- **Beyond Human & Agent-Ready:** Pure-FDTD beatbox, **8 living species / 15 cat & dog breeds**, **≤15s pet video upload & auto-trim cloning** (with multi-sample fusion + offline Acoustic X-Ray Decoder), **26-expression composable [Open Pet Ethogram](docs/pet-ethogram.md)** (`ekekek`, `purr-meow`, Husky `woo-wah-roo`, play-sneeze, panting, L/R syrinx duet), **live dual-worklet Cat × Dog duet & dialogue** ([`?duet=jingle`](https://babysor.github.io/UniversalThroat/?duet=jingle&lang=en)), and **[Agent Cross-Species Throat RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)**.
+- **Beyond Human & Agent-Ready:** Pure-FDTD beatbox, **8 living species / 15 cat & dog breeds**, **≤15s pet video upload & auto-trim cloning** (with multi-sample fusion + offline Acoustic X-Ray Decoder), **26-expression composable [Open Pet Ethogram](docs/pet-ethogram.md)** (`ekekek`, `purr-meow`, Husky `woo-wah-roo`, play-sneeze, panting, L/R syrinx duet), **live dual-worklet Cat × Dog duet & dialogue** ([`?duet=jingle`](https://babysor.github.io/UniThroat/?duet=jingle&lang=en)), and **[Agent Cross-Species Throat RFC (#1049)](https://github.com/babysor/UniThroat/issues/1049)**.
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="https://babysor.github.io/UniversalThroat/">
+      <a href="https://babysor.github.io/UniThroat/">
         <img src="docs/assets/demo-ct-airway.gif" alt="Real-time 3D CT vocal tract and FDTD airflow simulation" width="100%" />
       </a>
       <sub><strong>Real-Time 3D CT Airway &amp; Airflow</strong> — live tongue kinematics &amp; particles</sub>
     </td>
     <td width="50%" align="center">
-      <a href="https://babysor.github.io/UniversalThroat/">
+      <a href="https://babysor.github.io/UniThroat/">
         <img src="docs/assets/demo-13-parts.gif" alt="13 coupled anatomical structures with live EMG and acoustic telemetry" width="100%" />
       </a>
       <sub><strong>13 Coupled Structures &amp; Telemetry</strong> — piriform fossae, vallecula, live F0 / F1 / F2</sub>
@@ -66,7 +66,7 @@ Instead of predicting waveforms through gigabytes of neural weights, **Universal
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/my-cat-product-demo-en.mp4">
         <img src="docs/assets/demo-cat-clone-en.jpg" alt="My real cat 0.7s meow cloned into a 3D physical vocal tract — A/B similarity, expressions, and singing Ode to Joy (Click to watch 8s demo, Sound On)" width="100%" />
       </a>
-      <sub><strong>My Real Cat · 0.7s Physical Throat Clone (Click to Play 8s Demo, Sound On)</strong> — real meow → rapid A/B clone similarity → greeting trill &amp; sweet meow → singing <em>Ode to Joy</em>, 100% in-browser WASM · <a href="https://babysor.github.io/UniversalThroat/?mode=bestiary&amp;lang=en">Upload a ≤15s video of your pet ↗</a></sub>
+      <sub><strong>My Real Cat · 0.7s Physical Throat Clone (Click to Play 8s Demo, Sound On)</strong> — real meow → rapid A/B clone similarity → greeting trill &amp; sweet meow → singing <em>Ode to Joy</em>, 100% in-browser WASM · <a href="https://babysor.github.io/UniThroat/?mode=bestiary&amp;lang=en">Upload a ≤15s video of your pet ↗</a></sub>
     </td>
   </tr>
   <tr>
@@ -74,7 +74,7 @@ Instead of predicting waveforms through gigabytes of neural weights, **Universal
       <a href="https://storage.googleapis.com/noiz_video_public/universal-throat/cat-dog-duet-en.mp4">
         <img src="docs/assets/demo-cat-dog-duet-en.jpg" alt="Cross-species Cat & Dog Physical Throat Duet — clone cat throat + clone dog throat → 2-part Jingle Bells duet with pure-FDTD beatbox (Click to watch 12s demo, Sound On)" width="100%" />
       </a>
-      <sub><strong>Cat &amp; Dog Physical Throat Duet (Click to Play 12s Demo, Sound On)</strong> — clone a cat + clone a dog → 2-part <em>Jingle Bells</em> duet over pure-FDTD physical beatbox, 100% zero-sample synthesis · <a href="https://babysor.github.io/UniversalThroat/?duet=jingle&amp;lang=en">Play live Cat × Dog duet ↗</a></sub>
+      <sub><strong>Cat &amp; Dog Physical Throat Duet (Click to Play 12s Demo, Sound On)</strong> — clone a cat + clone a dog → 2-part <em>Jingle Bells</em> duet over pure-FDTD physical beatbox, 100% zero-sample synthesis · <a href="https://babysor.github.io/UniThroat/?duet=jingle&amp;lang=en">Play live Cat × Dog duet ↗</a></sub>
     </td>
   </tr>
 </table>
@@ -90,8 +90,8 @@ Instead of predicting waveforms through gigabytes of neural weights, **Universal
 Build the standalone zero-allocation Rust FDTD engine (`engine/`) and run inference with the bundled MIT ONNX weights (`weights/`):
 
 ```bash
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat
+git clone --depth 1 https://github.com/babysor/UniThroat.git
+cd UniThroat
 (cd engine && cargo test --release && cargo build --release --bin ut-clean)
 pip install -e brain
 
@@ -121,7 +121,7 @@ python3 examples/character_voices/render_scene.py   # 6 distinct ~400 B voices +
 
 ```bash
 # Zero-clone 1-line Docker (CPU-only, Swagger UI at http://127.0.0.1:8780/docs):
-docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest
+docker run -p 8780:8780 ghcr.io/babysor/unithroat:latest
 # Or run locally from repo:
 ./tools/quickstart.sh --serve
 # Or Docker Compose with Open WebUI (http://localhost:3000):
@@ -133,7 +133,7 @@ from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8780/v1", api_key="local")
 with client.audio.speech.with_streaming_response.create(
-    model="universal-throat", voice="nova", input="Every sound comes from air and geometry."
+    model="unithroat", voice="nova", input="Every sound comes from air and geometry."
 ) as resp:
     resp.stream_to_file("speech.wav")
 ```
@@ -148,10 +148,10 @@ node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --v
 
 | Integration / Target | Command or Guide |
 | :--- | :--- |
-| **MCP Server** *(zero npm deps · Claude Code / Cursor / Codex)* | `docker run --rm -i ghcr.io/babysor/universal-throat-mcp:latest` or `node tools/mcp-server/server.mjs` · [docs/mcp.md](docs/mcp.md) · [RFC #1049](https://github.com/babysor/UniversalThroat/issues/1049) |
-| **ComfyUI Custom Nodes** *(0 MB VRAM, zero pip deps)* | `cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniversalThroat.git` · [docs/comfyui.md](docs/comfyui.md) |
+| **MCP Server** *(zero npm deps · Claude Code / Cursor / Codex)* | `docker run --rm -i ghcr.io/babysor/unithroat-mcp:latest` or `node tools/mcp-server/server.mjs` · [docs/mcp.md](docs/mcp.md) · [RFC #1049](https://github.com/babysor/UniThroat/issues/1049) |
+| **ComfyUI Custom Nodes** *(0 MB VRAM, zero pip deps)* | `cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniThroat.git` · [docs/comfyui.md](docs/comfyui.md) |
 | **Open WebUI &amp; SillyTavern** | [docs/open-webui.md](docs/open-webui.md) · [docs/sillytavern.md](docs/sillytavern.md) · [6-Character Voice Pack](examples/character_voices/README.md) |
-| **AI Agent Voice Skill** *(Claude Code / Cursor / Codex)* | `npx skills add .` *(or `npx skills add babysor/UniversalThroat`)* |
+| **AI Agent Voice Skill** *(Claude Code / Cursor / Codex)* | `npx skills add .` *(or `npx skills add babysor/UniThroat`)* |
 | **Offline Game NPC Batch Pack** | `python3 examples/batch_npc_voices.py` |
 | **DAW Plugin** *(CLAP / VST3 / AU)* | `cargo build --profile plugin -p chimera-plugin` |
 | **Local 3D Web Studio** *(Full + EN v1 Studio)* | `cd web && npm install && npm run dev` *(full Studio incl. `EN v1` tab)* · `npm run studio` *(standalone EN v1)* |
@@ -187,7 +187,7 @@ cargo run --release -p chimera --example bench
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-en-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-en-light.svg" />
-  <img alt="Universal Throat End-to-End Architecture: Control Front-Ends, 96-192 kHz FDTD Physical Core + WebGPU Cavity, and Browser/DAW/API Surfaces" src="docs/assets/architecture-en-light.svg" width="100%" />
+  <img alt="UniThroat End-to-End Architecture: Control Front-Ends, 96-192 kHz FDTD Physical Core + WebGPU Cavity, and Browser/DAW/API Surfaces" src="docs/assets/architecture-en-light.svg" width="100%" />
 </picture>
 
 | Metric | Result | Verified By |
@@ -238,7 +238,7 @@ Solved directly in CGS fluid mechanics ($\rho = 1.14\times 10^{-3}\,\text{g/cm}^
 
 ## Community, v1 Legacy &amp; License
 
-- **Get Involved:** **[Agent Cross-Species Throat RFC (#1049)](https://github.com/babysor/UniversalThroat/issues/1049)** · **[Start Here &amp; Roadmap (#1045)](https://github.com/babysor/UniversalThroat/issues/1045)** · **[Good First Issues](https://github.com/babysor/UniversalThroat/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[Showcase (#1044)](https://github.com/babysor/UniversalThroat/issues/1044)** · **[Species Poll (#1039)](https://github.com/babysor/UniversalThroat/issues/1039)**
-- **Looking for 2021 PyTorch MockingBird (v1)?** Preserved untouched on the [`v1-legacy`](https://github.com/babysor/UniversalThroat/tree/v1-legacy) branch: `git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`.
+- **Get Involved:** **[Agent Cross-Species Throat RFC (#1049)](https://github.com/babysor/UniThroat/issues/1049)** · **[Start Here &amp; Roadmap (#1045)](https://github.com/babysor/UniThroat/issues/1045)** · **[Good First Issues](https://github.com/babysor/UniThroat/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)** · **[Showcase (#1044)](https://github.com/babysor/UniThroat/issues/1044)** · **[Species Poll (#1039)](https://github.com/babysor/UniThroat/issues/1039)**
+- **Looking for 2021 PyTorch MockingBird (v1)?** Preserved untouched on the [`v1-legacy`](https://github.com/babysor/UniThroat/tree/v1-legacy) branch: `git clone --depth 1 -b v1-legacy https://github.com/babysor/UniThroat.git`.
 - **Acknowledgments:** Built on the physical vocal-tract synthesis foundation of **[CHIMERA](https://github.com/jamesondh/chimera-vocal-synth)** by Jameson Hodge.
 - **License:** **[MIT License](LICENSE)** (zero copyrighted audio distributed). Third-party assets: [CMUdict](web/public/data/CMUDICT-LICENSE.txt) · [Mandarin Pinyin](web/public/data/MANDARIN-PINYIN-LICENSE.txt) · [OpenJTalk Dic](web/public/data/OPENJTALK-DIC-LICENSE.txt) · [UD NLP](web/public/data/NLP-UD-LICENSE.txt) · [BodyParts3D CT](web/public/models/ATTRIBUTION.md).

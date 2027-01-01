@@ -1,9 +1,9 @@
-"""Universal Throat custom nodes for ComfyUI.
+"""UniThroat custom nodes for ComfyUI.
 
 Nodes:
-- UniversalThroatCreature: 8 living species physical vocal tracts (calls + singing melodies, 0 VRAM)
-- UniversalThroatSpeak: EN / ZH / JA speech with 6 character profiles, presets, emotions & speed (0 VRAM)
-- UniversalThroatBeatbox: Pure-FDTD vocal beatbox sequencer (0 VRAM)
+- UniThroatCreature: 8 living species physical vocal tracts (calls + singing melodies, 0 VRAM)
+- UniThroatSpeak: EN / ZH / JA speech with 6 character profiles, presets, emotions & speed (0 VRAM)
+- UniThroatBeatbox: Pure-FDTD vocal beatbox sequencer (0 VRAM)
 
 All nodes return standard ComfyUI AUDIO (`{"waveform": Tensor[1, 1, N], "sample_rate": 48000}`).
 Zero extra pip dependencies; zero network or subprocess activity at import time.
@@ -261,10 +261,10 @@ def _run_daemon_tts(
     return wav_path
 
 
-class UniversalThroatCreature:
+class UniThroatCreature:
     """Synthesize living-species calls or animal singing melodies via 3D physical FDTD (0 VRAM)."""
 
-    CATEGORY = "audio/Universal Throat"
+    CATEGORY = "audio/UniThroat"
     RETURN_TYPES = ("AUDIO",)
     RETURN_NAMES = ("audio",)
     FUNCTION = "synthesize"
@@ -305,7 +305,7 @@ class UniversalThroatCreature:
             fallback = SPECIES_CALLS[species][0]
             if target != "default":
                 print(
-                    f"[UniversalThroat] Call {target!r} is not defined for {species}; "
+                    f"[UniThroat] Call {target!r} is not defined for {species}; "
                     f"using {species}'s default call {fallback!r}."
                 )
             target = fallback
@@ -334,10 +334,10 @@ class UniversalThroatCreature:
         return (audio,)
 
 
-class UniversalThroatSpeak:
+class UniThroatSpeak:
     """Zero-VRAM physical vocal-tract speech synthesis (EN / ZH / JA + 6 character voices)."""
 
-    CATEGORY = "audio/Universal Throat"
+    CATEGORY = "audio/UniThroat"
     RETURN_TYPES = ("AUDIO",)
     RETURN_NAMES = ("audio",)
     FUNCTION = "synthesize"
@@ -397,10 +397,10 @@ class UniversalThroatSpeak:
         return (audio,)
 
 
-class UniversalThroatBeatbox:
+class UniThroatBeatbox:
     """Pure-FDTD physical vocal beatbox loop generator (0 VRAM)."""
 
-    CATEGORY = "audio/Universal Throat"
+    CATEGORY = "audio/UniThroat"
     RETURN_TYPES = ("AUDIO",)
     RETURN_NAMES = ("audio",)
     FUNCTION = "synthesize"

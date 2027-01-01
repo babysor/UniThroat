@@ -1,18 +1,18 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.babysor/universal-throat",
-  "title": "Universal Throat",
+  "name": "io.github.babysor/unithroat",
+  "title": "UniThroat",
   "description": "Zero-GPU offline 3D physical vocal tract MCP server: human speech, 6 voices, beatbox & 8 species.",
-  "websiteUrl": "https://babysor.github.io/UniversalThroat/mcp-tts/",
+  "websiteUrl": "https://babysor.github.io/UniThroat/mcp-tts/",
   "repository": {
-    "url": "https://github.com/babysor/UniversalThroat",
+    "url": "https://github.com/babysor/UniThroat",
     "source": "github"
   },
   "version": "2.0.2",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/babysor/universal-throat-mcp:2.0.2",
+      "identifier": "ghcr.io/babysor/unithroat-mcp:2.0.2",
       "transport": {
         "type": "stdio"
       }

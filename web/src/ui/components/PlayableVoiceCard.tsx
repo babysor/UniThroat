@@ -1,5 +1,5 @@
 /**
- * Universal Throat · Play the Voice (v1)
+ * UniThroat · Play the Voice (v1)
  *
  * Interactive playable-voice stage inside Sing mode (`?mode=sing`):
  * - Loops the fixed 3.0 s "You came back." score ("atlas-120-0")
@@ -461,7 +461,7 @@ export function PlayableVoiceCard() {
   };
 
   const showcaseIssueUrl = useMemo(() => {
-    const u = new URL("https://github.com/babysor/UniversalThroat/issues/new");
+    const u = new URL("https://github.com/babysor/UniThroat/issues/new");
     u.searchParams.set("template", "voice_showcase.yml");
     u.searchParams.set("payload_json", serializedJson);
     return u.toString();
@@ -687,7 +687,7 @@ export function PlayableVoiceCard() {
         <div className="playable-status">
           {statusMsg}{" "}
           <a
-            href="https://github.com/babysor/UniversalThroat"
+            href="https://github.com/babysor/UniThroat"
             target="_blank"
             rel="noreferrer"
             style={{ color: "#f5b942", textDecoration: "underline", marginLeft: 6 }}

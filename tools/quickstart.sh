@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Universal Throat — 5-second local quickstart (zero Rust required via verified v2.0.1 binaries)
+# UniThroat — 5-second local quickstart (zero Rust required via verified v2.0.1 binaries)
 #
 # Usage:
 #   ./tools/quickstart.sh                                  # Fetch/build chimera & synthesize ./quickstart.wav
@@ -40,7 +40,7 @@ if [[ "${1:-}" == "--serve" ]]; then
   fi
   HOST="${HOST:-127.0.0.1}"
   PORT="${PORT:-8780}"
-  echo "[2/2] Starting OpenAI-compatible Universal Throat API at http://${HOST}:${PORT}/docs"
+  echo "[2/2] Starting OpenAI-compatible UniThroat API at http://${HOST}:${PORT}/docs"
   exec python3 tools/api-server/server.py --bin "$BIN" --host "$HOST" --port "$PORT"
 fi
 
@@ -60,4 +60,4 @@ echo "  • 6-character + wolf howl reel:       bash examples/character_voices/d
 echo "  • OpenAI-compatible local TTS server: ./tools/quickstart.sh --serve"
 echo "  • Open WebUI zero-GPU stack:          docker compose -f tools/docker/docker-compose.openwebui.yml up --build"
 echo "  • ComfyUI 0-VRAM custom nodes:        see docs/comfyui.md"
-echo "  • Live 3D Studio & GitHub (Star/UGC): https://github.com/babysor/UniversalThroat"
+echo "  • Live 3D Studio & GitHub (Star/UGC): https://github.com/babysor/UniThroat"

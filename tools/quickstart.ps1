@@ -1,4 +1,4 @@
-﻿# Universal Throat — Windows PowerShell Quickstart (zero Rust required via verified v2.0.1 binary)
+﻿# UniThroat — Windows PowerShell Quickstart (zero Rust required via verified v2.0.1 binary)
 #
 # Usage:
 #   .\tools\quickstart.ps1
@@ -19,7 +19,7 @@ $env:CHIMERA_ROOT = $Root
 $ReleaseTag = "v2.0.1"
 $ArchiveName = "chimera-$ReleaseTag-windows-x86_64.zip"
 $ExpectedSha = "6dc024eed15068d7d9e1dac82a9e41cf1c1415ab093fe9ce1cf87fc339ba0b39"
-$Url = "https://github.com/babysor/UniversalThroat/releases/download/$ReleaseTag/$ArchiveName"
+$Url = "https://github.com/babysor/UniThroat/releases/download/$ReleaseTag/$ArchiveName"
 
 $LocalBin = Join-Path $Root "target\release\chimera.exe"
 $CacheDir = Join-Path $Root ".cache\bin"
@@ -51,7 +51,7 @@ if ($env:CHIMERA_BIN -and (Test-Path $env:CHIMERA_BIN)) {
 }
 
 if ($Serve) {
-    Write-Host "[2/2] Starting OpenAI-compatible Universal Throat API at http://127.0.0.1:8780/docs"
+    Write-Host "[2/2] Starting OpenAI-compatible UniThroat API at http://127.0.0.1:8780/docs"
     & python tools/api-server/server.py --bin $Bin --host 127.0.0.1 --port 8780
     exit $LASTEXITCODE
 }

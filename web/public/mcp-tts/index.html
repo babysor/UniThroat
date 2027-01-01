@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Universal Throat MCP — Zero-GPU Offline TTS &amp; Animal Voice MCP Server (Rust FDTD)</title>
+    <title>UniThroat MCP — Zero-GPU Offline TTS &amp; Animal Voice MCP Server (Rust FDTD)</title>
     <meta name="description" content="Give Claude Code, Cursor, Codex CLI, VS Code, or Claude Desktop a zero-GPU, zero-npm-dependency offline physical vocal tract MCP server that speaks human languages, 6 character voices, beatbox, and 8 animal species." />
-    <link rel="canonical" href="https://babysor.github.io/UniversalThroat/mcp-tts/" />
+    <link rel="canonical" href="https://babysor.github.io/UniThroat/mcp-tts/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Universal Throat MCP — Zero-GPU Offline Physical Vocal Tract for AI Agents" />
+    <meta property="og:title" content="UniThroat MCP — Zero-GPU Offline Physical Vocal Tract for AI Agents" />
     <meta property="og:description" content="Zero npm deps, 0 MB VRAM, 100% offline stdio MCP server in Rust FDTD. Speaks human languages, 6 ~400B character voices, and 8 living animal species." />
-    <meta property="og:url" content="https://babysor.github.io/UniversalThroat/mcp-tts/" />
-    <meta property="og:image" content="https://babysor.github.io/UniversalThroat/atlas-social.jpg" />
+    <meta property="og:url" content="https://babysor.github.io/UniThroat/mcp-tts/" />
+    <meta property="og:image" content="https://babysor.github.io/UniThroat/atlas-social.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="../favicon.svg?v=2" type="image/svg+xml" />
     <script type="application/ld+json">
@@ -19,13 +19,13 @@
         "@graph": [
           {
             "@type": "SoftwareApplication",
-            "name": "Universal Throat MCP Server",
+            "name": "UniThroat MCP Server",
             "applicationCategory": "DeveloperApplication",
             "operatingSystem": "macOS, Linux, Windows",
             "softwareVersion": "2.0.2",
             "license": "https://opensource.org/licenses/MIT",
-            "url": "https://babysor.github.io/UniversalThroat/mcp-tts/",
-            "codeRepository": "https://github.com/babysor/UniversalThroat",
+            "url": "https://babysor.github.io/UniThroat/mcp-tts/",
+            "codeRepository": "https://github.com/babysor/UniThroat",
             "isAccessibleForFree": true,
             "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
           },
@@ -34,7 +34,7 @@
             "mainEntity": [
               {
                 "@type": "Question",
-                "name": "Does Universal Throat MCP require a GPU or paid API keys?",
+                "name": "Does UniThroat MCP require a GPU or paid API keys?",
                 "acceptedAnswer": {
                   "@type": "Answer",
                   "text": "No. It runs 100% offline on CPU using a deterministic Rust FDTD physical vocal tract engine with 0 MB VRAM, zero API keys, and zero npm dependencies."
@@ -92,32 +92,32 @@
           <a href="../pet-voice-clone/">Pet Cloning</a>
           <a href="../playable-voice/">Playable 3D Voice</a>
           <a href="../llms.txt">llms.txt</a>
-          <a href="https://github.com/babysor/UniversalThroat">GitHub ↗</a>
+          <a href="https://github.com/babysor/UniThroat">GitHub ↗</a>
         </div>
       </nav>
 
       <span class="badge">Zero-GPU · Zero npm Deps · MIT Open Source · v2.0.2</span>
       <h1>Give Your AI Agent a Real Physical Vocal Tract via MCP</h1>
       <p class="lead">
-        <strong>Universal Throat MCP</strong> connects Claude Code, Cursor, VS Code, Codex CLI, Windsurf, or Claude Desktop
+        <strong>UniThroat MCP</strong> connects Claude Code, Cursor, VS Code, Codex CLI, Windsurf, or Claude Desktop
         to a deterministic <strong>96–192 kHz Rust FDTD physical airway</strong> — 0 MB VRAM, 100% offline, speaking
         human languages, 6 lightweight character voices, FDTD beatbox, and <strong>8 living animal species</strong>.
       </p>
 
       <div class="cta-row">
-        <a class="btn btn-star" href="https://github.com/babysor/UniversalThroat">★ Star on GitHub (36.8k+)</a>
+        <a class="btn btn-star" href="https://github.com/babysor/UniThroat">★ Star on GitHub (36.8k+)</a>
         <a class="btn btn-primary" href="../?mode=bestiary&amp;lang=en">Try Live 3D Studio →</a>
-        <a class="btn btn-ghost" href="https://github.com/babysor/UniversalThroat/issues/1049">Join Agent RFC #1049 ↗</a>
+        <a class="btn btn-ghost" href="https://github.com/babysor/UniThroat/issues/1049">Join Agent RFC #1049 ↗</a>
       </div>
 
       <section class="card">
         <h2>30-Second Setup (Zero Clone via Docker or Prebuilt CLI)</h2>
-        <pre><code># Option A — Zero-clone Docker stdio MCP (Official MCP Registry: io.github.babysor/universal-throat)
-claude mcp add universal-throat -- docker run --rm -i ghcr.io/babysor/universal-throat-mcp:latest
+        <pre><code># Option A — Zero-clone Docker stdio MCP (Official MCP Registry: io.github.babysor/unithroat)
+claude mcp add unithroat -- docker run --rm -i ghcr.io/babysor/unithroat-mcp:latest
 
 # Option B — Local zero-npm-dep Node 18+ stdio MCP (no Rust required)
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat
+git clone --depth 1 https://github.com/babysor/UniThroat.git
+cd UniThroat
 ./tools/quickstart.sh          # fetches SHA-256 verified v2.0.2 binary
 node tools/mcp-server/test.mjs # verifies cat chirp (~89 ms) &amp; speech (~480 ms)</code></pre>
       </section>
@@ -125,16 +125,16 @@ node tools/mcp-server/test.mjs # verifies cat chirp (~89 ms) &amp; speech (~480 
       <section class="card">
         <h2>Connect to Claude Code, Cursor, VS Code &amp; Codex</h2>
         <pre><code># Claude Code CLI
-claude mcp add universal-throat -- node /ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs
+claude mcp add unithroat -- node /ABS/PATH/TO/UniThroat/tools/mcp-server/server.mjs
 
 # VS Code CLI
-code --add-mcp '{"name":"universal-throat","command":"node","args":["/ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs"]}'</code></pre>
+code --add-mcp '{"name":"unithroat","command":"node","args":["/ABS/PATH/TO/UniThroat/tools/mcp-server/server.mjs"]}'</code></pre>
         <pre><code>// Cursor / Windsurf / Claude Desktop (mcp.json)
 {
   "mcpServers": {
-    "universal-throat": {
+    "unithroat": {
       "command": "node",
-      "args": ["/ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs"]
+      "args": ["/ABS/PATH/TO/UniThroat/tools/mcp-server/server.mjs"]
     }
   }
 }</code></pre>
@@ -165,7 +165,7 @@ code --add-mcp '{"name":"universal-throat","command":"node","args":["/ABS/PATH/T
       <footer>
         <span>Zero cookies · Zero third-party trackers · MIT License</span>
         <span>
-          <a href="https://github.com/babysor/UniversalThroat/blob/main/docs/mcp.md">Full MCP Docs</a> ·
+          <a href="https://github.com/babysor/UniThroat/blob/main/docs/mcp.md">Full MCP Docs</a> ·
           <a href="../">Live 3D Studio</a> ·
           <a href="../llms.txt">llms.txt</a>
         </span>

@@ -35,7 +35,7 @@ describe("record helpers", () => {
 
   test("recordingFileBase builds local-time zero-padded name", () => {
     const d = new Date(2026, 0, 5, 9, 4, 7);
-    expect(recordingFileBase("universal-throat", d)).toBe("universal-throat-20260105-090407");
+    expect(recordingFileBase("unithroat", d)).toBe("unithroat-20260105-090407");
     expect(recordingFileBase("clip", d)).toBe("clip-20260105-090407");
   });
 

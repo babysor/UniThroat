@@ -1,11 +1,11 @@
 ---
 name: speak
-description: Offline pure-Rust 3D physical vocal tract speech, batch NPC narration, beatbox, and 8-species creature audio synthesis via Universal Throat (zero API keys, zero GPU required).
+description: Offline pure-Rust 3D physical vocal tract speech, batch NPC narration, beatbox, and 8-species creature audio synthesis via UniThroat (zero API keys, zero GPU required).
 ---
 
-# speak (Universal Throat v2)
+# speak (UniThroat v2)
 
-Synthesize 48 kHz WAV audio 100% locally using **Universal Throat** — a zero-allocation Rust 96–192 kHz FDTD physical vocal tract engine (`11.81 MB` pure-physics English default, zero neural vocoder, zero API keys, zero GPU required).
+Synthesize 48 kHz WAV audio 100% locally using **UniThroat** — a zero-allocation Rust 96–192 kHz FDTD physical vocal tract engine (`11.81 MB` pure-physics English default, zero neural vocoder, zero API keys, zero GPU required).
 
 ## Triggers
 
@@ -21,17 +21,17 @@ Option A — **Zero-clone Docker** (no Git clone, no Rust, no GPU):
 
 ```bash
 # OpenAI-compatible local TTS server (http://127.0.0.1:8780/v1/audio/speech)
-docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest
+docker run -p 8780:8780 ghcr.io/babysor/unithroat:latest
 
-# Or zero-GPU stdio MCP server (Official MCP Registry: io.github.babysor/universal-throat)
-claude mcp add universal-throat -- docker run --rm -i ghcr.io/babysor/universal-throat-mcp:latest
+# Or zero-GPU stdio MCP server (Official MCP Registry: io.github.babysor/unithroat)
+claude mcp add unithroat -- docker run --rm -i ghcr.io/babysor/unithroat-mcp:latest
 ```
 
 Option B — **Local prebuilt CLI (`v2.0.2`, no Rust required)** via shallow clone (saves ~420 MB):
 
 ```bash
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat
+git clone --depth 1 https://github.com/babysor/UniThroat.git
+cd UniThroat
 ./tools/quickstart.sh
 ```
 
@@ -91,7 +91,7 @@ python3 examples/batch_npc_voices.py
 ./target/release/chimera render beatbox out/beats "Boots and cats" male 110 2
 ```
 
-For browser & Agent cross-species workflows, see **[docs/pet-ethogram.md](../../docs/pet-ethogram.md)** (26 expressive cat/dog/songbird vocalizations, physical `!click / !sneeze / !pant / !sniff / !snap` events, continuous Arousal/Urgency modulation, and dual-worklet live duet/dialogue) and **[Agent Cross-Species Throat RFC #1049](https://github.com/babysor/UniversalThroat/issues/1049)**.
+For browser & Agent cross-species workflows, see **[docs/pet-ethogram.md](../../docs/pet-ethogram.md)** (26 expressive cat/dog/songbird vocalizations, physical `!click / !sneeze / !pant / !sniff / !snap` events, continuous Arousal/Urgency modulation, and dual-worklet live duet/dialogue) and **[Agent Cross-Species Throat RFC #1049](https://github.com/babysor/UniThroat/issues/1049)**.
 
 ### 4. Local OpenAI-Compatible TTS Server (for Open WebUI / Voice Agents)
 
@@ -99,4 +99,4 @@ For browser & Agent cross-species workflows, see **[docs/pet-ethogram.md](../../
 ./tools/quickstart.sh --serve   # Serves POST http://127.0.0.1:8780/v1/audio/speech (Swagger at /docs)
 ```
 
-> **Need the legacy v1 cloud/Kokoro SRT workflow?** Preserved untouched on the `v1-legacy` branch (`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`).
+> **Need the legacy v1 cloud/Kokoro SRT workflow?** Preserved untouched on the `v1-legacy` branch (`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniThroat.git`).

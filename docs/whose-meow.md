@@ -2,7 +2,7 @@
 
 你还没开灯，门背后传来一声喵。你知道是它。换成一段它从来没叫过的旋律呢？
 
-[听一声，再猜猜](https://babysor.github.io/UniversalThroat/?mode=cat) · [实验源码](../web/src/pet/voice.ts)
+[听一声，再猜猜](https://babysor.github.io/UniThroat/?mode=cat) · [实验源码](../web/src/pet/voice.ts)
 
 ## 试一次
 

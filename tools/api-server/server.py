@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Universal Throat — Public HTTP API Server (FastAPI + Persistent Rust FDTD Engine).
+"""UniThroat — Public HTTP API Server (FastAPI + Persistent Rust FDTD Engine).
 
 Exposes first-principles physical-modeling voice synthesis over clean REST endpoints
 with automatic OpenAPI / Swagger UI at /docs:
@@ -670,7 +670,7 @@ class SpeechRequest(BaseModel):
         default="fa",
         description="Voice ID (default: fa): fa, fi, fc, ml, mf, mh, male, female, child, baritone, crisp_tenor, warm_alto, breathy_soprano, nasal_narrator, or a custom cloned voice_id.",
     )
-    model: str = Field(default="universal-throat-v1", description="OpenAI-compatible model field (informational).")
+    model: str = Field(default="unithroat-v1", description="OpenAI-compatible model field (informational).")
     language: Literal["auto", "en", "zh", "ja", "tr", "fi", "ipa"] = Field(
         default="auto",
         description="Language front-end: auto (detects EN/ZH/JA), en, zh, ja, tr, fi, or ipa.",
@@ -759,7 +759,7 @@ def create_app(
     daemon_jobs: int = 4,
 ) -> FastAPI:
     app = FastAPI(
-        title="Universal Throat — Vocal Physics Engine API",
+        title="UniThroat — Vocal Physics Engine API",
         version="1.0.0",
         description=(
             "First-principles physical-modeling vocal tract API in Rust/FDTD. "
@@ -901,7 +901,7 @@ def create_app(
         if "application/json" in request.headers.get("accept", ""):
             return JSONResponse(
                 {
-                    "name": "Universal Throat — Vocal Physics Engine API",
+                    "name": "UniThroat — Vocal Physics Engine API",
                     "version": "1.0.0",
                     "docs": "/docs",
                     "openapi": "/openapi.json",
@@ -925,7 +925,7 @@ def create_app(
             n_custom = len(custom_voices)
         return {
             "ok": True,
-            "engine": "universal-throat-fdtd",
+            "engine": "unithroat-fdtd",
             "sample_rate": 48000,
             "daemon_alive": daemon.proc is not None and daemon.proc.poll() is None,
             "conformer_loaded": daemon.conformer_path is not None,
@@ -1328,7 +1328,7 @@ def create_app(
 
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         headers = {
-            "X-Engine": "universal-throat-fdtd",
+            "X-Engine": "unithroat-fdtd",
             "X-Voice-Id": resolved_id,
             "X-Language": lang,
             "X-Render-Ms": f"{elapsed_ms:.1f}",
@@ -1381,7 +1381,7 @@ def create_app(
             content=audio_bytes,
             media_type=MIME_BY_FORMAT[req.response_format],
             headers={
-                "X-Engine": "universal-throat-fdtd",
+                "X-Engine": "unithroat-fdtd",
                 "X-Voice-Id": req.voice,
                 "X-Language": req.language,
                 "X-Render-Ms": f"{elapsed_ms:.1f}",
@@ -1418,7 +1418,7 @@ def create_app(
             content=audio_bytes,
             media_type=MIME_BY_FORMAT[req.response_format],
             headers={
-                "X-Engine": "universal-throat-fdtd",
+                "X-Engine": "unithroat-fdtd",
                 "X-Voice-Id": req.voice,
                 "X-Render-Ms": f"{elapsed_ms:.1f}",
                 "X-Audio-Duration-Sec": f"{dur_s:.3f}",
@@ -1451,7 +1451,7 @@ def create_app(
             content=audio_bytes,
             media_type=MIME_BY_FORMAT[req.response_format],
             headers={
-                "X-Engine": "universal-throat-fdtd",
+                "X-Engine": "unithroat-fdtd",
                 "X-Voice-Id": req.species,
                 "X-Render-Ms": f"{elapsed_ms:.1f}",
                 "X-Audio-Duration-Sec": f"{dur_s:.3f}",
@@ -1462,7 +1462,7 @@ def create_app(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Universal Throat Public HTTP API Server")
+    parser = argparse.ArgumentParser(description="UniThroat Public HTTP API Server")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8780)
     parser.add_argument("--bin", default=str(DEFAULT_BIN), help="Path to release chimera CLI binary")

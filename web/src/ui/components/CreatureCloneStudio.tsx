@@ -1833,7 +1833,7 @@ export function CreatureCloneStudio() {
               </button>
               <a
                 className="st-cc-mini-btn st-star-pill"
-                href="https://github.com/babysor/UniversalThroat"
+                href="https://github.com/babysor/UniThroat"
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => trackEvent("outbound_github_click", { target: "star" })}
@@ -1842,7 +1842,7 @@ export function CreatureCloneStudio() {
               </a>
               <a
                 className="st-cc-mini-btn"
-                href="https://github.com/babysor/UniversalThroat/issues/1044"
+                href="https://github.com/babysor/UniThroat/issues/1044"
                 target="_blank"
                 rel="noreferrer"
                 style={{ textDecoration: "none" }}

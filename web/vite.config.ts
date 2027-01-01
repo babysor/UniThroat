@@ -43,7 +43,7 @@ function routeAWeightsPlugin(): Plugin {
   };
 
   return {
-    name: "universal-throat-route-a-weights",
+    name: "unithroat-route-a-weights",
     configureServer(server) {
       server.middlewares.use(middleware);
     },
@@ -168,7 +168,7 @@ function htmlRoutingPlugin(): Plugin {
               `main{max-width:520px;padding:28px 32px;border:1px solid #1e2836;background:#0c1118;border-radius:6px}` +
               `h1{margin:0 0 8px;font-size:16px;color:#ff6b72}code{color:#8be9fd}a{color:#7ee787;text-decoration:none}a:hover{text-decoration:underline}</style></head>` +
               `<body><main><h1>404 · HTML Not Found</h1><p>Requested page <code>${safePath}</code> does not exist on disk.</p>` +
-              `<p><a href="/">← Back to Universal Throat Studio</a></p></main></body></html>`,
+              `<p><a href="/">← Back to UniThroat Studio</a></p></main></body></html>`,
           );
           return;
         }

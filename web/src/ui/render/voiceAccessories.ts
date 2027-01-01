@@ -1,5 +1,5 @@
 /**
- * Per-preset character accessories / wardrobe for Universal Throat's 15 built-in voices.
+ * Per-preset character accessories / wardrobe for UniThroat's 15 built-in voices.
  * Custom / cloned voices and "default" return `null` so cloned speakers keep the clean default look.
  *
  * Renders lightweight procedural 3D accessories in both:

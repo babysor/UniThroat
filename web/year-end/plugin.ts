@@ -6,7 +6,7 @@ import { songs } from "../src/year-end/songs.ts";
 export function yearEnd(): Plugin {
   const prefix = "virtual:year-end/";
   return {
-    name: "universal-throat-year-end",
+    name: "unithroat-year-end",
     resolveId(id) {
       if (id.startsWith(prefix)) return "\0" + id;
     },

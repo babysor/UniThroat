@@ -1,18 +1,18 @@
-# Universal Throat + SillyTavern (Zero-VRAM Character Voices)
+# UniThroat + SillyTavern (Zero-VRAM Character Voices)
 
 Give your [SillyTavern](https://github.com/SillyTavern/SillyTavern) characters **100% local, CPU-only voices** — including **23 built-in character presets** (`baritone`, `warm_alto`, `breathy_soprano`, `nasal_narrator`, `crisp_tenor`, studio EN/ZH/JA voices) and **5-second `~700 B` physical voice cloning** — without taking a single megabyte of VRAM away from your local RP LLM.
 
 ---
 
-## 1. Start Universal Throat Locally
+## 1. Start UniThroat Locally
 
 ```bash
-git clone --depth 1 https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat
+git clone --depth 1 https://github.com/babysor/UniThroat.git
+cd UniThroat
 ./tools/quickstart.sh --serve
 ```
 
-*(Requires Rust `cargo`, Python 3, and `ffmpeg` for SillyTavern's `mp3` audio requests. Or run `docker build -f tools/docker/Dockerfile -t universal-throat . && docker run -p 8780:8780 universal-throat`, which includes `ffmpeg`.)*
+*(Requires Rust `cargo`, Python 3, and `ffmpeg` for SillyTavern's `mp3` audio requests. Or run `docker build -f tools/docker/Dockerfile -t unithroat . && docker run -p 8780:8780 unithroat`, which includes `ffmpeg`.)*
 
 ---
 
@@ -27,7 +27,7 @@ In SillyTavern, open **Extensions (cube icon) → TTS**:
 | :--- | :--- |
 | **Provider Endpoint** | `http://127.0.0.1:8780/v1/audio/speech` *(full path including `/v1/audio/speech`)* |
 | **API Key** | Leave empty or set any placeholder (e.g. `local`) |
-| **Model** | `universal-throat` *(or leave default `tts-1`)* |
+| **Model** | `unithroat` *(or leave default `tts-1`)* |
 | **Available Voices** | `nova,shimmer,onyx,fable,alloy,echo,baritone,crisp_tenor,warm_alto,breathy_soprano,nasal_narrator,child,zh_qinghe,zh_chenye,ja_haruka,ja_kenji` |
 | **Speed** | `1.0` *(accepts SillyTavern's full `0.25–4.0` slider; clamped internally to `0.5–1.8`)* |
 
@@ -64,4 +64,4 @@ Append the returned `voice_id` to SillyTavern's **Available Voices** comma-separ
 ## Honest Notes & Tradeoffs
 
 - **Best fit:** short-to-medium dialogue replies, multi-character voice variety on CPU-only/VRAM-constrained machines, and zero-GPU voice cloning.
-- **Limitation:** very long multi-paragraph narration sounds more mechanical than large GPU neural TTS models. Try the browser demo first (100% offline) to judge the timbre before cloning: **[babysor.github.io/UniversalThroat](https://babysor.github.io/UniversalThroat/)**.
+- **Limitation:** very long multi-paragraph narration sounds more mechanical than large GPU neural TTS models. Try the browser demo first (100% offline) to judge the timbre before cloning: **[babysor.github.io/UniThroat](https://babysor.github.io/UniThroat/)**.

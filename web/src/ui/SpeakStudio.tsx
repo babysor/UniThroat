@@ -1,5 +1,5 @@
 /**
- * UNIVERSAL THROAT // VOCAL PHYSICS STUDIO
+ * UNITHROAT // VOCAL PHYSICS STUDIO
  * Consumer-friendly modern dark speech studio:
  * - Left: Full-bleed clean 3D vocal anatomy with a floating "View" popover for optional overlays
  * - Right: Focused speech composer (language, text, examples, speak, rate, emotion) + visual voice cards + voice cloning
@@ -1400,7 +1400,7 @@ export function SpeakStudio() {
                 <SantaHatIcon className="st-xmas-hat" />
               </span>
             )}
-            <span>UNIVERSAL</span>
+            <span>UNI</span>
             <span className="st-title-accent">THROAT</span>
           </span>
           <span className="st-brand-sub">{t.brandLead}</span>
@@ -1501,11 +1501,11 @@ export function SpeakStudio() {
 
           <a
             className="st-ghost-btn st-star-btn"
-            href="https://github.com/babysor/UniversalThroat"
+            href="https://github.com/babysor/UniThroat"
             target="_blank"
             rel="noreferrer"
-            aria-label="Star Universal Throat on GitHub"
-            title="Star babysor/UniversalThroat on GitHub (MIT Open Source)"
+            aria-label="Star UniThroat on GitHub"
+            title="Star babysor/UniThroat on GitHub (MIT Open Source)"
             style={{ textDecoration: "none" }}
           >
             <svg className="st-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style={{ color: "#f5b942" }}>
@@ -1700,7 +1700,7 @@ export function SpeakStudio() {
                     </a>
                     <a
                       className="st-chip"
-                      href="https://github.com/babysor/UniversalThroat"
+                      href="https://github.com/babysor/UniThroat"
                       target="_blank"
                       rel="noreferrer"
                       style={{ textDecoration: "none" }}
@@ -2641,7 +2641,7 @@ export function SpeakStudio() {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                   <span className="st-voice-group-label violet">{t.customClonesGroup}</span>
                   <a
-                    href="https://github.com/babysor/UniversalThroat/issues/1044"
+                    href="https://github.com/babysor/UniThroat/issues/1044"
                     target="_blank"
                     rel="noreferrer"
                     className="st-voice-showcase-link"

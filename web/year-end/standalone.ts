@@ -22,7 +22,7 @@ const license = readFileSync("../LICENSE", "utf8");
 const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#8a141c">
-<title>${pet ? "你听得出是它吗？" : "2026 牛马年会"} · Universal Throat</title></head><body>
+<title>${pet ? "你听得出是它吗？" : "2026 牛马年会"} · UniThroat</title></head><body>
 <!-- ${license} -->
 <div id="root"></div><script>${files[0].code.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
 writeFileSync(process.argv[2] ?? "2026.html", html);

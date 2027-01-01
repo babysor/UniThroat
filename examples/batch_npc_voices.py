@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Universal Throat — Offline Batch Game NPC Dialogue & Creature Sound Pack Generator.
+"""UniThroat — Offline Batch Game NPC Dialogue & Creature Sound Pack Generator.
 
 Demonstrates local-only capabilities the browser demo cannot replace:
   1. Multi-threaded pure-Rust batch rendering (`chimera render texts --conformer --jobs`)

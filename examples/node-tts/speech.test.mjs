@@ -28,7 +28,7 @@ async function withServer(handler, run) {
 test("posts an OpenAI-compatible request and saves the returned WAV", async () => {
   const wav = Buffer.from("RIFF-test-WAVE-data");
   let received;
-  const directory = await mkdtemp(join(tmpdir(), "universal-throat-node-"));
+  const directory = await mkdtemp(join(tmpdir(), "unithroat-node-"));
   const output = join(directory, "audio", "speech.wav");
 
   try {
@@ -65,7 +65,7 @@ test("posts an OpenAI-compatible request and saves the returned WAV", async () =
       url: "/v1/audio/speech",
       authorization: "Bearer local",
       body: {
-        model: "universal-throat",
+        model: "unithroat",
         voice: "nova",
         input: "Hello from Node",
         response_format: "wav",
@@ -78,7 +78,7 @@ test("posts an OpenAI-compatible request and saves the returned WAV", async () =
 });
 
 test("reports server errors without writing an output file", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "universal-throat-node-"));
+  const directory = await mkdtemp(join(tmpdir(), "unithroat-node-"));
   const output = join(directory, "speech.wav");
 
   try {
