@@ -12,7 +12,6 @@ import { ActionBar, PrimaryButton } from "./ActionBar.tsx";
 import { ScoreView, planNow } from "./ScoreView.tsx";
 import { TubeView } from "./TubeView.tsx";
 import { Stroboscope } from "./Stroboscope.tsx";
-import { SpeechControls } from "./SpeechControls.tsx";
 import type { InfoFn, SlotsFn } from "./AnatomyView.tsx";
 import { V } from "../colors.ts";
 import { engine } from "../../audio/AudioEngine.ts";
@@ -343,29 +342,6 @@ export function SpeakRight() {
           {inPlugin && <Lines />}
         </div>
       </Screen>
-      {!inPlugin && (
-        <Screen
-          className="s-engine"
-          title="Speech engine"
-          sub={spokenProfile ? "Spoken EN" : "Legacy"}
-          tools={
-            <div className="engine-tools">
-              <Chip
-                on={spokenProfile}
-                onClick={() => setSpokenProfile(!spokenProfile, body)}
-                title="Toggle the Spoken-English physics & prosody stack against the legacy voice"
-              >
-                {spokenProfile ? "Spoken EN" : "Legacy"}
-              </Chip>
-              <Chip toggle={false} onClick={() => resetTuning(body)} title="Reset speech engine variables to defaults">
-                Reset
-              </Chip>
-            </div>
-          }
-        >
-          <SpeechControls />
-        </Screen>
-      )}
       <Screen watch className="s-score" title="Gestural score">
         <ScoreView />
       </Screen>

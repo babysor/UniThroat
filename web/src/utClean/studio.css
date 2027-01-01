@@ -212,6 +212,10 @@
 .ut-clean-root .st-stage-live.speaking .st-live-dot {
   animation: st-pulse 1.3s ease-in-out infinite;
 }
+@keyframes st-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.84); }
+}
 
 /* ---------- Custom Clean Coral Sliders ---------- */
 .ut-clean-root.studio input[type="range"].st-slider {
@@ -1142,19 +1146,6 @@
 .ut-clean-root .st-param-row span::first-letter { text-transform: uppercase; }
 .ut-clean-root .st-param-row output { color: var(--ivory); font-weight: 600; }
 
-/* ---------- Responsive Mobile/Tablet Stack ---------- */
-@media (max-width: 1040px) {
-  .ut-clean-root.studio { height: auto; min-height: 100vh; overflow: auto; grid-template-rows: auto 1fr; }
-  .ut-clean-root.studio.studio-embed { height: auto; min-height: 0; overflow: visible; }
-  .ut-clean-root .st-bar { grid-template-columns: 1fr auto; padding: 10px 16px; row-gap: 10px; }
-  .ut-clean-root .st-mode-tabs { grid-column: 1 / -1; justify-self: center; }
-  .ut-clean-root .st-speak-subbar { padding: 10px 16px; flex-wrap: wrap; }
-  .ut-clean-root .st-main { grid-template-columns: 1fr; height: auto; overflow: visible; }
-  .ut-clean-root .st-stage { height: 500px; border-right: none; border-bottom: 1px solid var(--line); }
-  .ut-clean-root .st-studio-col { overflow: visible; }
-  .ut-clean-root .st-voice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 /* ---------- Unified Embedded Sub-Mode Header (Text to Speech | Voice X-Ray) ---------- */
 .ut-clean-root .st-speak-subbar {
   display: flex;
@@ -1165,6 +1156,73 @@
   border-bottom: 1px solid var(--line);
   background: rgba(11, 9, 16, 0.78);
   flex-shrink: 0;
+}
+
+.ut-clean-root .st-voice-card-wrap {
+  position: relative;
+  display: flex;
+}
+.ut-clean-root .st-voice-card-wrap > .st-voice-card {
+  width: 100%;
+}
+.ut-clean-root .st-voice-del-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line-mid);
+  background: rgba(11, 9, 16, 0.88);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  opacity: 0.75;
+  transition: opacity 120ms, color 120ms, border-color 120ms;
+}
+.ut-clean-root .st-voice-del-btn:hover {
+  opacity: 1;
+  color: var(--coral-hot);
+  border-color: var(--coral-border);
+}
+
+/* ---------- Responsive Mobile/Tablet Stack ---------- */
+@media (max-width: 1040px) {
+  .ut-clean-root.studio { height: auto; min-height: 100vh; overflow: auto; grid-template-rows: auto 1fr; }
+  .ut-clean-root.studio.studio-embed { height: auto; min-height: 0; overflow: visible; }
+  .ut-clean-root .st-bar { grid-template-columns: 1fr auto; padding: 10px 16px; row-gap: 10px; }
+  .ut-clean-root .st-mode-tabs { grid-column: 1 / -1; justify-self: center; }
+  .ut-clean-root .st-speak-subbar { padding: 10px 16px; flex-wrap: wrap; }
+  .ut-clean-root .st-main { grid-template-columns: 1fr; height: auto; overflow: visible; }
+  .ut-clean-root .st-stage { height: min(50vh, 420px); border-right: none; border-bottom: 1px solid var(--line); }
+  .ut-clean-root .st-studio-col { overflow: visible; }
+  .ut-clean-root .st-voice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ut-clean-root .st-lab-drawer {
+    position: fixed;
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    max-height: 78vh;
+    border-radius: 16px;
+    border: 1px solid var(--line-mid);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    z-index: 40;
+  }
+}
+
+@media (max-width: 640px) {
+  .ut-clean-root .st-studio-scroll { padding: 14px; }
+  .ut-clean-root .st-params-grid { grid-template-columns: minmax(0, 1fr); }
+  .ut-clean-root .st-organ-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ut-clean-root .st-mimic-actions { grid-template-columns: minmax(0, 1fr); }
+  .ut-clean-root .st-demo-grid { grid-template-columns: minmax(0, 1fr); }
+  .ut-clean-root .st-transport { flex-wrap: wrap; gap: 8px 10px; padding: 10px 14px; }
+  .ut-clean-root .st-engine { display: none; }
+  .ut-clean-root .st-scrub { min-width: 120px; }
 }
 
 /* ---------- Enhanced Voice X-Ray Organ Inspector ---------- */
@@ -1227,7 +1285,10 @@
   gap: 8px;
 }
 .ut-clean-root .st-drop.compact {
+  display: flex;
   flex-direction: row;
+  align-items: center;
+  justify-content: center;
   padding: 10px 12px;
   gap: 8px;
   min-height: 0;

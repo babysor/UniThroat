@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import "./studio.css";
 import type { Stream } from "../wasm/utClean.ts";
+import { useUiLang, type UiLang } from "../ui/i18n.ts";
+import { stopRouteAAudio } from "./audioControl.ts";
 import { Anatomy } from "./Anatomy.tsx";
 import { Mimic, type StudySpeed } from "./Mimic.tsx";
 import { PlanEditor } from "./PlanEditor.tsx";
@@ -12,7 +14,156 @@ import { defaultPlan, sampleIPA, startFrame, type Plan } from "./plan.ts";
 import { lengthSeconds, useTransport } from "./transport.ts";
 import { loadVoiceCard, syntheticCard, voiceManifest, type VoiceAssetCard } from "./voiceCards.ts";
 
-const modes = ["Text to Speech", "Voice X-Ray"];
+const STUDIO_COPY: Record<UiLang, {
+  modes: [string, string];
+  loading: string;
+  onDevice: string;
+  onDeviceTitle: string;
+  script: string;
+  scriptHint: string;
+  scriptPreviewHint: string;
+  scriptPlaceholder: string;
+  update: string;
+  voices: string;
+  voicesCloneHint: string;
+  voicesChooseHint: string;
+  cloneVoice: string;
+  cloneSubWide: string;
+  cloneSubShort: string;
+  cloneTitle: string;
+  cloneMeta: string;
+  cloneNamePlaceholder: string;
+  recordMic: string;
+  stopMic: string;
+  micWaiting: string;
+  cloneDrop: string;
+  cloneReady: (name: string) => string;
+  cloneBadge: string;
+  deleteClone: string;
+  speak: string;
+  replay: string;
+  study: (spd: number) => string;
+  stop: string;
+  anatomyLab: string;
+  planning: string;
+  rendering: string;
+  enrolling: string;
+  analyzing: string;
+  micEmpty: string;
+}> = {
+  en: {
+    modes: ["Text to Speech", "Voice X-Ray"],
+    loading: "Loading physical vocal tract…",
+    onDevice: "On device",
+    onDeviceTitle: "Your voice stays on this device",
+    script: "Script",
+    scriptHint: "English · IPA",
+    scriptPreviewHint: "English · Physical preview",
+    scriptPlaceholder: "Type English text or IPA to synthesize…",
+    update: "Update",
+    voices: "Voices",
+    voicesCloneHint: "Clone from 3–10 s of audio",
+    voicesChooseHint: "Choose a voice",
+    cloneVoice: "Clone Voice",
+    cloneSubWide: "Drop 3–10 s WAV / MP3 or record mic",
+    cloneSubShort: "3–10 s audio",
+    cloneTitle: "Clone a voice",
+    cloneMeta: "3–10 s · On device",
+    cloneNamePlaceholder: "Voice label (optional)",
+    recordMic: "Record mic",
+    stopMic: "Stop mic",
+    micWaiting: "Mic…",
+    cloneDrop: "Drop 3–10 s WAV / MP3 or click to browse",
+    cloneReady: (name) => `${name} is ready`,
+    cloneBadge: "Clone",
+    deleteClone: "Remove cloned voice",
+    speak: "Speak",
+    replay: "Replay",
+    study: (spd) => `Study ${spd}×`,
+    stop: "Stop",
+    anatomyLab: "Anatomy Lab",
+    planning: "Planning speech…",
+    rendering: "Rendering vocal tract…",
+    enrolling: "Enrolling voice…",
+    analyzing: "Analyzing vocal-tract motion…",
+    micEmpty: "Recording was empty. Please speak for 3–10 seconds.",
+  },
+  zh: {
+    modes: ["文本朗读", "声道透视"],
+    loading: "正在加载 3D 物理声道…",
+    onDevice: "纯本地运行",
+    onDeviceTitle: "所有声音仅在本地设备处理，不上传云端",
+    script: "朗读文本",
+    scriptHint: "英文 · IPA 音标",
+    scriptPreviewHint: "英文 · 物理预览",
+    scriptPlaceholder: "输入英文句子或 IPA 音标…",
+    update: "更新",
+    voices: "音色库",
+    voicesCloneHint: "支持 3–10 秒音频本地克隆",
+    voicesChooseHint: "选择音色",
+    cloneVoice: "克隆音色",
+    cloneSubWide: "拖入 3–10 秒 WAV / MP3 或麦克风录音",
+    cloneSubShort: "3–10 秒录音",
+    cloneTitle: "克隆人声",
+    cloneMeta: "3–10 秒 · 纯本地",
+    cloneNamePlaceholder: "音色名称（可选）",
+    recordMic: "麦克风录音",
+    stopMic: "停止录音",
+    micWaiting: "连接麦克风…",
+    cloneDrop: "拖入 3–10 秒 WAV / MP3 或点击选择文件",
+    cloneReady: (name) => `${name} 已就绪`,
+    cloneBadge: "克隆",
+    deleteClone: "删除克隆音色",
+    speak: "朗读",
+    replay: "重播",
+    study: (spd) => `慢放 ${spd}×`,
+    stop: "停止",
+    anatomyLab: "解剖实验室",
+    planning: "正在规划韵律…",
+    rendering: "正在渲染物理声道…",
+    enrolling: "正在提取音色卡…",
+    analyzing: "正在反演声道运动…",
+    micEmpty: "未录到有效声音，请录制 3–10 秒清晰人声。",
+  },
+  ja: {
+    modes: ["テキスト読み上げ", "声道 X-Ray"],
+    loading: "3D 物理声道を読み込み中…",
+    onDevice: "オンデバイス",
+    onDeviceTitle: "音声は端末内のみで処理されます",
+    script: "テキスト",
+    scriptHint: "英語 · IPA",
+    scriptPreviewHint: "英語 · 物理プレビュー",
+    scriptPlaceholder: "英語テキストまたは IPA を入力…",
+    update: "更新",
+    voices: "ボイス",
+    voicesCloneHint: "3〜10 秒の音声でローカル複製",
+    voicesChooseHint: "ボイスを選択",
+    cloneVoice: "音声クローン",
+    cloneSubWide: "3〜10 秒の WAV / MP3 をドロップまたは録音",
+    cloneSubShort: "3〜10 秒の音声",
+    cloneTitle: "ボイスを複製",
+    cloneMeta: "3〜10 秒 · ローカル",
+    cloneNamePlaceholder: "ボイス名（任意）",
+    recordMic: "マイク録音",
+    stopMic: "録音停止",
+    micWaiting: "マイク…",
+    cloneDrop: "3〜10 秒の WAV / MP3 をドロップまたは選択",
+    cloneReady: (name) => `${name} の準備ができました`,
+    cloneBadge: "複製",
+    deleteClone: "複製ボイスを削除",
+    speak: "話す",
+    replay: "再生",
+    study: (spd) => `スロー ${spd}×`,
+    stop: "停止",
+    anatomyLab: "解剖ラボ",
+    planning: "韻律を計算中…",
+    rendering: "声道をレンダリング中…",
+    enrolling: "声質を抽出中…",
+    analyzing: "声道の動きを解析中…",
+    micEmpty: "録音データが空です。3〜10 秒話してください。",
+  },
+};
+
 const initialText = "I've been waiting for you.";
 const neutral = syntheticCard();
 const reference = makeStream(preview(defaultPlan("ə"), neutral, neutral.profile_u));
@@ -66,25 +217,55 @@ function loadResources(): Promise<Resources> {
   return resourcesPromise;
 }
 
-function VoiceCard({ voice, selected, choose }: { voice: VoiceAssetCard; selected: boolean; choose: () => void }) {
+function VoiceCard({
+  voice,
+  selected,
+  choose,
+  onDelete,
+  cloneBadge,
+  deleteTitle,
+}: {
+  voice: VoiceAssetCard;
+  selected: boolean;
+  choose: () => void;
+  onDelete?: () => void;
+  cloneBadge: string;
+  deleteTitle: string;
+}) {
   return (
-    <button
-      type="button"
-      className={`st-voice-card${selected ? " active" : ""}${voice.cloned ? " cloned" : ""}`}
-      aria-pressed={selected}
-      onClick={choose}
-      title={`${voice.label} · ${voice.is_female ? "Female" : "Male"} · ${Math.round(voice.f0_med_hz)} Hz${voice.cloned ? " · Cloned" : ""}`}
-    >
-      <div className="st-voice-top">
-        <span className="st-voice-name">{voice.label}</span>
-        <span className={`st-voice-dot${selected ? " on" : ""}`} aria-hidden="true" />
-      </div>
-      <div className="st-voice-meta">
-        <span className="st-voice-tag">{voice.is_female ? "F" : "M"}</span>
-        <span className="st-voice-hz">{Math.round(voice.f0_med_hz)} Hz</span>
-        {voice.cloned && <span className="st-voice-badge">Clone</span>}
-      </div>
-    </button>
+    <div className={`st-voice-card-wrap${voice.cloned ? " cloned" : ""}`}>
+      <button
+        type="button"
+        className={`st-voice-card${selected ? " active" : ""}${voice.cloned ? " cloned" : ""}`}
+        aria-pressed={selected}
+        onClick={choose}
+        title={`${voice.label} · ${voice.is_female ? "Female" : "Male"} · ${Math.round(voice.f0_med_hz)} Hz${voice.cloned ? ` · ${cloneBadge}` : ""}`}
+      >
+        <div className="st-voice-top">
+          <span className="st-voice-name">{voice.label}</span>
+          <span className={`st-voice-dot${selected ? " on" : ""}`} aria-hidden="true" />
+        </div>
+        <div className="st-voice-meta">
+          <span className="st-voice-tag">{voice.is_female ? "F" : "M"}</span>
+          <span className="st-voice-hz">{Math.round(voice.f0_med_hz)} Hz</span>
+          {voice.cloned && <span className="st-voice-badge">{cloneBadge}</span>}
+        </div>
+      </button>
+      {voice.cloned && onDelete && (
+        <button
+          type="button"
+          className="st-voice-del-btn"
+          aria-label={deleteTitle}
+          title={deleteTitle}
+          onClick={e => {
+            e.stopPropagation();
+            onDelete();
+          }}
+        >
+          ×
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -97,21 +278,29 @@ function labelFromFile(filename: string, cloneCount: number): string {
 
 function CloneDrawer({
   busy,
+  cloneCount,
   lastCloned,
   onEnroll,
   onClose,
+  stop,
   report,
+  copy,
 }: {
   busy: boolean;
+  cloneCount: number;
   lastCloned: VoiceAssetCard | null;
-  onEnroll: (audio: Blob, name: string) => Promise<void>;
+  onEnroll: (audio: Blob, name: string) => Promise<boolean>;
   onClose: () => void;
+  stop: () => void;
   report: (error: string) => void;
+  copy: (typeof STUDIO_COPY)[UiLang];
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const active = useRef(true);
   const [label, setLabel] = useState("");
+  const labelRef = useRef(label);
+  labelRef.current = label;
   const [dragging, setDragging] = useState(false);
   const [recording, setRecording] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -124,10 +313,10 @@ function CloneDrawer({
     };
   }, []);
 
-  function submitFile(file: File) {
-    const customName = label.trim() || labelFromFile(file.name, 0);
-    setLabel("");
-    void onEnroll(file, customName);
+  async function submitFile(file: File) {
+    const customName = labelRef.current.trim() || labelFromFile(file.name, cloneCount);
+    const ok = await onEnroll(file, customName);
+    if (ok && active.current) setLabel("");
   }
 
   async function toggleRecord() {
@@ -135,6 +324,7 @@ function CloneDrawer({
       recorder.current?.stop();
       return;
     }
+    stop();
     setAsking(true);
     let mic: MediaStream | undefined;
     try {
@@ -145,14 +335,27 @@ function CloneDrawer({
       }
       const rec = recorder.current = new MediaRecorder(mic);
       const chunks: Blob[] = [];
-      rec.ondataavailable = e => chunks.push(e.data);
+      rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      rec.onerror = () => {
+        rec.stream.getTracks().forEach(t => t.stop());
+        if (active.current) {
+          setRecording(false);
+          report("Microphone recording failed.");
+        }
+      };
       rec.onstop = () => {
         rec.stream.getTracks().forEach(t => t.stop());
         if (!active.current) return;
         setRecording(false);
-        const customName = label.trim() || "Mic Voice";
-        setLabel("");
-        void onEnroll(new Blob(chunks, { type: rec.mimeType }), customName);
+        const blob = new Blob(chunks, { type: rec.mimeType });
+        if (blob.size === 0) {
+          report(copy.micEmpty);
+          return;
+        }
+        const customName = labelRef.current.trim() || `Mic Voice ${cloneCount + 1}`;
+        void onEnroll(blob, customName).then(ok => {
+          if (ok && active.current) setLabel("");
+        });
       };
       rec.start();
       setRecording(true);
@@ -166,11 +369,11 @@ function CloneDrawer({
 
   const disabled = busy || asking;
   return (
-    <div className="st-clone-drawer" role="region" aria-label="Clone Voice">
+    <div className="st-clone-drawer" role="region" aria-label={copy.cloneVoice}>
       <div className="st-clone-head">
         <div className="st-clone-title">
-          <span>Clone a voice</span>
-          <span className="mono">3–10 s · On device</span>
+          <span>{copy.cloneTitle}</span>
+          <span className="mono">{copy.cloneMeta}</span>
         </div>
         <button type="button" className="st-clone-close" aria-label="Close voice cloning" onClick={onClose}>
           ×
@@ -182,7 +385,7 @@ function CloneDrawer({
           type="text"
           className="st-clone-name"
           aria-label="Cloned voice name"
-          placeholder="Voice label (optional)"
+          placeholder={copy.cloneNamePlaceholder}
           maxLength={24}
           value={label}
           disabled={disabled}
@@ -196,7 +399,7 @@ function CloneDrawer({
           onClick={toggleRecord}
         >
           <i className="st-rec-dot" aria-hidden="true" />
-          <span>{recording ? "Stop mic" : asking ? "Mic…" : "Record mic"}</span>
+          <span>{recording ? copy.stopMic : asking ? copy.micWaiting : copy.recordMic}</span>
         </button>
       </div>
 
@@ -209,7 +412,7 @@ function CloneDrawer({
         disabled={disabled || recording}
         onChange={e => {
           const f = e.target.files?.[0];
-          if (f) submitFile(f);
+          if (f) void submitFile(f);
           e.target.value = "";
         }}
       />
@@ -224,19 +427,19 @@ function CloneDrawer({
           e.preventDefault();
           setDragging(false);
           const f = e.dataTransfer.files[0];
-          if (f && !disabled && !recording) submitFile(f);
+          if (f && !disabled && !recording) void submitFile(f);
         }}
       >
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
         </svg>
-        <span>Drop 3–10 s WAV / MP3 or click to browse</span>
+        <span>{copy.cloneDrop}</span>
       </button>
 
       {lastCloned && (
         <div className="st-clone-preview" role="status">
           <span className="st-live-dot" aria-hidden="true" />
-          <span className="st-clone-prev-name">{lastCloned.label} is ready</span>
+          <span className="st-clone-prev-name">{copy.cloneReady(lastCloned.label)}</span>
           <span className="st-voice-tag">{lastCloned.is_female ? "F" : "M"}</span>
           <span className="mono">{Math.round(lastCloned.f0_med_hz)} Hz</span>
         </div>
@@ -258,6 +461,7 @@ export interface EmbeddedStudioProps {
 }
 
 export function StudioApp({ embedded }: { embedded?: EmbeddedStudioProps } = {}) {
+  const uiLang = useUiLang();
   const [resources, setResources] = useState<Resources | null>(() => resourcesCache);
   const [error, report] = useState("");
   useEffect(() => {
@@ -270,26 +474,28 @@ export function StudioApp({ embedded }: { embedded?: EmbeddedStudioProps } = {})
   }, [resources]);
   return resources ? <Studio {...resources} embedded={embedded}/> :
     <div className={`ut-clean-root studio${embedded ? " studio-embed" : ""} studio-loading`} role="status">
-      {error || "Loading physical vocal tract…"}
+      {error || STUDIO_COPY[uiLang].loading}
     </div>;
 }
 
 function ModeTabs({
   mimic,
   busy,
+  labels,
   onSwitch,
 }: {
   mimic: boolean;
   busy: boolean;
+  labels: [string, string];
   onSwitch: (next: boolean) => void;
 }) {
   return (
     <nav className="st-mode-tabs" role="tablist" aria-label="Studio mode">
-      {modes.map((mode, i) => (
+      {labels.map((mode, i) => (
         <button
           role="tab"
           id={"mode-" + i}
-          key={mode}
+          key={i}
           type="button"
           className={`st-mode-tab${mimic === !!i ? " on" : ""}`}
           aria-selected={mimic === !!i}
@@ -316,6 +522,8 @@ function ModeTabs({
 }
 
 function Studio({ voices, pipeline, embedded }: Resources & { embedded?: EmbeddedStudioProps }) {
+  const uiLang = useUiLang();
+  const copy = STUDIO_COPY[uiLang];
   const tts = pipeline?.files.c1 && pipeline.files.c2 ? pipeline : null;
   const analyzer = pipeline?.files.b2 ? pipeline : null;
   const cfg = tts?.files.c1.default_cfg_scale ?? 2.0;
@@ -342,7 +550,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   });
   const [clip, setClip] = useState<Recording | undefined>(() => sessionCache?.clip);
   const [selected, select] = useState<number>(() => sessionCache?.selected ?? 3);
-  const [busy, setBusy] = useState<string>(() => (tts && !sessionCache?.speech.planned ? "Planning speech…" : ""));
+  const [busy, setBusy] = useState<string>(() => (tts && !sessionCache?.speech.planned ? copy.planning : ""));
   const [rendering, setRendering] = useState(false);
   const [renderStatus, setRenderStatus] = useState("");
   const [error, report] = useState("");
@@ -351,15 +559,21 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   const transport = useTransport(report);
   const autoplay = useRef(false);
   const queue = useRef(Promise.resolve());
+  const opSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+  const slowPosRef = useRef(0);
   const source = mimic ? clip : speech;
-  // Pair the audio stream with its exact source so Speak can never flash enabled
-  // with a previous voice's or utterance's stale stream while C2 is rendering.
   const stream = rendered && rendered.source === source ? rendered.stream : undefined;
   const visualStream = stream ?? (mimic ? undefined : rendered?.stream) ?? reference;
   const dirty = text !== speech.text;
   const baseProfile = mimic ? (clip?.original.profile ?? neutral.profile_u) : speech.card.profile_u;
   const activeProfile = source?.profile ?? neutral.profile_u;
   const hasEdits = profileChanged(activeProfile, baseProfile);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   useEffect(() => {
     embedded?.onHasEditsChange?.(hasEdits);
@@ -384,80 +598,109 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   function stop() {
     autoplay.current = false;
     setSlowPlaying(false);
+    stopRouteAAudio();
     transport.stop();
     report("");
   }
 
   useEffect(() => () => {
     autoplay.current = false;
+    stopRouteAAudio();
     transport.stop();
   }, []);
 
   async function planSpeech(card: VoiceAssetCard, play = false, seed = DEFAULT_C1_SEED) {
     stop();
-    setBusy("Planning speech…");
-    let active = true;
+    const seq = ++opSeqRef.current;
+    setBusy(copy.planning);
     try {
       const base = await textPlan(text);
-      const plan = tts ? await tts.prosody(base, card, 4, cfg, msg => { if (active) setBusy(msg); }, seed) : base;
+      if (!mountedRef.current || seq !== opSeqRef.current) return;
+      const plan = tts
+        ? await tts.prosody(base, card, 4, cfg, msg => { if (mountedRef.current && seq === opSeqRef.current) setBusy(msg); }, seed)
+        : base;
+      if (!mountedRef.current || seq !== opSeqRef.current) return;
       autoplay.current = play;
       select(Math.max(0, plan.phones.findIndex(p => p.stress === 1)));
       setRendering(true);
-      setRenderStatus(tts ? "Rendering vocal tract…" : "");
-      setSpeech({
+      setRenderStatus(tts ? copy.rendering : "");
+      setSpeech(prev => ({
         card, plan, text, planned: true,
-        profile: card === speech.card ? speech.profile : card.profile_u,
-      });
+        profile: card === prev.card ? prev.profile : card.profile_u,
+      }));
     } catch (e) {
-      report(String(e));
+      if (mountedRef.current && seq === opSeqRef.current) report(String(e));
     } finally {
-      active = false;
-      setBusy("");
+      if (mountedRef.current && seq === opSeqRef.current) setBusy("");
     }
   }
 
-  async function enrollVoice(audio: Blob, name: string) {
-    if (!tts?.supportsCloning) return;
+  async function enrollVoice(audio: Blob, name: string): Promise<boolean> {
+    if (!tts?.supportsCloning) return false;
     stop();
-    setBusy("Enrolling voice…");
-    let active = true;
+    const seq = ++opSeqRef.current;
+    setBusy(copy.enrolling);
     let enrolled: VoiceAssetCard;
     try {
       const cloneCount = voiceList.filter(v => v.cloned).length;
       const finalName = name.trim() || `Voice ${cloneCount + 1}`;
-      enrolled = await tts.enroll(audio, finalName, msg => { if (active) setBusy(msg); });
+      enrolled = await tts.enroll(audio, finalName, msg => { if (mountedRef.current && seq === opSeqRef.current) setBusy(msg); });
+      if (!mountedRef.current || seq !== opSeqRef.current) return false;
       setVoiceList(prev => [...prev, enrolled]);
       setLastCloned(enrolled);
+      // Select enrolled voice immediately even if subsequent text planning fails
+      setSpeech(prev => ({ ...prev, card: enrolled, profile: enrolled.profile_u, planned: false }));
     } catch (e) {
-      report(String(e));
-      active = false;
-      setBusy("");
-      return;
+      if (mountedRef.current && seq === opSeqRef.current) {
+        report(String(e));
+        setBusy("");
+      }
+      return false;
     }
-    active = false;
     await planSpeech(enrolled, false, DEFAULT_C1_SEED);
+    return true;
+  }
+
+  function deleteClonedVoice(target: VoiceAssetCard) {
+    if (!target.cloned) return;
+    stop();
+    setVoiceList(prev => prev.filter(v => v.card_id !== target.card_id));
+    if (lastCloned?.card_id === target.card_id) setLastCloned(null);
+    if (speech.card.card_id === target.card_id) {
+      const fallback = voiceList.find(v => v.card_id !== target.card_id) ?? voices[0];
+      if (fallback) {
+        seedRef.current = DEFAULT_C1_SEED;
+        void planSpeech(fallback, false, DEFAULT_C1_SEED);
+      }
+    }
   }
 
   async function analyze(file: Blob, name: string, play = true) {
     if (!analyzer) return;
     stop();
-    setBusy("Analyzing vocal-tract motion…");
-    let active = true;
+    const seq = ++opSeqRef.current;
+    setBusy(copy.analyzing);
+    let originalUrl: string | null = null;
     try {
-      const originalUrl = URL.createObjectURL(file);
       const input = await analyzer.decode(await file.arrayBuffer());
-      const original = await analyzer.analyze(input, new Float32Array(78), msg => { if (active) setBusy(msg); });
+      if (!mountedRef.current || seq !== opSeqRef.current) return;
+      const original = await analyzer.analyze(input, new Float32Array(78), msg => {
+        if (mountedRef.current && seq === opSeqRef.current) setBusy(msg);
+      });
+      if (!mountedRef.current || seq !== opSeqRef.current) return;
+      originalUrl = URL.createObjectURL(file);
+      const urlToKeep = originalUrl;
       autoplay.current = play;
       setShowLabels(true);
       setClip(prev => {
         if (prev?.originalUrl) URL.revokeObjectURL(prev.originalUrl);
-        return { name, originalUrl, input, original, profile: original.profile };
+        return { name, originalUrl: urlToKeep, input, original, profile: original.profile };
       });
     } catch (e) {
-      report(String(e));
+      if (originalUrl) URL.revokeObjectURL(originalUrl);
+      if (mountedRef.current && seq === opSeqRef.current) report(String(e));
     } finally {
-      active = false;
-      setBusy("");
+      if (mountedRef.current && seq === opSeqRef.current) setBusy("");
     }
   }
 
@@ -477,50 +720,60 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
     }
     let current = true;
     setRendering(true);
-    setRenderStatus("input" in source ? "Analyzing vocal tract…" : (tts ? "Rendering vocal tract…" : ""));
+    setRenderStatus("input" in source ? copy.analyzing : (tts ? copy.rendering : ""));
     report("");
-    queue.current = queue.current.then(async () => {
+    // Debounce rapid continuous edits (e.g. dragging Anatomy sliders or PlanEditor knots)
+    const timer = window.setTimeout(() => {
       if (!current) return;
-      try {
-        let next: Stream;
-        if ("input" in source) {
-          const { original, input, profile } = source;
-          const planes = profile === original.profile ? original :
-            await analyzer!.analyze(
-              input,
-              profile.map((x, i) => x - original.profile[i]),
-              msg => { if (current) setRenderStatus(msg); },
-            );
-          if (!current) return;
-          next = makeStream(planes, input.samples);
-        } else {
-          const { plan, card, profile } = source;
-          const planes = tts
-            ? await tts.render(plan, card, profile, msg => { if (current) setRenderStatus(msg); })
-            : preview(plan, card, profile);
-          if (!current) return;
-          next = makeStream(planes);
+      queue.current = queue.current.then(async () => {
+        if (!current) return;
+        try {
+          let next: Stream;
+          if ("input" in source) {
+            const { original, input, profile } = source;
+            const planes = profile === original.profile ? original :
+              await analyzer!.analyze(
+                input,
+                profile.map((x, i) => x - original.profile[i]),
+                msg => { if (current) setRenderStatus(msg); },
+              );
+            if (!current) return;
+            next = makeStream(planes, input.samples);
+          } else {
+            const { plan, card, profile } = source;
+            const planes = tts
+              ? await tts.render(plan, card, profile, msg => { if (current) setRenderStatus(msg); })
+              : preview(plan, card, profile);
+            if (!current) return;
+            next = makeStream(planes);
+          }
+          sharedStreamCache.set(source, next);
+          report("");
+          setRendered({ source, stream: next });
+        } catch (e) {
+          if (current) { stop(); setRendered(undefined); report(String(e)); }
+        } finally {
+          if (current) { setRendering(false); setRenderStatus(""); }
         }
-        sharedStreamCache.set(source, next);
-        report("");
-        setRendered({ source, stream: next });
-      } catch (e) {
-        if (current) { stop(); setRendered(undefined); report(String(e)); }
-      } finally {
-        if (current) { setRendering(false); setRenderStatus(""); }
-      }
-    });
-    return () => { current = false; };
+      });
+    }, autoplay.current ? 0 : 120);
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+    };
   }, [source, analyzer, tts]);
 
   useEffect(() => {
     if (stream && (transport.playing || autoplay.current)) {
       autoplay.current = false;
       if (mimic && studySpeed < 1) {
+        stopRouteAAudio();
         transport.stop();
+        slowPosRef.current = 0;
         setSlowPlaying(true);
       } else {
         setSlowPlaying(false);
+        stopRouteAAudio();
         transport.play(stream);
       }
     }
@@ -533,17 +786,18 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
     if (total <= 0) { setSlowPlaying(false); return; }
     let raf = 0;
     let last = performance.now();
-    let pos = transport.seconds >= total ? 0 : transport.seconds;
+    slowPosRef.current = transport.seconds >= total ? 0 : transport.seconds;
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      pos += dt * studySpeed;
-      if (pos >= total) {
-        transport.seek(stream, 0);
+      slowPosRef.current += dt * studySpeed;
+      if (slowPosRef.current >= total) {
+        slowPosRef.current = 0;
+        transport.seek(stream, 0, false);
         setSlowPlaying(false);
         return;
       }
-      transport.seek(stream, pos);
+      transport.seek(stream, slowPosRef.current, false);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -577,23 +831,31 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   function togglePlayback() {
     if (transport.playing || slowPlaying) stop();
     else if (!mimic && dirty) {
+      stopRouteAAudio();
       seedRef.current = DEFAULT_C1_SEED;
       void planSpeech(speech.card, true, seedRef.current);
     } else if (stream) {
-      if (mimic && studySpeed < 1) setSlowPlaying(true);
-      else transport.play(stream);
+      stopRouteAAudio();
+      if (mimic && studySpeed < 1) {
+        slowPosRef.current = transport.seconds;
+        setSlowPlaying(true);
+      } else {
+        transport.play(stream);
+      }
     }
   }
 
   function handleStudySpeed(next: StudySpeed) {
     setStudySpeed(next);
     if (!mimic || !stream) return;
+    stopRouteAAudio();
     if (next < 1) {
-      transport.stop();
+      transport.pause();
+      slowPosRef.current = transport.seconds;
       setSlowPlaying(true);
     } else {
       setSlowPlaying(false);
-      transport.play(stream);
+      transport.play(stream, transport.seconds);
     }
   }
 
@@ -608,11 +870,12 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   const { seconds } = transport;
   const safeSelected = Math.min(selected, Math.max(0, plan.phones.length - 1));
   const index = !mimic && !seconds ? startFrame(plan, safeSelected) + Math.floor(plan.phones[safeSelected].frames / 2)
-    : Math.floor(seconds * 200);
+    : seconds * 200;
   const time = stream ? lengthSeconds(stream) : 0;
   const frame = transport.frame ?? staticFrame(visualStream, index);
-  const statusText = error || busy || renderStatus || (rendering ? "Rendering vocal tract…" : "");
+  const statusText = error || busy || renderStatus || (rendering ? copy.rendering : "");
   const cloneWide = voiceList.length % 4 === 0;
+  const cloneCount = voiceList.filter(v => v.cloned).length;
 
   return (
     <div className={`ut-clean-root studio${embedded ? " studio-embed" : ""} style-realistic`}>
@@ -624,10 +887,10 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
               <span>Uni</span>
               <span className="st-title-accent">Throat</span>
             </span>
-            <span className="st-brand-sub">Studio · EN v1</span>
+            <span className="st-brand-sub">Studio</span>
           </div>
 
-          <ModeTabs mimic={mimic} busy={!!busy} onSwitch={switchMode} />
+          <ModeTabs mimic={mimic} busy={!!busy} labels={copy.modes} onSwitch={switchMode} />
 
           <div className="st-right-bar">
             <button
@@ -639,12 +902,12 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
               <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
                 <path fill="currentColor" stroke="none" d="M2 4h6.2a2 2 0 013.6 0H14v1.4h-2.2a2 2 0 01-3.6 0H2V4zm0 6.6h2.2a2 2 0 013.6 0H14V12H7.8a2 2 0 01-3.6 0H2v-1.4z"/>
               </svg>
-              <span>Anatomy Lab</span>
+              <span>{copy.anatomyLab}</span>
               <span className="st-pill-num">78</span>
               {hasEdits && <span className="st-badge-dot" aria-hidden="true"/>}
             </button>
-            <span className="st-local-pill" title="Your voice stays on this device">
-              <i className="st-live-dot"/>On device
+            <span className="st-local-pill" title={copy.onDeviceTitle}>
+              <i className="st-live-dot"/>{copy.onDevice}
             </span>
           </div>
         </header>
@@ -663,9 +926,9 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
           {/* ---- Unified Embedded Sub-Mode Header (Text to Speech | Voice X-Ray) ---- */}
           {embedded && (
             <div className="st-speak-subbar">
-              <ModeTabs mimic={mimic} busy={!!busy} onSwitch={switchMode} />
-              <span className="st-local-pill" title="Your voice stays on this device">
-                <i className="st-live-dot"/>On device
+              <ModeTabs mimic={mimic} busy={!!busy} labels={copy.modes} onSwitch={switchMode} />
+              <span className="st-local-pill" title={copy.onDeviceTitle}>
+                <i className="st-live-dot"/>{copy.onDevice}
               </span>
             </div>
           )}
@@ -685,9 +948,11 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
                 originalUrl={clip?.originalUrl}
                 onSetSpeed={handleStudySpeed}
                 onToggleLabels={() => setShowLabels(v => !v)}
-                onSeek={sec => {
+                onSeek={(sec, commit) => {
+                  stopRouteAAudio();
                   setSlowPlaying(false);
-                  if (stream) transport.seek(stream, sec);
+                  slowPosRef.current = sec;
+                  if (stream) transport.seek(stream, sec, Boolean(commit));
                 }}
                 onOpenLab={() => setLabOpen(true)}
                 analyze={analyze}
@@ -699,28 +964,28 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
                 <form onSubmit={e => { e.preventDefault(); handleUpdate(); }}>
                   <fieldset disabled={!!busy}>
                     <div className="st-sec-head">
-                      <h2><label htmlFor="speech">Script</label></h2>
-                      <span className="st-sec-hint">{tts ? "English · IPA" : "English · Physical preview"}</span>
+                      <h2><label htmlFor="speech">{copy.script}</label></h2>
+                      <span className="st-sec-hint">{tts ? copy.scriptHint : copy.scriptPreviewHint}</span>
                     </div>
                     <div className="st-text-box">
                       <input
                         id="speech"
                         value={text}
                         spellCheck={false}
-                        placeholder="Type English text or IPA to synthesize…"
+                        placeholder={copy.scriptPlaceholder}
                         onChange={e => { setText(e.target.value); if (error) report(""); }}
                       />
                       <button className={`st-chip${dirty ? " on" : ""}`} type="submit">
                         <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
                           <path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>
                         </svg>
-                        Update
+                        {copy.update}
                       </button>
                     </div>
 
                     <div className="st-sec-head">
-                      <h2>Voices</h2>
-                      <span className="st-sec-hint">{canClone ? "Clone from 3–10 s of audio" : "Choose a voice"}</span>
+                      <h2>{copy.voices}</h2>
+                      <span className="st-sec-hint">{canClone ? copy.voicesCloneHint : copy.voicesChooseHint}</span>
                     </div>
                     <div className="st-voice-grid">
                       {voiceList.map(v => (
@@ -728,6 +993,9 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
                           key={v.card_id}
                           voice={v}
                           selected={card === v}
+                          cloneBadge={copy.cloneBadge}
+                          deleteTitle={copy.deleteClone}
+                          onDelete={v.cloned ? () => deleteClonedVoice(v) : undefined}
                           choose={() => {
                             if (v !== card) {
                               seedRef.current = DEFAULT_C1_SEED;
@@ -742,14 +1010,14 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
                           className={`st-voice-card st-clone-card${cloneWide ? " wide" : ""}${cloneOpen ? " open" : ""}`}
                           aria-expanded={cloneOpen}
                           onClick={() => setCloneOpen(o => !o)}
-                          title="Clone a voice from a recording or your microphone"
+                          title={copy.cloneSubWide}
                         >
                           <div className="st-clone-card-main">
                             <span className="st-clone-plus" aria-hidden="true">+</span>
-                            <span className="st-voice-name">Clone Voice</span>
+                            <span className="st-voice-name">{copy.cloneVoice}</span>
                           </div>
                           <span className="st-clone-sub">
-                            {cloneWide ? "Drop 3–10 s WAV / MP3 or record mic" : "3–10 s audio"}
+                            {cloneWide ? copy.cloneSubWide : copy.cloneSubShort}
                           </span>
                         </button>
                       )}
@@ -758,10 +1026,13 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
                     {canClone && cloneOpen && (
                       <CloneDrawer
                         busy={!!busy}
+                        cloneCount={cloneCount}
                         lastCloned={lastCloned}
                         onEnroll={enrollVoice}
                         onClose={() => setCloneOpen(false)}
+                        stop={stop}
                         report={report}
+                        copy={copy}
                       />
                     )}
                   </fieldset>
@@ -792,12 +1063,12 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
               type="button"
               className={`st-play-btn${playing ? " playing" : ""}`}
               onClick={togglePlayback}
-              disabled={!playing && (!stream || rendering || !!busy)}
+              disabled={!playing && (rendering || !!busy || (!stream && !(!mimic && dirty)))}
             >
               <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true">
                 <path fill="currentColor" stroke="none" d={playing ? "M4 4h12v12H4z" : "M5 3l12 7-12 7z"}/>
               </svg>
-              <span>{playing ? "Stop" : mimic ? (studySpeed < 1 ? `Study ${studySpeed}×` : "Replay") : "Speak"}</span>
+              <span>{playing ? copy.stop : mimic ? (studySpeed < 1 ? copy.study(studySpeed) : copy.replay) : copy.speak}</span>
             </button>
             <span className="mono st-time">{seconds.toFixed(2)} s</span>
             <input
@@ -810,7 +1081,17 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
               step={0.005}
               style={{ "--pct": `${time ? 100 * seconds / time : 0}%` } as React.CSSProperties}
               disabled={!stream}
-              onChange={e => stream && transport.seek(stream, Number(e.target.value))}
+              onChange={e => {
+                if (!stream) return;
+                const val = Number(e.target.value);
+                stopRouteAAudio();
+                slowPosRef.current = val;
+                if (slowPlaying) setSlowPlaying(false);
+                transport.seek(stream, val, false);
+              }}
+              onPointerUp={() => {
+                if (stream && transport.playing) transport.play(stream);
+              }}
             />
             <span className="mono st-time">{time.toFixed(2)} s</span>
             <div className="st-engine mono" title="WASM AudioWorklet · FDTD tick rate · heap allocation during rendering">
@@ -820,14 +1101,17 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
 
           {/* ---- Slide-Over 78-D Physical Anatomy Lab Drawer ---- */}
           {labOpen && (
-            <aside className="st-lab-drawer" aria-label="Physical Anatomy Lab">
+            <aside className="st-lab-drawer" aria-label={copy.anatomyLab}>
               <Anatomy
                 profile={activeProfile}
                 change={edit}
                 analyzer={mimic}
                 disabled={!source || !!busy}
                 masked={(stream ?? reference).physics.zero_mid_notches}
-                reset={() => edit(mimic ? clip!.original.profile : card.profile_u)}
+                reset={() => {
+                  if (mimic && !clip) return;
+                  edit(mimic ? clip!.original.profile : card.profile_u);
+                }}
                 onClose={() => setLabOpen(false)}
               />
             </aside>

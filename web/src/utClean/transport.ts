@@ -43,6 +43,12 @@ export function useTransport(report: (error: string) => void) {
     setSeconds(position.current = 0);
   }
 
+  function pause() {
+    player.current?.stop();
+    setPlaying(false);
+    setFrame(undefined);
+  }
+
   function play(stream: Stream, start = position.current) {
     const take = fromTime(stream, start < lengthSeconds(stream) ? start : 0);
     const finish = (error?: string) => {
@@ -57,10 +63,15 @@ export function useTransport(report: (error: string) => void) {
     }, finish).catch(error => finish(String(error)));
   }
 
-  function seek(stream: Stream, time: number) {
-    if (playing) play(stream, time);
-    else setSeconds(position.current = time);
+  function seek(stream: Stream, time: number, resumeIfPlaying = true) {
+    const clamped = Math.max(0, Math.min(lengthSeconds(stream), time));
+    position.current = clamped;
+    if (playing && resumeIfPlaying) play(stream, clamped);
+    else {
+      if (playing) pause();
+      setSeconds(clamped);
+    }
   }
 
-  return { frame, seconds, playing, stop, play, seek };
+  return { frame, seconds, playing, stop, pause, play, seek };
 }

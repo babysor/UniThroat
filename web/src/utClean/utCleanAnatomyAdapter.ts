@@ -13,21 +13,25 @@ const CELLS = 18, STRIDE = 136;
 export function anatomyFrame(stream: Stream | null, index: number, live?: UtCleanTelemetry) {
   const t = live ?? new UtCleanTelemetry();
   const ctrl = stream?.drive.ctrl;
-  const pos = ctrl ? Math.min(index, ctrl.length / STRIDE - 1) : 0;
-  const off = Math.floor(pos) * STRIDE, frac = pos % 1;
+  const maxFrame = ctrl ? Math.max(0, Math.floor(ctrl.length / STRIDE) - 1) : 0;
+  const pos = ctrl ? Math.max(0, Math.min(index, maxFrame)) : 0;
+  const baseIdx = Math.floor(pos);
+  const off = baseIdx * STRIDE;
+  const frac = baseIdx < maxFrame ? pos - baseIdx : 0;
   const read = (i: number) => {
-    if (!ctrl) return 0;
+    if (!ctrl || off + i >= ctrl.length) return 0;
     const x = ctrl[off + i];
     return frac ? x + frac * (ctrl[off + STRIDE + i] - x) : x;
   };
   if (!live && stream) {
-    t.words.set(stream.drive.ctrl.subarray(off, off + 36));
+    for (let i = 0; i < 36; i++) t.words[i] = Math.max(0, read(i));
+    t.words[36] = Math.max(0, read(119));
     t.words[37] = read(112);
     t.words[38] = stream.speaker.body[2];
     t.words[39] = stream.speaker.body[1];
   }
   return Object.assign(t, {
-    phLen: read(108), orLen: read(109), Av: read(110), f0: read(113), voicing: read(118),
+    phLen: read(108), orLen: read(109), Av: Math.max(0, read(110)), f0: read(113), voicing: read(118),
   });
 }
 
@@ -36,18 +40,24 @@ export type TractFrame = ReturnType<typeof anatomyFrame>;
 // Invert the human tract's regional area law A/k² = alpha * gap^1.4.
 // The acoustic grid retains all 36 measured areas, including closures.
 function gap(t: TractFrame, i: number) {
+  const k = t.k > 0 ? t.k : 1;
   const alpha = i < CELLS ? 2 : i < 30 ? 2.6 : i < 33 ? 2 : 1.6;
-  return (t.words[i] / (t.k * t.k * alpha)) ** (1 / 1.4);
+  const area = Math.max(0, t.words[i] || 0);
+  return (area / (k * k * alpha)) ** (1 / 1.4);
 }
 
 function articulation(t: TractFrame): HumanArtic {
   // A section area does not uniquely determine a pose. Average neighbouring
   // gaps for the mobile tissue, in template cm, independently of speaker size.
+  const k = t.k > 0 ? t.k : 1;
+  const k2 = k * k;
   const at = (i: number) => (gap(t, i - 1) + 2 * gap(t, i) + gap(t, i + 1)) / 4;
   const root = at(9), back = at(14), dorsum = at(23), blade = at(28), tip = at(31);
   const jaw = (dorsum + blade + tip) / 3;
-  const exit = t.orAreas[17] / (t.k * t.k);
-  const spread = Math.sqrt(exit / (exit + t.orAreas[14] / (t.k * t.k) || 1));
+  const exit = Math.max(0, t.orAreas[17] || 0) / k2;
+  const preExit = Math.max(0, t.orAreas[14] || 0) / k2;
+  const denom = exit + preExit;
+  const spread = denom > 0 ? Math.sqrt(Math.max(0, exit / denom)) : 0;
   const width = 1.1 + (4.6 - 1.1) * spread;
   return {
     ...NEUTRAL, jaw,
@@ -58,8 +68,8 @@ function articulation(t: TractFrame): HumanArtic {
     ttY: 9.05 - tip - jaw / 2,
     lipAp: 4 * exit / (Math.PI * width),
     lipWidth: spread, lipProt: 1 - spread,
-    velum: t.Av / (t.k * t.k),
-    larynx: LENGTH * t.phi - t.phLen / t.k,
+    velum: Math.max(0, t.Av || 0) / k2,
+    larynx: LENGTH * t.phi - t.phLen / k,
   };
 }
 
@@ -94,15 +104,15 @@ export interface OrganSnapshot {
 
 /** Human-readable live organ & muscle telemetry derived from the exact same 200 Hz frame that drives the 3D CT tract. */
 export function organSnapshot(t: TractFrame): OrganSnapshot {
-  const k = t.k || 1;
+  const k = t.k > 0 ? t.k : 1;
   const a = articulation(t);
-  const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
-  // Find narrowest constriction across pharyngeal + oral tongue cells (8..32)
+  const clamp01 = (x: number) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0);
+  // Find narrowest constriction across pharyngeal + oral tongue cells (8..32), including complete stops (area === 0)
   let minArea = Number.POSITIVE_INFINITY;
   let minCell = 23;
   for (let i = 8; i <= 32; i++) {
-    const area = t.words[i];
-    if (area > 0 && area < minArea) {
+    const area = Math.max(0, t.words[i] || 0);
+    if (area < minArea) {
       minArea = area;
       minCell = i;
     }
@@ -147,12 +157,17 @@ export function organSnapshot(t: TractFrame): OrganSnapshot {
  * (dyn/cm²) and air density (g/cm³) give speed in cm/s and flow in cm³/s. */
 function airflow(t: TractFrame, a: HumanArtic): TelemetryMessage {
   const rho = 0.0012, p = Math.max(0, t.pSub);
-  const oral = Math.min(...t.orAreas), outlets = oral + t.Av;
-  const effective = 1 / Math.hypot(1 / t.aperture, 1 / Math.min(...t.phAreas), 1 / outlets);
+  const oral = Math.max(0, Math.min(...t.orAreas));
+  const phMin = Math.max(0, Math.min(...t.phAreas));
+  const outlets = oral + Math.max(0, t.Av);
+  const ag = Math.max(0, t.aperture);
+  const effective = ag > 1e-5 && phMin > 1e-5 && outlets > 1e-5
+    ? 1 / Math.hypot(1 / ag, 1 / phMin, 1 / outlets)
+    : 0;
   const glottal = effective * Math.sqrt(2 * p / rho);
   const flow = new Float32Array(36).fill(glottal, 0, CELLS);
-  flow.fill(outlets ? glottal * oral / outlets : 0, CELLS);
-  const pressureRms = flow.map((u, i) => t.words[i] ? rho * (u / t.words[i]) ** 2 / 2 : 0);
+  flow.fill(outlets > 1e-5 ? glottal * oral / outlets : 0, CELLS);
+  const pressureRms = flow.map((u, i) => (t.words[i] > 1e-4 ? rho * (u / t.words[i]) ** 2 / 2 : 0));
   return {
     type: "telemetry", nPh: CELLS, nOr: CELLS, body: { female: 0, child: 0 }, load: 0, beatStep: -1,
     t: {

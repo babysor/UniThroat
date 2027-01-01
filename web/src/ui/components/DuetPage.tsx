@@ -73,6 +73,7 @@ export function DuetPage(props: { id: string }) {
     if (!transport) return;
     let live = true;
     setLoaded(null);
+    setError(null);
     (async () => {
       const show = (await (await fetchOk(base + "show.json")).json()) as ShowFile;
       if (!show.voices?.length || !show.audio) throw new Error("show.json needs audio and voices");

@@ -610,7 +610,7 @@ export class Nerves {
       const out = [hp(-2.6, 12.0, side * 1.0), hp(-3.0, 11.0, side * 2.6), hp(-1.6, 8.5, side * 2.9), hp(-0.8, 5.0, side * 2.7), hp(-0.6, 1.0, side * 2.6), hp(-0.8, -3.5, side * 2.5)];
       const chest: V3[] = [];
       for (const y of [T1y - 4, 56, 50, 44, 38, 32, 26]) chest.push(v(canalX(y) + 5.5 + (y < 40 ? 1.5 : 0), y, side * (y > 45 ? 2.6 : 1.4)));
-      const vag = this.add([...out, ...chest], 0.17, 0.14, KIND.autonomic, 4, 1);
+      this.add([...out, ...chest], 0.17, 0.14, KIND.autonomic, 4, 1);
       // its plexuses: the heart, the lungs, the gut
       for (let i = 0; i < 14; i++) {
         const y = 52 - i * 2, from = v(canalX(y) + 5.5, y, side * 1.8);

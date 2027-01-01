@@ -22,7 +22,7 @@ import {
   speciesTimelineMeta,
   type CloneSpeciesId,
 } from "../creatureCloneDsp.ts";
-import { breedById, breedsForSpecies, type BreedPreset } from "../creatureBreeds.ts";
+import { breedById, type BreedPreset } from "../creatureBreeds.ts";
 import {
   deleteCreatureClone,
   listCreatureClones,
@@ -666,6 +666,16 @@ function MediaTrimEditor({
             // ignore
           }
         }}
+        onPointerCancel={(e) => {
+          const d = dragRef.current;
+          if (!d || d.pointerId !== e.pointerId) return;
+          dragRef.current = null;
+          try {
+            (e.currentTarget as SVGSVGElement).releasePointerCapture(e.pointerId);
+          } catch {
+            // ignore
+          }
+        }}
       >
         <rect x={TRIM_PAD_X} y={8} width={TRIM_PLOT_W} height={TRIM_H - 16} rx={6} className="st-cc-plot-bg" />
 
@@ -1045,6 +1055,16 @@ function CallTimelineEditor({
             // ignore
           }
           if (pt) updateKeyAt(d.idx, pt.t, pt.norm, true);
+        }}
+        onPointerCancel={(e) => {
+          const d = dragRef.current;
+          if (!d || d.pointerId !== e.pointerId) return;
+          dragRef.current = null;
+          try {
+            (e.currentTarget as SVGSVGElement).releasePointerCapture(e.pointerId);
+          } catch {
+            // ignore
+          }
         }}
       >
         {/* Plot backdrop */}
@@ -1432,6 +1452,10 @@ export function CreatureCloneStudio() {
         }
       }
       const { samples, sampleRate } = await decodeBlobToPcm(file);
+      if (isVideoFile(file) && samples.length / sampleRate > MAX_UPLOAD_VIDEO_SEC + 0.5) {
+        setError(copy.errVideoTooLong);
+        return;
+      }
       const win = suggestTrimWindow(samples, sampleRate, activePack.speciesId);
       const sliced = slicePcmRange(samples, sampleRate, win.startSec, win.endSec);
       const res = extractAnimalClone(sliced, sampleRate, activePack.speciesId);
@@ -1502,6 +1526,16 @@ export function CreatureCloneStudio() {
       mr.ondataavailable = (ev) => {
         if (ev.data.size > 0) chunks.push(ev.data);
       };
+      const recSpecies = species;
+      const recLabel = `${copy.species[recSpecies].label} #${packs.length + 1}`;
+      mr.onerror = () => {
+        window.clearInterval(timer);
+        for (const tr of stream.getTracks()) tr.stop();
+        recorderRef.current = null;
+        setRecording(false);
+        setRecSec(0);
+        setError(copy.errMic);
+      };
       mr.onstop = () => {
         window.clearInterval(timer);
         for (const tr of stream.getTracks()) tr.stop();
@@ -1513,8 +1547,7 @@ export function CreatureCloneStudio() {
           void decodeBlobToPcm(blob)
             .then(({ samples, sampleRate }) => {
               const durationSec = samples.length / sampleRate;
-              const label = `${copy.species[species].label} #${packs.length + 1}`;
-              const win = suggestTrimWindow(samples, sampleRate, species);
+              const win = suggestTrimWindow(samples, sampleRate, recSpecies);
               const peaks = computeWaveformPeaks(samples, 120);
               const needsTrim = durationSec > 2.6;
               replaceSourceClip(
@@ -1523,7 +1556,7 @@ export function CreatureCloneStudio() {
                   sampleRate,
                   durationSec,
                   peaks,
-                  label,
+                  label: recLabel,
                   isVideo: false,
                   videoUrl: null,
                   startSec: win.startSec,
@@ -1533,7 +1566,7 @@ export function CreatureCloneStudio() {
               );
               if (!needsTrim) {
                 const sliced = slicePcmRange(samples, sampleRate, win.startSec, win.endSec);
-                return enrollFromPcm(sliced, sampleRate, label);
+                return enrollFromPcm(sliced, sampleRate, recLabel);
               }
             })
             .catch(() => setError(copy.errDecode));
@@ -1560,30 +1593,6 @@ export function CreatureCloneStudio() {
     activatePack(pack);
     setShowFineTune(true);
     playCustomCall(pack.call);
-  };
-
-  const handleSelectBreed = (breed: BreedPreset) => {
-    setSelectedBreedId(breed.id);
-    setSpecies(breed.speciesId);
-    if (creature !== breed.speciesId) setCreature(breed.speciesId);
-    const bodyCopy: CreatureBodyProfile = {
-      ...breed.body,
-      eqGainsDb: [...breed.body.eqGainsDb] as [number, number, number, number, number, number],
-    };
-    setCreatureBody(bodyCopy, breed.speciesId);
-    // If a clone pack of the same species is open, leave it untouched until user edits; otherwise audition breed showcase call!
-    if (activePack && activePack.speciesId === breed.speciesId) {
-      updateActivePack((p) => ({ ...p, body: bodyCopy }), true);
-    }
-    if (breed.showcaseKeys?.length) {
-      playCustomCall({
-        id: `breed:${breed.id}`,
-        keys: breed.showcaseKeys,
-        pitchRef: breed.showcasePitchRef,
-      });
-    } else {
-      playCall(breed.showcaseCall);
-    }
   };
 
   const updateActivePack = (updater: (p: CreatureClonePack) => CreatureClonePack, persist: boolean) => {

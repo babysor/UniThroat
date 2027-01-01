@@ -124,6 +124,8 @@ export function CreatureDuetStudio() {
   const [pendingDeepLink, setPendingDeepLink] = useState(Boolean(initialDeep));
   const [copied, setCopied] = useState(false);
   const endTimerRef = useRef<number | null>(null);
+  const runIdRef = useRef(0);
+  const playingRef = useRef(false);
 
   const preset = duetPresetById(presetId) ?? DUET_PRESETS[0];
   const p1 = duetPartnerById(p1Id) ?? DUET_PARTNERS[0];
@@ -134,10 +136,12 @@ export function CreatureDuetStudio() {
   const hasClonedPet = resolved1.usedClone || resolved2.usedClone;
 
   const stopDuet = () => {
+    runIdRef.current += 1;
     if (endTimerRef.current !== null) {
       window.clearTimeout(endTimerRef.current);
       endTimerRef.current = null;
     }
+    playingRef.current = false;
     engine.stopCall();
     setPlaying(false);
     setActiveTurnIdx(null);
@@ -145,13 +149,20 @@ export function CreatureDuetStudio() {
 
   useEffect(() => {
     return () => {
+      runIdRef.current += 1;
       if (endTimerRef.current !== null) window.clearTimeout(endTimerRef.current);
+      if (playingRef.current) {
+        playingRef.current = false;
+        engine.stopCall();
+      }
     };
   }, []);
 
   const startDuet = async (targetPresetId: DuetModeId = presetId) => {
     const chosen = duetPresetById(targetPresetId) ?? preset;
     stopDuet();
+    const myRun = ++runIdRef.current;
+    playingRef.current = true;
     setPendingDeepLink(false);
     setPlaying(true);
     setHasPlayed(true);
@@ -162,6 +173,9 @@ export function CreatureDuetStudio() {
       partner_species: p2.speciesId,
       cloned: hasClonedPet,
     });
+
+    await useStore.getState().start();
+    if (runIdRef.current !== myRun) return;
 
     if (chosen.kind === "dialogue" && chosen.turns) {
       const turns = chosen.turns.map((t) => ({
@@ -174,12 +188,18 @@ export function CreatureDuetStudio() {
         lead: { speciesId: p1.speciesId, body: resolved1.body },
         partner: { speciesId: p2.speciesId, body: resolved2.body },
         turns,
-        onTurn: (idx) => setActiveTurnIdx(idx),
+        onTurn: (idx) => {
+          if (runIdRef.current === myRun) setActiveTurnIdx(idx);
+        },
         onDone: () => {
-          setPlaying(false);
-          setActiveTurnIdx(null);
+          if (runIdRef.current === myRun) {
+            playingRef.current = false;
+            setPlaying(false);
+            setActiveTurnIdx(null);
+          }
         },
       });
+      if (runIdRef.current !== myRun) engine.stopCall();
       return;
     }
 
@@ -199,13 +219,20 @@ export function CreatureDuetStudio() {
         },
         bpm: chosen.bpm,
       });
+      if (runIdRef.current !== myRun) {
+        engine.stopCall();
+        return;
+      }
       const totalMs = Math.max(
         totalBeatsDurationMs(chosen.leadNotes, chosen.bpm),
         totalBeatsDurationMs(chosen.partnerNotes, chosen.bpm),
       );
       endTimerRef.current = window.setTimeout(() => {
         endTimerRef.current = null;
-        setPlaying(false);
+        if (runIdRef.current === myRun) {
+          playingRef.current = false;
+          setPlaying(false);
+        }
       }, totalMs);
     }
   };

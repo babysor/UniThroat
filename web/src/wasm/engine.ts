@@ -127,13 +127,6 @@ export function prosodyUrlForPrecision(precision: ModelPrecision): string {
   return precision === "v7" ? `${DATA_BASE}prosody-en-phys.chcf.gz` : `${DATA_BASE}prosody-en.chcf.gz`;
 }
 
-/** Resolved URL for the browser-side WebGPU voice-clone bundle (`voice-clone.chvc.gz`), honoring CDN `VITE_DATA_BASE`, `BASE_URL`, and content hash. */
-export function voiceCloneModelUrl(): string {
-  const versioned = versionedDataUrl(`${DATA_BASE}voice-clone.chvc.gz`);
-  if (/^https?:\/\//i.test(versioned)) return versioned;
-  return typeof window !== "undefined" ? new URL(versioned, window.location.origin).href : versioned;
-}
-
 /** Fetch & gunzip the optional `CHBC0001`/`CHBC0002` streaming Bio-Cavity weights (`bio-cavity.chbc.gz`) with CDN + local fallback, cache-busting, and gzip-header guard. */
 export async function fetchBioCavityBytes(): Promise<Uint8Array> {
   return fetchGzBytes(`${DATA_BASE}bio-cavity.chbc.gz`, true);

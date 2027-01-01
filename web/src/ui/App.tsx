@@ -21,8 +21,6 @@ const AnatomyView3D = lazy(() => import("./components/AnatomyView3D.tsx").then((
 const DuetPage = lazy(() => import("./components/DuetPage.tsx").then((m) => ({ default: m.DuetPage })));
 const PlayRight = lazy(() => import("./components/PlayPanel.tsx").then((m) => ({ default: m.PlayRight })));
 const SingRight = lazy(() => import("./components/SingPanel.tsx").then((m) => ({ default: m.SingRight })));
-const BestiaryRight = lazy(() => import("./components/BestiaryPanel.tsx").then((m) => ({ default: m.BestiaryRight })));
-const CreatureView = lazy(() => import("./components/CreatureView.tsx").then((m) => ({ default: m.CreatureView })));
 const BeatboxRight = lazy(() => import("./components/BeatboxPanel.tsx").then((m) => ({ default: m.BeatboxRight })));
 const BeatOverlay = lazy(() => import("./components/BeatboxPanel.tsx").then((m) => ({ default: m.BeatOverlay })));
 
@@ -126,25 +124,24 @@ function TopBar() {
 function ViewToggles() {
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
-  const bestiary = useStore((s) => s.mode === "bestiary");
   const t = uiText(useUiLang()).viewToggles;
   return (
     <div className="view-toggles">
-      {!bestiary && view.threeD && (
+      {view.threeD && (
         <Toggle label={t.throat} checked={view.throat} onChange={(v) => setView({ throat: v })} />
       )}
-      {!bestiary && view.threeD && (
+      {view.threeD && (
         <Toggle
           label={t.parts}
           checked={view.partsMap}
           onChange={(v) => setView({ partsMap: v })}
         />
       )}
-      {!bestiary && <Toggle label="3D" checked={view.threeD} onChange={(v) => setView({ threeD: v })} />}
+      <Toggle label="3D" checked={view.threeD} onChange={(v) => setView({ threeD: v })} />
       <Toggle label={t.pressure} checked={view.pressure} onChange={(v) => setView({ pressure: v })} />
-      {!bestiary && <Toggle label={t.airflow} checked={view.particles} onChange={(v) => setView({ particles: v })} />}
-      <Toggle label={bestiary ? t.labels : t.measurements} checked={view.calipers} onChange={(v) => setView({ calipers: v })} />
-      {!bestiary && <Toggle label={t.grid} checked={view.grid} onChange={(v) => setView({ grid: v })} />}
+      <Toggle label={t.airflow} checked={view.particles} onChange={(v) => setView({ particles: v })} />
+      <Toggle label={t.measurements} checked={view.calipers} onChange={(v) => setView({ calipers: v })} />
+      <Toggle label={t.grid} checked={view.grid} onChange={(v) => setView({ grid: v })} />
     </div>
   );
 }
@@ -189,14 +186,11 @@ function LeftScreen() {
       });
     }
   }, [mode]);
-  const bestiary = mode === "bestiary";
   const Face = threeD ? AnatomyView3D : AnatomyView;
   return (
-    <Screen className="left" focus lead={bestiary ? undefined : <BodyControl />} label={bestiary ? "Live creature airway" : "Live vocal tract"} tools={<ViewToggles />}>
+    <Screen className="left" focus lead={<BodyControl />} label="Live vocal tract" tools={<ViewToggles />}>
       <Suspense fallback={null}>
-        {bestiary ? (
-          <CreatureView />
-        ) : mode === "speak" ? (
+        {mode === "speak" ? (
           <Face slots={speechSlots} info={speechInfo} overlay={speechWords} />
         ) : mode === "sing" ? (
           <Face slots={singFace?.slots} info={singFace?.info} overlay={singFace?.words} />
@@ -270,14 +264,13 @@ export function App() {
 
 function Wall() {
   const mode = useStore((s) => s.mode);
-  const style = useStore((s) => s.view.style);
   return (
-    <div className={`app text-colors mode-${mode} style-${style}${inPlugin ? " in-plugin" : ""}`}>
+    <div className={`app text-colors mode-${mode} style-realistic${inPlugin ? " in-plugin" : ""}`}>
       <TopBar />
       <main className={`wall wall-${mode}`}>
         <LeftScreen />
         <Suspense fallback={<div className={`right right-${mode} mode-loading`} />}>
-          {mode === "speak" ? <SpeakRight /> : mode === "play" ? <PlayRight /> : mode === "sing" ? <SingRight /> : mode === "beatbox" ? <BeatboxRight /> : <BestiaryRight />}
+          {mode === "speak" ? <SpeakRight /> : mode === "play" ? <PlayRight /> : mode === "sing" ? <SingRight /> : <BeatboxRight />}
         </Suspense>
       </main>
       {inPlugin && <ResizeGrip />}

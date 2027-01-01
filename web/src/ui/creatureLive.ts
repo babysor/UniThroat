@@ -30,6 +30,10 @@ export function liveTelemetry(id: string): CreatureTelemetry | null {
 export function useLiveCreature(id: string): CreatureTelemetry | null {
   const [t, setT] = useState<CreatureTelemetry | null>(null);
   useEffect(() => {
+    if (!id) {
+      setT(null);
+      return;
+    }
     let raf = 0, last = 0;
     const loop = (now: number) => {
       if (now - last > 50) {

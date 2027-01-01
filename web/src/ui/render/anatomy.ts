@@ -17,7 +17,6 @@ import { beam, beamPts, chaikin, dot, handle, label, ring, seg, type Pt } from "
 import { type AnatomyModel, buildProfile, Gaze, jawFn, VIEW, type Profile } from "./profile.ts";
 import { drawReadouts, type Slot } from "./readouts.ts";
 import { Expression } from "./expression.ts";
-import { drawVoiceAccessory2D } from "./voiceAccessories.ts";
 
 export type { Slot } from "./readouts.ts";
 
@@ -59,7 +58,6 @@ export interface ViewFlags {
   calipers: boolean;
   realistic?: boolean;
   handles?: boolean;
-  voicePresetId?: string | null;
 }
 
 interface Particle {
@@ -380,9 +378,6 @@ export class AnatomyRenderer {
     beamPts(ctx, upLip, cLip, 1.5, { hot: !real });
     beamPts(ctx, loLip, cLip, 1.5, { hot: !real });
     beamPts(ctx, vel, cVelum, 1.25, { alpha: 0.92 });
-    if (view.voicePresetId) {
-      drawVoiceAccessory2D(ctx, view.voicePresetId, model, (p) => this.X(p), (p) => this.Y(p), this.scale);
-    }
 
     if (tele) this.drawTurbulence(ctx, model, f, tele);
     if (view.calipers) this.drawCalipers(ctx, f);

@@ -176,7 +176,6 @@ export function generateBioUVs(geom: THREE.BufferGeometry, mode: "tongue" | "mus
   const bb = geom.boundingBox!;
   const cx = (bb.min.x + bb.max.x) * 0.5;
   const cy = (bb.min.y + bb.max.y) * 0.5;
-  const cz = (bb.min.z + bb.max.z) * 0.5;
   const sx = Math.max(1e-4, bb.max.x - bb.min.x);
   const sy = Math.max(1e-4, bb.max.y - bb.min.y);
   const sz = Math.max(1e-4, bb.max.z - bb.min.z);

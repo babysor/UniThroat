@@ -60,19 +60,6 @@ export interface SpeakEngineState {
   v7F0Ratio?: number;
 }
 
-export interface VoiceClonePackPayload {
-  name: string;
-  f0PriorHz: number;
-  sex: "male" | "female";
-  cSpk: Float32Array;
-  rTot: Float32Array;
-}
-
-export interface EnrollPcmClipPayload {
-  samples: Float32Array;
-  sampleRate: number;
-}
-
 export interface SpeakRequestPayload {
   streamId: number;
   planId: number;
@@ -85,10 +72,6 @@ export interface SpeakRequestPayload {
   lead?: number;
   tail?: number;
   renderMode?: SpeakRenderMode;
-  /** Optional local WebGPU/CPU `CHVC0002` speaker pack for custom cloned voices (undefined for all built-in voices). */
-  voiceClonePack?: VoiceClonePackPayload;
-  /** Asset URL for lazy-loading `/data/voice-clone.chvc.gz` on first clone use. */
-  voiceCloneModelUrl?: string;
 }
 
 export interface SpeakLiveControl {
@@ -131,14 +114,6 @@ export type ToSpeakWorker =
   | { type: "cavityJa"; version: number; bytes: Uint8Array | null }
   | { type: "v7Weights"; version: number; bytes: Uint8Array | null }
   | { type: "liveControl"; control: SpeakLiveControl }
-  | {
-      type: "enrollVoiceClone";
-      reqId: number;
-      name: string;
-      sexHint?: "male" | "female";
-      clips: EnrollPcmClipPayload[];
-      modelUrl: string;
-    }
   | ({ type: "speak" } & SpeakRequestPayload)
   | { type: "stop"; streamId: number };
 
@@ -162,15 +137,6 @@ export type FromSpeakWorker =
   | { type: "needCpuCavityWeights"; version: number }
   | { type: "started"; streamId: number; planId: number; latencySamples: number; renderMode: "stream" | "phrase"; setupMs: number }
   | ({ type: "stats" } & SpeakStats)
-  | {
-      type: "voiceCloneEnrolled";
-      reqId: number;
-      ok: true;
-      pack: VoiceClonePackPayload;
-      backend: "webgpu" | "cpu";
-      elapsedMs: number;
-    }
-  | { type: "voiceCloneEnrolled"; reqId: number; ok: false; error: string }
   | { type: "error"; streamId?: number; planId?: number; message: string };
 
 export interface SpeakTeleFrame {

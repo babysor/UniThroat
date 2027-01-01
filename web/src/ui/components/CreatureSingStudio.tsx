@@ -449,14 +449,21 @@ export function CreatureSingStudio() {
 
   const hasNotes = steps.some((s) => s.midi > 0);
   const currentPreset = SONG_PRESETS.find((p) => p.id === presetId);
-  const activeSongLabel = currentPreset ? currentPreset.name[uiLang] : "Custom";
+  const activeSongLabel = currentPreset
+    ? currentPreset.name[uiLang]
+    : uiLang === "zh"
+      ? "自定义旋律"
+      : uiLang === "ja"
+        ? "カスタム"
+        : "Custom";
   const activeBreedLabel = matchedBreed && matchedBreed.distance < 0.25 ? `${matchedBreed.breed.emoji} ${matchedBreed.breed.name[uiLang]}` : null;
   const activeEmoji = matchedBreed && matchedBreed.distance < 0.25
     ? matchedBreed.breed.emoji
     : creature === "wolf" && activeBody
       ? "🐶"
       : activeDef?.visual.emoji ?? "";
-  const activeSingerLabel = activeBreedLabel ?? (creature === "wolf" && activeBody ? "🐶 Dog" : activeDef ? `${activeDef.visual.emoji} ${activeDef.name}` : creature);
+  const dogWord = uiLang === "zh" ? "🐶 狗狗" : uiLang === "ja" ? "🐶 犬" : "🐶 Dog";
+  const activeSingerLabel = activeBreedLabel ?? (creature === "wolf" && activeBody ? dogWord : activeDef ? `${activeDef.visual.emoji} ${activeDef.name}` : creature);
 
   return (
     <section className="st-card st-sing-card" aria-label={copy.title}>
@@ -569,6 +576,7 @@ export function CreatureSingStudio() {
             max={176}
             step={2}
             value={bpm}
+            style={{ "--pct": `${Math.round(((bpm - 64) / (176 - 64)) * 100)}%` } as React.CSSProperties}
             onChange={(e) => setBpm(Number(e.target.value))}
           />
         </label>
@@ -584,6 +592,7 @@ export function CreatureSingStudio() {
             max={12}
             step={1}
             value={keyShift}
+            style={{ "--pct": `${Math.round(((keyShift + 12) / 24) * 100)}%` } as React.CSSProperties}
             onChange={(e) => setKeyShift(Number(e.target.value))}
           />
         </label>

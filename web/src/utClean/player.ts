@@ -4,6 +4,7 @@ import { getRouteAVolume, onRouteAVolume, registerRouteAStopper } from "./audioC
 
 export class Player {
   private ctx?: AudioContext;
+  private ctxTargetRate = 0;
   private gain?: GainNode;
   private ready?: Promise<void>;
   private node?: AudioWorkletNode;
@@ -11,13 +12,23 @@ export class Player {
   private unsubStop?: () => void;
   private animation = 0;
   private revision = 0;
-  private module = loadUtClean();
+  private module?: Promise<WebAssembly.Module>;
 
   constructor() {
     this.unsubVolume = onRouteAVolume((v) => {
       if (this.gain) this.gain.gain.value = v;
     });
     this.unsubStop = registerRouteAStopper(() => this.stop());
+  }
+
+  private ensureModule(): Promise<WebAssembly.Module> {
+    if (!this.module) {
+      this.module = loadUtClean().catch((err) => {
+        this.module = undefined;
+        throw err;
+      });
+    }
+    return this.module;
   }
 
   stop() {
@@ -37,18 +48,23 @@ export class Player {
     this.stop();
     const version = this.revision;
     const sampleRate = stream.physics.tick_hz / 2;
-    if (this.ctx?.sampleRate !== sampleRate) {
+    if (!this.ctx || this.ctx.state === "closed" || this.ctxTargetRate !== sampleRate) {
       void this.ctx?.close();
       this.ctx = new AudioContext({ sampleRate });
+      this.ctxTargetRate = sampleRate;
       this.gain = this.ctx.createGain();
       this.gain.gain.value = getRouteAVolume();
       this.gain.connect(this.ctx.destination);
-      this.ready = this.ctx.audioWorklet.addModule(processor);
+      this.ready = this.ctx.audioWorklet.addModule(processor).catch((err) => {
+        this.ready = undefined;
+        this.ctxTargetRate = 0;
+        throw err;
+      });
     }
     const ctx = this.ctx!;
     const out = this.gain ?? ctx.destination;
     if (this.gain) this.gain.gain.value = getRouteAVolume();
-    const [module] = await Promise.all([this.module, ctx.resume(), this.ready]);
+    const [module] = await Promise.all([this.ensureModule(), ctx.resume(), this.ready]);
     if (version !== this.revision) return;
     const node = (this.node = createUtCleanNode(ctx, { ...stream, module }));
     const finish = (error?: string) => {
@@ -62,9 +78,11 @@ export class Player {
     node.port.onmessage = ({ data }) => {
       if (version !== this.revision) return;
       if (data.error) return finish(data.error);
-      const frame = new UtCleanTelemetry();
-      frame.words.set(data.frame);
-      update(frame, data.position / ctx.sampleRate);
+      if (data.position > 0 && data.frame[38] > 0) {
+        const frame = new UtCleanTelemetry();
+        frame.words.set(data.frame);
+        update(frame, data.position / ctx.sampleRate);
+      }
       if (data.ended) finish();
       else this.animation = requestAnimationFrame(poll);
     };
@@ -77,5 +95,8 @@ export class Player {
     this.unsubVolume?.();
     this.unsubStop?.();
     void this.ctx?.close();
+    this.ctx = undefined;
+    this.ctxTargetRate = 0;
+    this.ready = undefined;
   }
 }

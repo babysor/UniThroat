@@ -504,7 +504,6 @@ export function CreatureView3D() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const creatureId = useStore((s) => s.creature);
   const creatureBody = useStore((s) => s.creatureBodies[s.creature] ?? null);
-  const realistic = useStore((s) => s.view.style === "realistic");
   const [failed, setFailed] = useState(false);
 
   const rigRef = useRef<BuiltCreature | null>(null);
@@ -523,28 +522,28 @@ export function CreatureView3D() {
       return;
     }
 
-    if (realistic) {
-      gl.outputColorSpace = THREE.SRGBColorSpace;
-      gl.toneMapping = THREE.ACESFilmicToneMapping;
-      gl.toneMappingExposure = 1.18;
-    } else {
-      gl.outputColorSpace = THREE.LinearSRGBColorSpace;
-    }
+    gl.outputColorSpace = THREE.SRGBColorSpace;
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = 1.18;
     gl.setClearColor(0x000000, 1);
 
     const scene = new THREE.Scene();
     sceneRef.current = scene;
-    const envMap = realistic ? createBioEnvMap(gl) : null;
-    if (envMap) scene.environment = envMap;
+    const envMap = createBioEnvMap(gl);
+    scene.environment = envMap;
 
-    const hemi = new THREE.HemisphereLight(realistic ? 0xffeef4 : 0x6ec3ff, realistic ? 0x160f1c : 0x05101d, realistic ? 0.9 : 0.75);
-    const key = new THREE.DirectionalLight(realistic ? 0xfff3eb : 0xc6e9ff, realistic ? 2.1 : 1.5);
+    const hemi = new THREE.HemisphereLight(0xffeef4, 0x160f1c, 0.9);
+    const key = new THREE.DirectionalLight(0xfff3eb, 2.1);
     key.position.set(16, 18, 22);
-    const rim = new THREE.DirectionalLight(realistic ? 0x89d6ff : 0x4fb6f2, realistic ? 1.15 : 1.1);
+    const rim = new THREE.DirectionalLight(0x89d6ff, 1.15);
     rim.position.set(-18, 8, -14);
     scene.add(hemi, key, rim);
 
     const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 250);
+    const scaledHomePos = (aspect: number) => {
+      const k = aspect < 1 ? Math.min(1.65, 1 / Math.max(0.55, aspect)) : 1;
+      return HOME_POS.clone().sub(HOME_TARGET).multiplyScalar(k).add(HOME_TARGET);
+    };
     camera.position.copy(HOME_POS);
     const controls = new OrbitControls(camera, canvas);
     controls.target.copy(HOME_TARGET);
@@ -575,13 +574,13 @@ export function CreatureView3D() {
       tween.t = 0;
       tween.p0.copy(camera.position);
       tween.q0.copy(controls.target);
-      tween.p1.copy(HOME_POS);
+      tween.p1.copy(scaledHomePos(camera.aspect));
       tween.q1.copy(HOME_TARGET);
     };
     canvas.addEventListener("dblclick", onDblClick);
 
     const tmpCol = new THREE.Color();
-    const idleCol = new THREE.Color(realistic ? 0xc97d8e : 0x2674a6);
+    const idleCol = new THREE.Color(0xc97d8e);
     const tmpP = new THREE.Vector3();
     const tmpProj = new THREE.Vector3();
 
@@ -594,26 +593,25 @@ export function CreatureView3D() {
         rigRef.current.dispose();
         rigRef.current = null;
       }
-      const next = buildCreatureRig(def, realistic, st.creatureBodies[st.creature]);
+      const next = buildCreatureRig(def, true, st.creatureBodies[st.creature]);
       rigRef.current = next;
       scene.add(next.group);
     };
-    buildForCurrent();
 
-    let w = 1, h = 1;
+    let w = 1, h = 1, lastDpr = 0;
     const resize = () => {
       const rect = wrap.getBoundingClientRect();
       w = Math.max(1, Math.round(rect.width));
       h = Math.max(1, Math.round(rect.height));
       const dpr = Math.min(2, window.devicePixelRatio || 1);
+      lastDpr = dpr;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
       gl.setPixelRatio(dpr);
       gl.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      if (tween.on) tween.p1.copy(scaledHomePos(camera.aspect));
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -623,6 +621,8 @@ export function CreatureView3D() {
     let last = performance.now();
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      const curDpr = Math.min(2, window.devicePixelRatio || 1);
+      if (curDpr !== lastDpr) resize();
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
 
@@ -791,9 +791,8 @@ export function CreatureView3D() {
       if (envMap) envMap.dispose();
       sceneRef.current = null;
       gl.dispose();
-      gl.forceContextLoss();
     };
-  }, [realistic]);
+  }, []);
 
   // Rebuild immediately when creatureId or domestic dog/wolf visual mode changes
   useEffect(() => {
@@ -805,10 +804,10 @@ export function CreatureView3D() {
       scene.remove(rigRef.current.group);
       rigRef.current.dispose();
     }
-    const next = buildCreatureRig(def, realistic, creatureBody);
+    const next = buildCreatureRig(def, true, creatureBody);
     rigRef.current = next;
     scene.add(next.group);
-  }, [creatureId, creatureBody, realistic]);
+  }, [creatureId, creatureBody]);
 
   if (failed) return <CreatureView />;
   return (

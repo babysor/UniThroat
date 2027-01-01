@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { recording } from "../../song/record.ts";
 import { AnatomyRenderer, type FaceView, type HandleId, type Slot } from "../render/anatomy.ts";
-import { Glow } from "../render/vector.ts";
 import { engine } from "../../audio/AudioEngine.ts";
 import { sameBody } from "../body.ts";
 import { useStore } from "../store.ts";
@@ -72,7 +71,6 @@ export function AnatomyView(props: { slots?: SlotsFn; info?: InfoFn; showFormant
     const ctx = canvas.getContext("2d")!;
     const wrap = wrapRef.current!;
     const r = new AnatomyRenderer();
-    const glow = new Glow();
     rendererRef.current = r;
     let w = 0, h = 0, dpr = 1;
     const fit = () => {
@@ -113,14 +111,11 @@ export function AnatomyView(props: { slots?: SlotsFn; info?: InfoFn; showFormant
         ctx.fillStyle = "#000";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         cssScale(ctx, w, h);
-        const realistic = st.view.style === "realistic";
-        const voicePresetId = st.mode === "speak" ? useSpeech.getState().voicePresetId : null;
         const view = clean
-          ? { ...st.view, calipers: false, grid: false, realistic, voicePresetId }
-          : { ...st.view, realistic, voicePresetId };
+          ? { ...st.view, calipers: false, grid: false, realistic: true }
+          : { ...st.view, realistic: true };
         r.draw(ctx, m, f, a, tele, view, { hover: hoverRef.current, drag: dragRef.current?.id ?? null, dt, formants: formantsRef.current && !clean ? formants : [], slots: clean ? [] : slotsRef.current(m, a, f, formants, tele), info: clean ? [] : info.map((s) => s.toUpperCase()) });
         overlayRef.current?.(ctx, r, m, f, a, { w, h, dt });
-        if (!realistic) glow.apply(canvas, ctx, dpr);
       }
       raf = requestAnimationFrame(loop);
     };

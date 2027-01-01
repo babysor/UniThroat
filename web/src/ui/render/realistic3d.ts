@@ -24,7 +24,6 @@ import { applyBioSSS, createBioEnvMap, makeBoneMaps, makeGlandMaps, makeMuscleMa
 import { bakeBioVertexAO, generateBioUVs, subdivideLoop } from "./meshTools.ts";
 import { BioTranslucentTract } from "./translucentTract.ts";
 import { AnatomyPartsOverlay3D, type PartAnchor3D } from "./partsOverlay3d.ts";
-import { VoiceAccessories3D } from "./voiceAccessories.ts";
 
 const REST_TIP = { x: NEUTRAL.ttX, y: NEUTRAL.ttY };
 
@@ -61,7 +60,6 @@ export class RealisticAnatomy3D {
   private readonly bp3dGroup = new THREE.Group();
   private readonly tract = new BioTranslucentTract();
   private readonly partsOverlay = new AnatomyPartsOverlay3D();
-  private readonly accessories = new VoiceAccessories3D("realistic");
 
   facing: 1 | -1 = 1;
   centred = false;
@@ -119,7 +117,6 @@ export class RealisticAnatomy3D {
     this.root.add(this.bp3dGroup);
     this.root.add(this.tract.group);
     this.root.add(this.partsOverlay.group);
-    this.root.add(this.accessories.group);
 
     // ---- Studio Biological Lighting (crzytooth / Octane medical aesthetic)
     const hemi = new THREE.HemisphereLight(0xffe9ee, 0x26080d, 0.45);
@@ -713,9 +710,6 @@ export class RealisticAnatomy3D {
       dt,
     );
 
-    // 2c. Per-preset character accessories (hidden for default & cloned voices)
-    this.accessories.update(view.voicePresetId, model, f, a, this.facing);
-
     // 3. Callout anchor updates (velumWorld at true uvula / velopharyngeal port tip, not hard-palate root)
     this.tipWorld.set(f.tip.x, f.tip.y, 0);
     const vHalf = Math.floor(f.velum.length / 2);
@@ -802,7 +796,6 @@ export class RealisticAnatomy3D {
     this.disposed = true;
     this.tract.dispose();
     this.partsOverlay.dispose();
-    this.accessories.dispose();
     for (const g of this.geometries) g.dispose();
     for (const m of this.materials) m.dispose();
     for (const t of this.textures) t.dispose();

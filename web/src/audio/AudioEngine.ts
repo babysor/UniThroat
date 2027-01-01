@@ -4,7 +4,7 @@
  */
 import workletUrl from "../worklet/processor.ts?worker&url";
 import { chimeraModule } from "../wasm/chimera.ts";
-import { fetchBioCavityBytes, voiceCloneModelUrl } from "../wasm/engine.ts";
+import { fetchBioCavityBytes } from "../wasm/engine.ts";
 import { inPlugin, ipc, sendToPlugin, setParam, volumeToDb } from "./pluginBridge.ts";
 import { SampleAnalyser, type Analyser } from "./sampleAnalyser.ts";
 import { preferPlaybackSession } from "./session.ts";
@@ -16,11 +16,9 @@ import { SpeakClient } from "../worker/speakClient.ts";
 import {
   DEFAULT_SPEAK_LIVE_CONTROL,
   SPEAK_SAMPLE_RATE,
-  type EnrollPcmClipPayload,
   type FromSpeakWorker,
   type SpeakLiveControl,
   type SpeakStats,
-  type VoiceClonePackPayload,
 } from "../worker/speakProtocol.ts";
 
 type Listener = (t: TelemetryMessage) => void;
@@ -479,26 +477,6 @@ export class AudioEngine {
     return this.speakClient;
   }
 
-  /** Run 100% browser-side WebGPU/CPU voice enrollment inside the Speak Web Worker. */
-  async enrollVoiceClone(params: {
-    name: string;
-    sexHint?: "male" | "female";
-    clips: EnrollPcmClipPayload[];
-    modelUrl?: string;
-  }): Promise<{ pack: VoiceClonePackPayload; backend: "webgpu" | "cpu"; elapsedMs: number }> {
-    const client = this.ensureSpeakClient();
-    if (!client) {
-      throw new Error("Web Worker unavailable for local voice cloning");
-    }
-    const modelUrl = params.modelUrl ?? voiceCloneModelUrl();
-    return client.enrollVoiceClone({
-      name: params.name,
-      sexHint: params.sexHint,
-      clips: params.clips,
-      modelUrl,
-    });
-  }
-
   /**
    * Render and stream a Speak utterance asynchronously in the dedicated 48 kHz Web Worker
    * (keeping the AudioWorklet free for Play / Sing / Beatbox / Creature). Falls back to
@@ -511,8 +489,6 @@ export class AudioEngine {
       end: number;
       srcSpans?: number[][];
       cavitySpans?: number[][];
-      voiceClonePack?: VoiceClonePackPayload;
-      voiceCloneModelUrl?: string;
     },
     replace = true,
   ): number {
@@ -580,8 +556,6 @@ export class AudioEngine {
       end: plan.end,
       srcSpans: plan.srcSpans,
       cavitySpans: plan.cavitySpans,
-      voiceClonePack: plan.voiceClonePack,
-      voiceCloneModelUrl: plan.voiceCloneModelUrl,
     });
     return id;
   }
@@ -612,6 +586,7 @@ export class AudioEngine {
   }
 
   playCall(id: string, pitch?: number, amp?: number): void {
+    this.stopCompanion();
     this.send({ type: "call", id, pitch, amp });
   }
 
@@ -622,6 +597,7 @@ export class AudioEngine {
 
   /** Play a dynamic/cloned custom call on the active creature with optional pitch transposition. */
   playCustomCall(call: { id?: string; keys: CallKey[]; pitchRef?: number }, pitch?: number, amp?: number): void {
+    this.stopCompanion();
     this.send({ type: "customCall", id: call.id, keys: call.keys, pitchRef: call.pitchRef, pitch, amp });
   }
 

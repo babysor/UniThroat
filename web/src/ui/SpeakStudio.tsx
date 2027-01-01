@@ -13,6 +13,7 @@ import { canRecord, formatFileSize, formatRecordDuration, recordingFileBase, Sta
 import { AnatomyView } from "./components/AnatomyView.tsx";
 import { TubeView } from "./components/TubeView.tsx";
 import { Stroboscope } from "./components/Stroboscope.tsx";
+import { CreatureTubes } from "./components/CreatureTubes.tsx";
 import type { InfoFn, SlotsFn } from "./components/AnatomyView.tsx";
 import { V } from "./colors.ts";
 import { spokenDefaultsFor, useSpeech } from "./speech.ts";
@@ -439,7 +440,7 @@ export function SpeakStudio() {
     const vp = stageViewportRef.current;
     if (!vp) return [];
     const list: HTMLCanvasElement[] = [];
-    const primary = vp.querySelector<HTMLCanvasElement>(".anatomy canvas");
+    const primary = vp.querySelector<HTMLCanvasElement>(".anatomy canvas, canvas.creature-canvas");
     if (primary) list.push(primary);
     return list;
   };
@@ -590,6 +591,7 @@ export function SpeakStudio() {
 
   const baseTuning = useMemo(() => spokenDefaultsFor(body), [body]);
   const hasPhysicsEdits = useMemo(() => {
+    if (isBestiary) return false;
     return (
       Math.abs(tuning.chinkScale - baseTuning.chinkScale) > 0.02 ||
       Math.abs(tuning.oqOffset - baseTuning.oqOffset) > 0.015 ||
@@ -599,9 +601,20 @@ export function SpeakStudio() {
       Math.abs(tuning.turbScale - baseTuning.turbScale) > 0.03 ||
       tuning.nasalOpen < 0.5
     );
-  }, [tuning, baseTuning]);
+  }, [isBestiary, tuning, baseTuning]);
 
-  const extraOverlayCount = (view.partsMap ? 1 : 0) + (view.calipers ? 1 : 0) + (view.handles ? 1 : 0);
+  const extraOverlayCount = isBestiary
+    ? (view.calipers ? 1 : 0)
+    : (view.partsMap ? 1 : 0) + (view.calipers ? 1 : 0) + (view.handles ? 1 : 0);
+  const routeAEmbedded = useMemo(
+    () => ({
+      labOpen: speakLabOpen,
+      onLabOpenChange: setSpeakLabOpen,
+      onHasEditsChange: setSpeakHasEdits,
+      initialMimic,
+    }),
+    [speakLabOpen, initialMimic],
+  );
   const Face = view.threeD ? AnatomyView3D : AnatomyView;
 
   const isDogMode = creature === "wolf" && Boolean(creatureBodies.wolf);
@@ -675,13 +688,15 @@ export function SpeakStudio() {
   };
 
   const selectDogEntry = (breedId?: string) => {
+    const isSingingNow = engine.latestCreature?.t.call === "__song__";
     const existingBody = creatureBodies.wolf;
+    const hasClonedDog = Boolean(existingBody?.refEmb && existingBody.refEmb.length > 0);
     const chosen =
       (breedId ? breedById(breedId) : undefined) ??
       (existingBody ? matchClosestBreed("wolf", existingBody)?.breed : undefined) ??
       breedById("dog_golden");
     trackEvent("pet_species_select", { species_id: "wolf", dog_mode: true });
-    if (chosen) {
+    if (chosen && (breedId || !hasClonedDog)) {
       setCreatureBody(
         {
           ...chosen.body,
@@ -691,14 +706,15 @@ export function SpeakStudio() {
       );
     }
     setCreature("wolf");
-    playActiveDogBark(chosen);
+    if (!isSingingNow) playActiveDogBark(chosen);
   };
 
   const selectWolfEntry = () => {
+    const isSingingNow = engine.latestCreature?.t.call === "__song__";
     trackEvent("pet_species_select", { species_id: "wolf", dog_mode: false });
     setCreatureBody(null, "wolf");
     setCreature("wolf");
-    playCall("howl");
+    if (!isSingingNow) playCall("howl");
   };
 
   const selectTopMode = (next: "bestiary" | "speak" | "beatbox") => {
@@ -785,7 +801,7 @@ export function SpeakStudio() {
                   d="M2 4h6.2a2 2 0 013.6 0H14v1.4h-2.2a2 2 0 01-3.6 0H2V4zm0 6.6h2.2a2 2 0 013.6 0H14V12H7.8a2 2 0 01-3.6 0H2v-1.4z"
                 />
               </svg>
-              <span>Anatomy Lab</span>
+              <span>{uiLang === "zh" ? "解剖实验室" : uiLang === "ja" ? "解剖ラボ" : "Anatomy Lab"}</span>
               <span className="st-pill-num">78</span>
               {speakHasEdits && <span className="st-badge-dot" aria-hidden="true" />}
             </button>
@@ -848,18 +864,15 @@ export function SpeakStudio() {
         <Suspense
           fallback={
             <div className="ut-clean-root studio studio-embed studio-loading" role="status">
-              Loading physical vocal tract…
+              {uiLang === "zh"
+                ? "正在加载 3D 物理声道…"
+                : uiLang === "ja"
+                  ? "3D 物理声道を読み込み中…"
+                  : "Loading physical vocal tract…"}
             </div>
           }
         >
-          <RouteAStudio
-            embedded={{
-              labOpen: speakLabOpen,
-              onLabOpenChange: setSpeakLabOpen,
-              onHasEditsChange: setSpeakHasEdits,
-              initialMimic,
-            }}
-          />
+          <RouteAStudio embedded={routeAEmbedded} />
         </Suspense>
       ) : (
         <>
@@ -941,7 +954,7 @@ export function SpeakStudio() {
                             <button
                               type="button"
                               className={`st-chip${view.threeD ? " on" : ""}`}
-                              onClick={() => setView({ style: "realistic", threeD: !view.threeD })}
+                              onClick={() => setView({ threeD: !view.threeD })}
                             >
                               3D
                             </button>
@@ -951,7 +964,7 @@ export function SpeakStudio() {
                         <div className="st-pop-section">
                           <span className="st-pop-label">{t.viewSectionPhysics}</span>
                           <div className="st-pop-row">
-                            {view.threeD && (
+                            {view.threeD && !isBestiary && (
                               <button
                                 type="button"
                                 className={`st-chip${view.throat ? " on" : ""}`}
@@ -981,7 +994,7 @@ export function SpeakStudio() {
                         <div className="st-pop-section">
                           <span className="st-pop-label">{t.viewSectionOverlays}</span>
                           <div className="st-pop-row">
-                            {view.threeD && (
+                            {view.threeD && !isBestiary && (
                               <button
                                 type="button"
                                 className={`st-chip emerald${view.partsMap ? " on" : ""}`}
@@ -999,14 +1012,16 @@ export function SpeakStudio() {
                             >
                               {t.hud}
                             </button>
-                            <button
-                              type="button"
-                              className={`st-chip violet${view.handles ? " on" : ""}`}
-                              onClick={() => setView({ handles: !view.handles })}
-                              title={t.handlesTitle}
-                            >
-                              {t.handles}
-                            </button>
+                            {!isBestiary && (
+                              <button
+                                type="button"
+                                className={`st-chip violet${view.handles ? " on" : ""}`}
+                                onClick={() => setView({ handles: !view.handles })}
+                                title={t.handlesTitle}
+                              >
+                                {t.handles}
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1166,10 +1181,11 @@ export function SpeakStudio() {
                             type="button"
                             className={`st-creature-pill${active ? " active" : ""}`}
                             onClick={() => {
+                              const isSingingNow = engine.latestCreature?.t.call === "__song__";
                               trackEvent("pet_species_select", { species_id: c.id, dog_mode: false });
                               setCreature(c.id);
                               const firstCall = c.calls[0];
-                              if (firstCall) playCall(firstCall.id);
+                              if (firstCall && !isSingingNow) playCall(firstCall.id);
                             }}
                             aria-pressed={active}
                             aria-label={cName}
@@ -1292,8 +1308,10 @@ export function SpeakStudio() {
                               onClick={() => {
                                 trackEvent("pet_reaction_play", { reaction_id: item.id, species_id: item.species });
                                 setCreature(item.species);
+                                const existing = creatureBodies[item.species];
+                                const hasClone = Boolean(existing?.refEmb && existing.refEmb.length > 0);
                                 const br = item.breedId ? breedById(item.breedId) : undefined;
-                                if (br) {
+                                if (br && !hasClone) {
                                   setCreatureBody(
                                     {
                                       ...br.body,
@@ -1455,10 +1473,10 @@ export function SpeakStudio() {
                             className="st-slider"
                             type="range"
                             min={60}
-                            max={200}
+                            max={240}
                             step={1}
                             value={Math.round(beat.bpm)}
-                            style={{ "--pct": `${((beat.bpm - 60) / 140) * 100}%` } as React.CSSProperties}
+                            style={{ "--pct": `${((beat.bpm - 60) / 180) * 100}%` } as React.CSSProperties}
                             onChange={(e) => setBeatTempo({ bpm: Number(e.target.value) })}
                           />
                           <span className="st-rate-val">{Math.round(beat.bpm)}</span>
@@ -1520,6 +1538,12 @@ export function SpeakStudio() {
                           type="button"
                           className={`st-beat-pad${litPad === s.id ? " lit" : ""}`}
                           onPointerDown={() => triggerBeatPad(s.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              triggerBeatPad(s.id);
+                            }
+                          }}
                           title={s.hint}
                         >
                           <span className="st-beat-pad-top">
@@ -1537,7 +1561,7 @@ export function SpeakStudio() {
                       <h2 className="st-section-title">{t.beatboxSeqTitle}</h2>
                     </div>
                     <div className="st-beat-seq" role="grid" aria-label={t.beatboxSeqTitle}>
-                      {BEAT_SOUNDS.slice(0, 7).map((s) => (
+                      {BEAT_SOUNDS.map((s) => (
                         <div key={s.id} className="st-beat-seq-row" role="row">
                           <span className="st-beat-seq-lbl" title={s.name}>{s.id}</span>
                           <div className="st-beat-seq-cells" style={{ gridTemplateColumns: `repeat(${beat.steps.length}, minmax(0, 1fr))` }}>
@@ -1586,48 +1610,56 @@ export function SpeakStudio() {
                 </button>
               </div>
 
-              <div className="st-lab-tabs" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={labTab === "monitor"}
-                  className={`st-lab-tab${labTab === "monitor" ? " on" : ""}`}
-                  onClick={() => setLabTab("monitor")}
-                >
-                  {t.tabAirway}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={labTab === "physics"}
-                  className={`st-lab-tab${labTab === "physics" ? " on" : ""}`}
-                  onClick={() => setLabTab("physics")}
-                >
-                  {t.labTabPhysics}
-                </button>
-              </div>
+              {!isBestiary && (
+                <div className="st-lab-tabs" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={labTab === "monitor"}
+                    className={`st-lab-tab${labTab === "monitor" ? " on" : ""}`}
+                    onClick={() => setLabTab("monitor")}
+                  >
+                    {t.tabAirway}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={labTab === "physics"}
+                    className={`st-lab-tab${labTab === "physics" ? " on" : ""}`}
+                    onClick={() => setLabTab("physics")}
+                  >
+                    {t.labTabPhysics}
+                  </button>
+                </div>
+              )}
 
               <div className="st-lab-body">
-                {labTab === "monitor" && (
+                {(isBestiary || labTab === "monitor") && (
                   <div className="st-lab-monitor">
-                    <div className="st-airway-split">
-                      <div className="st-mini-pane">
-                        <span className="st-mini-label">{t.areaTube}</span>
-                        <div className="st-monitor-canvas">
-                          <TubeView />
+                    {isBestiary ? (
+                      <div className="st-monitor-canvas" style={{ height: 220 }}>
+                        <CreatureTubes />
+                      </div>
+                    ) : (
+                      <div className="st-airway-split">
+                        <div className="st-mini-pane">
+                          <span className="st-mini-label">{t.areaTube}</span>
+                          <div className="st-monitor-canvas">
+                            <TubeView />
+                          </div>
+                        </div>
+                        <div className="st-mini-pane">
+                          <span className="st-mini-label">{t.vocalFolds}</span>
+                          <div className="st-monitor-canvas">
+                            <Stroboscope />
+                          </div>
                         </div>
                       </div>
-                      <div className="st-mini-pane">
-                        <span className="st-mini-label">{t.vocalFolds}</span>
-                        <div className="st-monitor-canvas">
-                          <Stroboscope />
-                        </div>
-                      </div>
-                    </div>
+                    )}
                   </div>
                 )}
 
-                {labTab === "physics" && (
+                {!isBestiary && labTab === "physics" && (
                   <div className="st-lab-physics">
                     <div className="st-lab-toolbar">
                       <button
@@ -1641,7 +1673,7 @@ export function SpeakStudio() {
                       <button
                         type="button"
                         className="st-chip"
-                        onClick={() => resetTuning(body)}
+                        onClick={() => setTuning({ ...baseTuning, nasalOpen: 1 })}
                       >
                         {t.reset}
                       </button>

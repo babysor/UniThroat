@@ -161,8 +161,8 @@ export function PlanEditor({ plan, change, selected, select, card, seconds }: Pr
 
       <div className="st-edit-row">
         <span className="st-current-phone">/{phone.ipa}/</span>
-        <Numeric name="Duration" value={phone.frames * 5} min={5} max={Number.MAX_SAFE_INTEGER} step={5} unit="ms"
-          set={ms => change(resizePhone(plan, selected, ms / 5))}/>
+        <Numeric name="Duration" value={phone.frames * 5} min={5} max={2000} step={5} unit="ms"
+          set={ms => change(resizePhone(plan, selected, Math.min(400, Math.max(1, Math.round(ms / 5)))))}/>
         <Numeric name="Pitch" value={Math.round(pitch(center))} min={45} max={550} step={1} unit="Hz"
           set={v => changePitch(selected, v)}/>
         <button type="button" className="st-voicing" role="switch" aria-checked={voiced} onClick={toggle}>

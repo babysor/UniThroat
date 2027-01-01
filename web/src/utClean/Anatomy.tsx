@@ -1,7 +1,49 @@
 import { useState } from "react";
+import { useUiLang, type UiLang } from "../ui/i18n.ts";
 import schema from "./anatomy.json";
 
-const groups = ["Vocal tract", "Glottis", "Propagation"];
+const ANATOMY_COPY: Record<UiLang, {
+  title: string;
+  coreCount: (n: number) => string;
+  resetCard: string;
+  resetAnalysis: string;
+  coreBtn: string;
+  expertBtn: string;
+  groups: [string, string, string];
+  notchOff: string;
+}> = {
+  en: {
+    title: "Physical Anatomy Lab",
+    coreCount: (n) => `${n} core`,
+    resetCard: "↺ Reset to card",
+    resetAnalysis: "↺ Reset to analysis",
+    coreBtn: "Core controls (8)",
+    expertBtn: "All 78 expert parameters ▾",
+    groups: ["Vocal tract", "Glottis", "Propagation"],
+    notchOff: "Notch off",
+  },
+  zh: {
+    title: "78 维物理声道实验室",
+    coreCount: (n) => `${n} 核心`,
+    resetCard: "↺ 恢复音色卡",
+    resetAnalysis: "↺ 恢复反演值",
+    coreBtn: "核心参数 (8)",
+    expertBtn: "全部 78 维专家参数 ▾",
+    groups: ["声道腔体", "声门声带", "声学辐射"],
+    notchOff: "已关闭",
+  },
+  ja: {
+    title: "78次元 物理解剖ラボ",
+    coreCount: (n) => `主要 ${n}`,
+    resetCard: "↺ カードに戻す",
+    resetAnalysis: "↺ 解析値に戻す",
+    coreBtn: "主要パラメータ (8)",
+    expertBtn: "全 78 専門パラメータ ▾",
+    groups: ["声道", "声門", "放射・伝播"],
+    notchOff: "オフ",
+  },
+};
+
 const labels: Record<string, string> = {
   k: "Tract scale", phi: "Pharyngeal split", pharynx_R: "Pharynx resistance", oral_R: "Oral resistance",
   wall_mass_scale: "Wall mass", mucosa_R: "Mucosa resistance", mucosa_Q: "Mucosa Q", mucosa_hz: "Mucosa frequency",
@@ -9,15 +51,15 @@ const labels: Record<string, string> = {
   hf_air_hz: "Air frequency", tension: "Fold tension", openAspiration: "Breathiness",
   oqDyn: "Open quotient dynamics", oqDelta: "Open quotient offset", v6OqCap: "Open quotient limit",
 };
-const CORE_SPECS: Array<{ group: number; name: string; label: string; unit?: string }> = [
-  { group: 0, name: "k", label: "Tract length scale", unit: "×" },
-  { group: 0, name: "phi", label: "Pharynx / oral split" },
-  { group: 1, name: "tension", label: "Vocal fold tension" },
-  { group: 0, name: "openAspiration", label: "Breathiness / aspiration" },
-  { group: 0, name: "wall_mass_scale", label: "Wall mass damping", unit: "×" },
-  { group: 2, name: "chest_tilt", label: "Chest tilt", unit: "dB" },
-  { group: 2, name: "directivity_db", label: "Lip directivity", unit: "dB" },
-  { group: 2, name: "hf_air_hz", label: "Air brightness", unit: "Hz" },
+const CORE_SPECS: Array<{ group: number; name: string; label: Record<UiLang, string>; unit?: string }> = [
+  { group: 0, name: "k", label: { en: "Tract length scale", zh: "声道长度尺度", ja: "声道長スケール" }, unit: "×" },
+  { group: 0, name: "phi", label: { en: "Pharynx / oral split", zh: "咽腔 / 口腔比例", ja: "咽頭・口腔比率" } },
+  { group: 1, name: "tension", label: { en: "Vocal fold tension", zh: "声带张力", ja: "声帯張力" } },
+  { group: 0, name: "openAspiration", label: { en: "Breathiness / aspiration", zh: "气声 / 送气度", ja: "息漏れ・気息性" } },
+  { group: 0, name: "wall_mass_scale", label: { en: "Wall mass damping", zh: "声道壁阻尼", ja: "声道壁ダンピング" }, unit: "×" },
+  { group: 2, name: "chest_tilt", label: { en: "Chest tilt", zh: "胸腔共鸣倾斜", ja: "チェストチルト" }, unit: "dB" },
+  { group: 2, name: "directivity_db", label: { en: "Lip directivity", zh: "嘴唇辐射指向", ja: "唇の指向性" }, unit: "dB" },
+  { group: 2, name: "hf_air_hz", label: { en: "Air brightness", zh: "高频空气明亮度", ja: "高域ブライトネス" }, unit: "Hz" },
 ];
 const GROUP_OFFSET = [0, schema.names[0].length, schema.names[0].length + schema.names[1].length];
 
@@ -25,7 +67,6 @@ function fmtPhysical(index: number, u: number, unit?: string): string {
   const b = (schema as { bounds?: number[][] }).bounds?.[index];
   if (!b || b.length !== 2) return u.toFixed(3);
   const [lo, hi] = b;
-  // Match physics_contract.decode_profile / drive.ts: log-space for positive >=2x intervals.
   const val = lo > 0 && hi >= 2 * lo ? lo * Math.pow(hi / lo, u) : lo + u * (hi - lo);
   if (unit === "Hz") return `${Math.round(val)} Hz`;
   if (unit === "dB") return `${val >= 0 ? "+" : ""}${val.toFixed(1)} dB`;
@@ -44,6 +85,8 @@ export function Anatomy({
   disabled?: boolean;
   onClose?: () => void;
 }) {
+  const uiLang = useUiLang();
+  const copy = ANATOMY_COPY[uiLang];
   const [group, setGroup] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const first = schema.names.slice(0, group).flat().length;
@@ -57,12 +100,12 @@ export function Anatomy({
     <section className="st-lab-inner">
       <div className="st-lab-head">
         <div className="st-lab-title">
-          <h2>Physical Anatomy Lab</h2>
-          <span className="st-pill-num">{expanded ? "78" : `${coreItems.length} core`}</span>
+          <h2>{copy.title}</h2>
+          <span className="st-pill-num">{expanded ? "78" : copy.coreCount(coreItems.length)}</span>
         </div>
         <div className="st-lab-actions">
           <button type="button" onClick={reset} className="st-chip" disabled={disabled}>
-            ↺ Reset to {analyzer ? "analysis" : "card"}
+            {analyzer ? copy.resetAnalysis : copy.resetCard}
           </button>
           {onClose && (
             <button type="button" onClick={onClose} className="st-close-btn" aria-label="Close Lab">
@@ -79,11 +122,11 @@ export function Anatomy({
           aria-expanded={expanded}
           onClick={() => setExpanded(e => !e)}
         >
-          {expanded ? "Core controls (8)" : "All 78 expert parameters ▾"}
+          {expanded ? copy.coreBtn : copy.expertBtn}
         </button>
         {expanded && (
           <div className="st-seg-tabs">
-            {groups.map((g, i) => (
+            {copy.groups.map((g, i) => (
               <button key={g} type="button" className={i === group ? "on" : ""} aria-pressed={i === group} onClick={() => setGroup(i)}>
                 {g} <small>{schema.names[i].length}</small>
               </button>
@@ -100,7 +143,7 @@ export function Anatomy({
               return (
                 <label key={item.name} className="st-param" title={`profile_u[${item.index}] · ${item.name} = ${value.toFixed(3)}`}>
                   <span className="st-param-row">
-                    <span>{item.label}</span>
+                    <span>{item.label[uiLang]}</span>
                     <output>{fmtPhysical(item.index, value, item.unit)}</output>
                   </span>
                   <input
@@ -127,7 +170,7 @@ export function Anatomy({
                 <label key={name} className={`st-param${locked ? " locked" : ""}`} title={`profile_u[${index}] · ${name}`}>
                   <span className="st-param-row">
                     <span>{label}</span>
-                    <output>{locked ? "Notch off" : value.toFixed(3)}</output>
+                    <output>{locked ? copy.notchOff : value.toFixed(3)}</output>
                   </span>
                   <input
                     type="range"

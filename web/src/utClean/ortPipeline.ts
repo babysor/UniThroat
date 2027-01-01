@@ -279,8 +279,20 @@ export class OrtPipeline {
 
   async decode(bytes: ArrayBuffer) {
     const { n_fft, tick_hz } = this.files.b2, rate = tick_hz / 2;
+    const MAX_ANALYZE_SEC = 20;
     const ctx = new OfflineAudioContext(1, 1, rate);
-    const buffer = await ctx.decodeAudioData(bytes); // browser resamples to the analyzer sample rate
+    let buffer = await ctx.decodeAudioData(bytes.slice(0));
+    if (buffer.length === 0) throw new Error("Audio file contains no samples");
+    const dur = Math.min(buffer.duration, MAX_ANALYZE_SEC);
+    if (buffer.sampleRate !== rate || buffer.duration > MAX_ANALYZE_SEC) {
+      const targetLen = Math.max(1, Math.round(dur * rate));
+      const resampler = new OfflineAudioContext(1, targetLen, rate);
+      const src = resampler.createBufferSource();
+      src.buffer = buffer;
+      src.connect(resampler.destination);
+      src.start(0, 0, dur);
+      buffer = await resampler.startRendering();
+    }
     const mono = new Float32Array(buffer.length);
     for (let j = 0; j < buffer.numberOfChannels; j++) {
       const ch = buffer.getChannelData(j);
@@ -297,6 +309,8 @@ export class OrtPipeline {
       pitch_hz: new Tensor("float32", input.f0, [1, t]),
       profile_delta: new Tensor("float32", delta, [1, 78]),
     }, onProgress, "Analyzing recording…");
-    return { ...planes(o, b2), profile: f32(o.profile_u) };
+    const profile = f32(o.profile_u);
+    for (let i = 0; i < profile.length; i++) profile[i] = Math.max(0, Math.min(1, profile[i]));
+    return { ...planes(o, b2), profile };
   }
 }

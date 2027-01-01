@@ -92,9 +92,8 @@ export function CreatureEthogramPad() {
   const [urgency, setUrgency] = useState(0.5);
   const [sequenceIds, setSequenceIds] = useState<string[]>([]);
 
-  if (!isCloneSpecies(creature)) return null;
-
-  const allEntries = useMemo(() => ethogramForSpecies(creature), [creature]);
+  const isPet = isCloneSpecies(creature);
+  const allEntries = useMemo(() => (isPet ? ethogramForSpecies(creature) : []), [creature, isPet]);
   const visibleEntries = useMemo(
     () => (scene === "all" ? allEntries : allEntries.filter((e) => e.scene === scene)),
     [allEntries, scene],
@@ -105,11 +104,15 @@ export function CreatureEthogramPad() {
 
   const seqEntries = useMemo(
     () =>
-      sequenceIds
-        .map((id) => ethogramById(id))
-        .filter((e): e is EthogramEntry => Boolean(e && e.speciesId === creature)),
-    [sequenceIds, creature],
+      isPet
+        ? sequenceIds
+            .map((id) => ethogramById(id))
+            .filter((e): e is EthogramEntry => Boolean(e && e.speciesId === creature))
+        : [],
+    [sequenceIds, creature, isPet],
   );
+
+  if (!isPet) return null;
 
   const playEntry = (entry: EthogramEntry) => {
     const callId = `etho:${entry.id}`;
@@ -214,6 +217,7 @@ export function CreatureEthogramPad() {
             max={1}
             step={0.05}
             value={arousal}
+            style={{ "--pct": `${Math.round(arousal * 100)}%` } as React.CSSProperties}
             onChange={(e) => setArousal(Number(e.target.value))}
           />
         </label>
@@ -229,6 +233,7 @@ export function CreatureEthogramPad() {
             max={1}
             step={0.05}
             value={urgency}
+            style={{ "--pct": `${Math.round(urgency * 100)}%` } as React.CSSProperties}
             onChange={(e) => setUrgency(Number(e.target.value))}
           />
         </label>

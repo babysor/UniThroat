@@ -7,7 +7,6 @@ import { defaultF0, speakingF0, PRESETS, sameBody, type BodyMix } from "./body.t
 import { creatureById } from "../wasm/engine.ts";
 import type { CallKey, CreatureBodyProfile, ParamDef } from "../wasm/types.ts";
 import { BEAT_PRESETS, BASS_NOTE, beatReady, parseBeat, type BeatStep } from "../wasm/engine.ts";
-import { TUNES } from "../song/tunes.ts";
 import { isPurePhysicsEnglishMode, stopSpeaking, useSpeech, userTuningOverrides } from "./speech.ts";
 import { morphedPresetF0, resolvePresetForMode, voicePresetById } from "./voicePresets.ts";
 import { connectMidi, disconnectMidi, type MidiStatus } from "./midi.ts";
@@ -33,8 +32,6 @@ export interface BeatState {
   hostBpm: number;
 }
 
-export type VisualStyle = "realistic";
-
 export interface ViewOptions {
   pressure: boolean;
   particles: boolean;
@@ -42,8 +39,6 @@ export interface ViewOptions {
   calipers: boolean;
   /** the face screen shows the head in 3D (turn it with the pointer; drag handles to move organs) */
   threeD: boolean;
-  /** visual rendering style: crzytooth-inspired realistic anatomy or classic glowing vector lines */
-  style: VisualStyle;
   /** translucent glass-mucosa throat, pharynx, palate, teeth & lips shell around the CT tongue */
   throat: boolean;
   /** show interactive draggable articulator control handles */
@@ -81,18 +76,7 @@ interface State {
   setCreatureBody: (profile: CreatureBodyProfile | null, speciesId?: string) => void;
   playCall: (id: string, pitch?: number) => void;
   playCustomCall: (call: { id?: string; keys: CallKey[]; pitchRef?: number }, pitch?: number, amp?: number) => void;
-  /** melody selected for animal singing (a TUNES id) */
-  creatureSong: string;
-  creatureSongTempo: number;
-  creatureSongKey: number;
-  setCreatureSong: (id: string) => void;
-  setCreatureSongTempo: (tempo: number) => void;
-  setCreatureSongKey: (semitones: number) => void;
-  singCreatureSong: (tuneId?: string) => void;
   singCustomCreatureMelody: (notes: [number, number][], bpm: number, key?: number, style?: number) => void;
-  /** what the keys do in the bestiary: hold the voice at a pitch (null) or trigger this call */
-  keyCall: string | null;
-  setKeyCall: (id: string | null) => void;
   beat: BeatState;
   /** close-mic sound (proximity bass + compression) in beatbox mode */
   mic: boolean;
@@ -140,14 +124,13 @@ export function creatureKeyHz(midi: number, p: Pick<ParamDef, "min" | "max">): n
   return Math.min(p.max, f);
 }
 
-function updateGate(s: { hold: boolean; heldNotes: number[]; mode: Mode; keyCall: string | null }) {
+function updateGate(s: { hold: boolean; heldNotes: number[]; mode: Mode }) {
   if (inPlugin) {
     // the keys' breath is Rust's, from whichever keys are down
     engine.pluginHold(s.hold);
     return;
   }
-  // keys that trigger calls leave the breath to the call; sung notes breathe by themselves
-  const keysBreathe = !(s.mode === "bestiary" && s.keyCall) && s.mode !== "sing";
+  const keysBreathe = s.mode !== "sing";
   engine.gate(s.hold || (keysBreathe && s.heldNotes.length > 0) ? 1 : 0);
 }
 
@@ -200,6 +183,18 @@ let poseBeforeBeat: { artic: HumanArtic; tipFree: boolean } | null = null;
 
 const FIRST_BEAT = BEAT_PRESETS[0];
 
+function initialUrlMode(): Mode {
+  if (inPlugin) return "sing";
+  if (typeof window === "undefined") return "speak";
+  const sp = new URLSearchParams(window.location.search);
+  const m = sp.get("mode");
+  if (m === "speak" || m === "en-v1" || m === "route-a" || m === "studio") return "speak";
+  if (m === "beatbox" || m === "bestiary" || m === "play" || m === "sing") return m;
+  if (sp.get("sub") === "mimic") return "speak";
+  if (sp.has("species") || sp.has("breed") || sp.has("song") || sp.has("melody") || sp.has("duet")) return "bestiary";
+  return "speak";
+}
+
 export const useStore = create<State>((set, get) => ({
   started: false,
   starting: false,
@@ -217,10 +212,9 @@ export const useStore = create<State>((set, get) => ({
   hold: false,
   heldNotes: [],
   view: inPlugin
-    ? { pressure: true, particles: true, grid: false, calipers: true, threeD: false, style: "realistic", throat: true, handles: true, partsMap: false }
-    : { pressure: true, particles: true, grid: false, calipers: false, threeD: true, style: "realistic", throat: true, handles: false, partsMap: false },
-  // Speak is the primary focus in the browser (the plugin still opens on Sing)
-  mode: inPlugin ? "sing" : "speak",
+    ? { pressure: true, particles: true, grid: false, calipers: true, threeD: false, throat: true, handles: true, partsMap: false }
+    : { pressure: true, particles: true, grid: false, calipers: false, threeD: true, throat: true, handles: false, partsMap: false },
+  mode: initialUrlMode(),
   setMode: (m) => {
     const prev = get().mode;
     if (prev === m) return;
@@ -282,14 +276,6 @@ export const useStore = create<State>((set, get) => ({
   creature: "cat",
   cparams: {},
   creatureBodies: {},
-  creatureSong: "twinkle",
-  creatureSongTempo: 1,
-  creatureSongKey: 0,
-  keyCall: null,
-  setKeyCall: (id) => {
-    set({ keyCall: id, heldNotes: [] });
-    updateGate(get());
-  },
   beat: { steps: parseBeat(FIRST_BEAT.text), bpm: FIRST_BEAT.bpm, swing: FIRST_BEAT.swing, playing: false, preset: FIRST_BEAT.name, follow: true, following: false, hostBpm: 0 },
   mic: true,
   bassNote: BASS_NOTE,
@@ -349,13 +335,11 @@ export const useStore = create<State>((set, get) => ({
   },
   setCreature: (id) => {
     if (id === get().creature) return;
-    const wasSinging = get().mode === "bestiary" && engine.latestCreature?.t.call === "__song__";
-    set({ creature: id, keyCall: null, heldNotes: [] });
+    set({ creature: id, heldNotes: [] });
     if (get().mode === "bestiary") {
       engine.setCreature(id, get().cparams[id]);
       const body = get().creatureBodies[id];
       if (body) engine.setCreatureBody(body);
-      if (wasSinging) get().singCreatureSong();
     }
     updateGate(get());
   },
@@ -390,40 +374,6 @@ export const useStore = create<State>((set, get) => ({
           engine.playCustomCall(call, pitch, amp);
         }
       });
-  },
-  setCreatureSong: (id) => {
-    set({ creatureSong: id });
-    if (get().mode === "bestiary" && engine.latestCreature?.t.call === "__song__") {
-      get().singCreatureSong(id);
-    }
-  },
-  setCreatureSongTempo: (tempo) => {
-    const clamped = Math.max(0.5, Math.min(2.0, tempo));
-    set({ creatureSongTempo: clamped });
-    if (get().mode === "bestiary" && engine.latestCreature?.t.call === "__song__") {
-      get().singCreatureSong();
-    }
-  },
-  setCreatureSongKey: (semitones) => {
-    const clamped = Math.max(-12, Math.min(12, Math.round(semitones)));
-    set({ creatureSongKey: clamped });
-    if (get().mode === "bestiary" && engine.latestCreature?.t.call === "__song__") {
-      get().singCreatureSong();
-    }
-  },
-  singCreatureSong: (tuneId) => {
-    const id = tuneId ?? get().creatureSong;
-    if (tuneId) set({ creatureSong: tuneId });
-    const tune = TUNES.find((t) => t.id === id) ?? TUNES[0];
-    if (!tune) return;
-    const notes: [number, number][] = [];
-    tune.phrases.forEach((phrase, pi) => {
-      if (pi > 0) notes.push([0, 0.5]);
-      for (const [m, b] of phrase) notes.push([m, b]);
-    });
-    const bpm = Math.round(tune.bpm * get().creatureSongTempo);
-    const key = get().creatureSongKey;
-    get().singCustomCreatureMelody(notes, bpm, key);
   },
   singCustomCreatureMelody: (notes, bpm, key = 0, style = 0) => {
     if (!notes.length) return;
@@ -527,7 +477,7 @@ export const useStore = create<State>((set, get) => ({
     pressOf.set(midi, press);
     // a sung note or a call is a one-off message, lost if sent before the audio exists (held
     // pitches and breath are resent at startup): send it once audio is up, if still pressed
-    if (!s.started && (s.mode === "sing" || (s.mode === "bestiary" && s.keyCall))) {
+    if (!s.started && s.mode === "sing") {
       const sess = session;
       void s.start().then(() => {
         const t = get();
@@ -541,8 +491,7 @@ export const useStore = create<State>((set, get) => ({
     } else if (s.mode === "bestiary") {
       const pp = creatureById(s.creature)?.params.find((p) => p.role === "pitch");
       const f = pp ? creatureKeyHz(midi, pp) : undefined;
-      if (s.keyCall) s.playCall(s.keyCall, f);
-      else if (pp && f) s.setCParam(pp.key, f);
+      if (pp && f) s.setCParam(pp.key, f);
     } else if (s.mode === "beatbox") {
       // keys hum a bass note under the beat (lips shut, nose open); new hum steps take it too
       set({ bassNote: midi });
@@ -569,7 +518,7 @@ export const useStore = create<State>((set, get) => ({
       // fall back to the most recent note still held (legato)
       const last = held[held.length - 1];
       if (s.mode !== "bestiary") s.setSource({ f0: midiToHz(last) });
-      else if (!s.keyCall) {
+      else {
         const pp = creatureById(s.creature)?.params.find((p) => p.role === "pitch");
         if (pp) s.setCParam(pp.key, creatureKeyHz(last, pp));
       }

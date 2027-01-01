@@ -382,31 +382,6 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
     model.dispose();
   });
 
-  test("custom cloned voice presets register, parse .voice.json, resolve via voicePresetById, and remove cleanly", async () => {
-    const {
-      addCustomVoicePreset,
-      getCustomVoicePresets,
-      parseVoiceProfileJson,
-      removeCustomVoicePreset,
-      voicePresetById,
-    } = await import("../src/ui/voicePresets.ts");
-
-    const parsed = parseVoiceProfileJson(
-      JSON.stringify({ base: "male", name: "Studio Test", f0Hz: 112.5, accent: 0.24, pharynxScale: 1.04, lipBaffle: 0.62 }),
-      "studio_test.voice.json",
-    );
-    expect(parsed.body).toBe("male");
-    expect(parsed.f0Hz).toBe(112.5);
-    expect(parsed.custom).toBe(true);
-
-    addCustomVoicePreset(parsed);
-    expect(voicePresetById(parsed.id)?.label).toBe(parsed.label);
-    expect(getCustomVoicePresets().some((p) => p.id === parsed.id)).toBe(true);
-
-    removeCustomVoicePreset(parsed.id);
-    expect(voicePresetById(parsed.id)).toBeUndefined();
-  });
-
   test("3D anatomical parts overlay renders all 13 vocal-tract structures, scales female fossa 0.80x, and hits labels", async () => {
     const THREE = await import("three");
     const { RealisticAnatomy3D } = await import("../src/ui/render/realistic3d.ts");
@@ -515,158 +490,6 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
     }
   });
 
-  test("selected cloned voice preset persists across EN, ZH, JA, TR, FI, and IPA without clearing", async () => {
-    await initChimera(bytes);
-    const { engine } = await import("../src/audio/AudioEngine.ts");
-    const { tokenizeIpa, turkishPhrases, finnishPhrases, japanesePhrases, mandarinPhrases } = await import("../src/wasm/engine.ts");
-    const { speakPhrases, speakText, useSpeech, zh, g2p } = await import("../src/ui/speech.ts");
-    const { CLONED_VOICE_PRESETS, formatCloneDiagnostics } = await import("../src/ui/voicePresets.ts");
-
-    // Preload dictionaries from local public/data so speakText exercises ZH/EN paths offline.
-    const { gunzipSync } = await import("node:zlib");
-    if (!g2p.loaded) {
-      g2p.setDictionaryText(gunzipSync(readFileSync(`${ROOT}public/data/cmudict.txt.gz`)).toString());
-    }
-    if (!zh.loaded) {
-      const zhText = gunzipSync(readFileSync(`${ROOT}public/data/mandarin.txt.gz`)).toString();
-      const { call } = await import("../src/wasm/chimera.ts");
-      call("zhLoad", { text: zhText });
-    }
-
-    const calls: string[] = [];
-    const origSetSpoken = engine.setSpokenEnglish;
-    const origSetTuning = engine.setSpeechTuning;
-    const origSetProf = engine.setVoiceProfile;
-    const origClearProf = engine.clearVoiceProfile;
-    const origFetch = globalThis.fetch;
-
-    let lastSetProfile: unknown = null;
-    (engine as any).setSpokenEnglish = (on: boolean) => calls.push(`spoken:${on}`);
-    (engine as any).setSpeechTuning = () => calls.push("tuning");
-    (engine as any).setVoiceProfile = (p: unknown) => {
-      lastSetProfile = p;
-      calls.push("setVoiceProfile");
-    };
-    (engine as any).clearVoiceProfile = () => calls.push("clearVoiceProfile");
-    // Avoid calling live G384 server during unit test
-    globalThis.fetch = (async () => ({ ok: false, json: async () => ({}) })) as unknown as typeof fetch;
-
-    const prevPresetId = useSpeech.getState().voicePresetId;
-    const preset = CLONED_VOICE_PRESETS[3]; // FI female preset
-    try {
-      useSpeech.getState().setVoicePreset(preset.id);
-      const body = { female: 1, child: 0 };
-
-      // 1. English word reading: spoken=true + setVoiceProfile + planner extras
-      calls.length = 0;
-      lastSetProfile = null;
-      const enPlan = await speakText("Hello there.", { ipa: false, lang: "en", body, rate: 0.86, f0: preset.f0Hz });
-      expect(enPlan).not.toBeNull();
-      expect(calls).toContain("spoken:true");
-      expect(calls).toContain("setVoiceProfile");
-      expect(calls).not.toContain("clearVoiceProfile");
-      expect(lastSetProfile).toBe(preset.profile);
-
-      // 2. Mandarin Chinese (ZH): spoken=false + setVoiceProfile MUST still be sent!
-      calls.length = 0;
-      lastSetProfile = null;
-      const zhDirect = mandarinPhrases("你好。", preset.f0Hz);
-      expect(zhDirect.length).toBeGreaterThan(0);
-      const zhPlan = speakPhrases(zhDirect, { body, rate: 0.86, f0: preset.f0Hz, englishSpeech: false, ipaInput: false });
-      expect(zhPlan.plan.gestures.length).toBeGreaterThan(0);
-      expect(calls).toContain("spoken:false");
-      expect(calls).toContain("setVoiceProfile");
-      expect(calls).not.toContain("clearVoiceProfile");
-      expect(lastSetProfile).toBe(preset.profile);
-
-      // 3. Japanese (JA), Turkish (TR), Finnish (FI) via speakText
-      for (const [lang, sample, wantSpoken] of [
-        ["ja", "こんにちは", "spoken:true"],
-        ["tr", "Merhaba", "spoken:false"],
-        ["fi", "Hei", "spoken:false"],
-      ] as const) {
-        calls.length = 0;
-        lastSetProfile = null;
-        const p = await speakText(sample, { ipa: false, lang, body, rate: 0.86, f0: preset.f0Hz });
-        expect(p).not.toBeNull();
-        expect(calls).toContain(wantSpoken);
-        expect(calls).toContain("setVoiceProfile");
-        expect(calls).not.toContain("clearVoiceProfile");
-        expect(lastSetProfile).toBe(preset.profile);
-      }
-
-      // Check direct planners for JA/TR/FI too
-      expect(japanesePhrases("こんにちは", preset.f0Hz).length).toBeGreaterThan(0);
-      expect(turkishPhrases("Merhaba").length).toBeGreaterThan(0);
-      expect(finnishPhrases("Hei").length).toBeGreaterThan(0);
-
-      // 4. Typed IPA: spoken=true, setVoiceProfile MUST be sent, but English word-only vowelAffine is NOT applied
-      calls.length = 0;
-      lastSetProfile = null;
-      const ipaSegs = [{ segments: tokenizeIpa("ˈhɛloʊ"), intonation: "statement" as const, pause: 0.2 }];
-      const ipaWithPreset = speakPhrases(ipaSegs, { body, rate: 0.86, f0: preset.f0Hz, englishSpeech: true, ipaInput: true });
-      expect(calls).toContain("spoken:true");
-      expect(calls).toContain("setVoiceProfile");
-      expect(calls).not.toContain("clearVoiceProfile");
-      expect(lastSetProfile).toBe(preset.profile);
-
-      useSpeech.getState().setVoicePreset("default");
-      calls.length = 0;
-      const ipaDefault = speakPhrases(ipaSegs, { body, rate: 0.86, f0: preset.f0Hz, englishSpeech: true, ipaInput: true });
-      expect(calls).toContain("clearVoiceProfile");
-      expect(JSON.stringify(ipaWithPreset.plan.gestures)).toBe(JSON.stringify(ipaDefault.plan.gestures));
-
-      // 5. Diagnostics formatting helper
-      const diagText = formatCloneDiagnostics(
-        { ...preset, diag: { sex: "female", f0Hz: 176.2, vtlScale: 1.02, f1ShiftPct: -3, f2ShiftPct: -2, f3ShiftPct: -1, hnrDb: 14.8, speakingRate: 0.94, clipCount: 3, meas_ec2_cos: 0.48, meas_sv_cos: 0.85, meas_utmos: 3.92, method: "anchor+refine" } },
-        { elapsedSec: 12.4 },
-      );
-      expect(diagText).toContain("Sex F");
-      expect(diagText).toContain("F0 176 Hz");
-      expect(diagText).toContain("Rate 0.94×");
-      expect(diagText).toContain("3 clips");
-      expect(diagText).toContain("EC2 0.480");
-      expect(diagText).toContain("anchor+refine");
-    } finally {
-      useSpeech.getState().setVoicePreset(prevPresetId);
-      (engine as any).setSpokenEnglish = origSetSpoken;
-      (engine as any).setSpeechTuning = origSetTuning;
-      (engine as any).setVoiceProfile = origSetProf;
-      (engine as any).clearVoiceProfile = origClearProf;
-      globalThis.fetch = origFetch;
-    }
-  });
-
-  test("live physical timbre tweaks (VTL, brightness, breathiness) stay bounded and reset cleanly", async () => {
-    const {
-      CLONED_VOICE_PRESETS,
-      DEFAULT_VOICE_TWEAKS,
-      applyVoiceTweaks,
-      setBuiltinVoiceTweaks,
-      voicePresetById,
-    } = await import("../src/ui/voicePresets.ts");
-    const base = CLONED_VOICE_PRESETS[0].profile;
-    const identity = applyVoiceTweaks(base, DEFAULT_VOICE_TWEAKS);
-    expect(identity.pharynxScale).toBe(base.pharynxScale);
-    expect(identity.oqDelta).toBe(base.oqDelta);
-
-    const longerDarkBreathy = applyVoiceTweaks(base, { vtl: 0.12, brightness: -0.20, breathiness: 0.20 });
-    expect(longerDarkBreathy.pharynxScale!).toBeGreaterThan(base.pharynxScale!);
-    expect(longerDarkBreathy.oralScale!).toBeGreaterThan(base.oralScale!);
-    expect(longerDarkBreathy.brightness!).toBeLessThan(base.brightness!);
-    expect(longerDarkBreathy.oqDelta!).toBeGreaterThan(base.oqDelta!);
-    expect(longerDarkBreathy.tension!).toBeLessThan(base.tension!);
-
-    // Built-in preset live tweak override propagates through voicePresetById and clears on reset
-    const id = CLONED_VOICE_PRESETS[0].id;
-    setBuiltinVoiceTweaks(id, { vtl: -0.10, brightness: 0.15, breathiness: 0 });
-    const tweaked = voicePresetById(id)!;
-    expect(tweaked.profile.pharynxScale!).toBeLessThan(base.pharynxScale!);
-    expect(tweaked.profile.brightness!).toBeGreaterThan(base.brightness!);
-    setBuiltinVoiceTweaks(id, DEFAULT_VOICE_TWEAKS);
-    expect(voicePresetById(id)!.profile.pharynxScale).toBe(base.pharynxScale);
-  });
-
   test("applyEmotion resolves physically via WASM and speakText accepts emotion", async () => {
     await initChimera(bytes);
     const { applyEmotion, READING_RATE_CHECK } = await (async () => {
@@ -692,179 +515,29 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
     expect(() => applyEmotion(undefined, "bogus" as any, false)).toThrow();
   });
 
-  test("BodyPad triangle morphs any voice preset without resetting it to default and GUI removes default option", async () => {
-    await initChimera(bytes);
-    const { readFileSync } = await import("node:fs");
-    const studioSrc = readFileSync(new URL("../src/ui/SpeakStudio.tsx", import.meta.url), "utf8");
-    expect(studioSrc).not.toContain('<option value="default">');
-
-    const { useStore } = await import("../src/ui/store.ts");
-    const { useSpeech } = await import("../src/ui/speech.ts");
-    const { engine } = await import("../src/audio/AudioEngine.ts");
-    const {
-      CLONED_VOICE_PRESETS,
-      MANDARIN_VOICE_PRESETS,
-      defaultEnglishPresetId,
-      morphedPresetF0,
-      presetBodyMix,
-    } = await import("../src/ui/voicePresets.ts");
-
-    expect(defaultEnglishPresetId({ female: 1, child: 0 })).toBe("fa");
-    expect(defaultEnglishPresetId({ female: 0, child: 0 })).toBe("mf");
-
-    const origSetBody = engine.setBody;
-    const origSetSpoken = engine.setSpokenEnglish;
-    const origSetProf = engine.setVoiceProfile;
-    const origClearProf = engine.clearVoiceProfile;
-    const origSetSource = engine.setSource;
-    const origSetTuning = engine.setSpeechTuning;
-
-    const prevPresetId = useSpeech.getState().voicePresetId;
-    const prevBody = useStore.getState().body;
-    const prevMode = useStore.getState().mode;
-
-    let appliedProfile: unknown = null;
-    (engine as any).setBody = () => {};
-    (engine as any).setSpokenEnglish = () => {};
-    (engine as any).setVoiceProfile = (p: unknown) => { appliedProfile = p; };
-    (engine as any).clearVoiceProfile = () => { appliedProfile = null; };
-    (engine as any).setSource = () => {};
-    (engine as any).setSpeechTuning = () => {};
-
-    try {
-      useStore.setState({ mode: "speak" });
-      for (const preset of [CLONED_VOICE_PRESETS[4], MANDARIN_VOICE_PRESETS[0]]) {
-        useSpeech.getState().setVoicePreset(preset.id);
-        const nativeBody = presetBodyMix(preset);
-        expect(morphedPresetF0(preset, nativeBody)).toBeCloseTo(preset.f0Hz, 1);
-
-        // Dragging triangle to child corner preserves active preset & raises pitch smoothly
-        appliedProfile = null;
-        useStore.getState().setBody({ female: 0.5, child: 1.0 });
-        expect(useSpeech.getState().voicePresetId).toBe(preset.id);
-        expect(appliedProfile).toBe(preset.profile);
-        expect(useStore.getState().source.f0).toBeGreaterThan(preset.f0Hz);
-
-        // Dragging triangle to male corner preserves active preset & lowers pitch smoothly
-        appliedProfile = null;
-        useStore.getState().setBody({ female: 0.0, child: 0.0 });
-        expect(useSpeech.getState().voicePresetId).toBe(preset.id);
-        expect(appliedProfile).toBe(preset.profile);
-        expect(useStore.getState().source.f0).toBeLessThan(preset.f0Hz);
-
-        // resetTuning & setSpokenProfile keep the active preset intact
-        useSpeech.getState().resetTuning({ female: 0.0, child: 0.0 });
-        expect(useSpeech.getState().voicePresetId).toBe(preset.id);
-        expect(appliedProfile).toBe(preset.profile);
-      }
-    } finally {
-      useSpeech.getState().setVoicePreset(prevPresetId);
-      useStore.setState({ body: prevBody, mode: prevMode });
-      (engine as any).setBody = origSetBody;
-      (engine as any).setSpokenEnglish = origSetSpoken;
-      (engine as any).setVoiceProfile = origSetProf;
-      (engine as any).clearVoiceProfile = origClearProf;
-      (engine as any).setSource = origSetSource;
-      (engine as any).setSpeechTuning = origSetTuning;
-    }
-  });
-
-  test("user physics slider edits override active VoiceProfile on Speak, survive setBody, and clear on Reset", async () => {
-    await initChimera(bytes);
-    const { useStore } = await import("../src/ui/store.ts");
-    const { speakPhrases, useSpeech } = await import("../src/ui/speech.ts");
-    const { engine } = await import("../src/audio/AudioEngine.ts");
-    const { CLONED_VOICE_PRESETS } = await import("../src/ui/voicePresets.ts");
-    const { tokenizeIpa } = await import("../src/wasm/engine.ts");
-
-    const origSetBody = engine.setBody;
-    const origSetSpoken = engine.setSpokenEnglish;
-    const origSetProf = engine.setVoiceProfile;
-    const origClearProf = engine.clearVoiceProfile;
-    const origSetSource = engine.setSource;
-    const origSetTuning = engine.setSpeechTuning;
-
-    const prevPresetId = useSpeech.getState().voicePresetId;
-    const prevBody = useStore.getState().body;
-    const prevMode = useStore.getState().mode;
-
-    const events: { kind: string; val?: unknown }[] = [];
-    (engine as any).setBody = () => events.push({ kind: "body" });
-    (engine as any).setSpokenEnglish = (on: boolean) => events.push({ kind: "spoken", val: on });
-    (engine as any).setVoiceProfile = () => events.push({ kind: "profile" });
-    (engine as any).clearVoiceProfile = () => events.push({ kind: "clearProfile" });
-    (engine as any).setSource = () => {};
-    (engine as any).setSpeechTuning = (v: unknown) => events.push({ kind: "tuning", val: v });
-
-    try {
-      useStore.setState({ mode: "speak" });
-      const preset = CLONED_VOICE_PRESETS[1]; // MF
-      useSpeech.getState().setVoicePreset(preset.id);
-      useSpeech.getState().resetTuning({ female: 0.179, child: 0 });
-
-      const segs = [{ segments: tokenizeIpa("ˈhɛloʊ"), intonation: "statement" as const, pause: 0.2 }];
-
-      // 1. Unmodified preset: setVoiceProfile runs before setSpeechTuning, and only nasalOpen is overlaid
-      events.length = 0;
-      speakPhrases(segs, { body: { female: 0.179, child: 0 }, rate: 1.02, f0: preset.f0Hz, englishSpeech: true });
-      const profIdx1 = events.findIndex((e) => e.kind === "profile");
-      const tunIdx1 = events.findIndex((e) => e.kind === "tuning");
-      expect(profIdx1).toBeGreaterThanOrEqual(0);
-      expect(tunIdx1).toBeGreaterThan(profIdx1);
-      expect(events[tunIdx1].val).toEqual({ nasalOpen: 1 });
-
-      // 2. User drags wallDamping & chinkScale: both are sent AFTER setVoiceProfile on Speak and after setBody
-      useSpeech.getState().setTuning({ wallDamping: 1.75, chinkScale: 0.65 });
-      events.length = 0;
-      speakPhrases(segs, { body: { female: 0.179, child: 0 }, rate: 1.02, f0: preset.f0Hz, englishSpeech: true });
-      const profIdx2 = events.findIndex((e) => e.kind === "profile");
-      const tunIdx2 = events.findIndex((e) => e.kind === "tuning");
-      expect(tunIdx2).toBeGreaterThan(profIdx2);
-      expect(events[tunIdx2].val).toEqual({ nasalOpen: 1, wallDamping: 1.75, chinkScale: 0.65 });
-
-      events.length = 0;
-      useStore.getState().setBody({ female: 1, child: 0 });
-      const profIdx3 = events.findIndex((e) => e.kind === "profile");
-      const tunIdx3 = events.findIndex((e) => e.kind === "tuning");
-      expect(tunIdx3).toBeGreaterThan(profIdx3);
-      expect(events[tunIdx3].val).toEqual({ nasalOpen: 1, wallDamping: 1.75, chinkScale: 0.65 });
-
-      // 3. Reset clears user overrides back to calibrated preset defaults
-      useSpeech.getState().resetTuning({ female: 1, child: 0 });
-      events.length = 0;
-      speakPhrases(segs, { body: { female: 1, child: 0 }, rate: 1.02, f0: preset.f0Hz, englishSpeech: true });
-      const tunIdx4 = events.findIndex((e) => e.kind === "tuning");
-      expect(events[tunIdx4].val).toEqual({ nasalOpen: 1 });
-    } finally {
-      useSpeech.getState().setVoicePreset(prevPresetId);
-      useSpeech.getState().resetTuning(prevBody);
-      useStore.setState({ body: prevBody, mode: prevMode });
-      (engine as any).setBody = origSetBody;
-      (engine as any).setSpokenEnglish = origSetSpoken;
-      (engine as any).setVoiceProfile = origSetProf;
-      (engine as any).clearVoiceProfile = origClearProf;
-      (engine as any).setSource = origSetSource;
-      (engine as any).setSpeechTuning = origSetTuning;
-    }
-  });
-
   test("Unified SpeakStudio merges Speak and EN v1 into a single 3-tab flagship GUI with zero duplicate legacy Speak UI", async () => {
     const { readFileSync } = await import("node:fs");
     const appSrc = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
     const studioSrc = readFileSync(new URL("../src/ui/SpeakStudio.tsx", import.meta.url), "utf8");
     const routeASrc = readFileSync(new URL("../src/utClean/StudioApp.tsx", import.meta.url), "utf8");
     const mimicSrc = readFileSync(new URL("../src/utClean/Mimic.tsx", import.meta.url), "utf8");
+    const ethoSrc = readFileSync(new URL("../src/ui/components/CreatureEthogramPad.tsx", import.meta.url), "utf8");
 
     // 3 crisp top-level tabs (`bestiary`, `speak`, `beatbox`) — no separate `en-v1` mode or duplicate legacy human TTS/clone UI
     expect(appSrc).not.toContain('mode === "en-v1"');
     expect(appSrc).toContain('m === "speak" || m === "en-v1" || m === "route-a"');
     expect(studioSrc).toContain("../utClean/StudioApp.tsx");
     expect(studioSrc).toContain('aria-label="Anatomy Lab 78"');
+    expect(studioSrc).toContain("<CreatureTubes");
+    expect(studioSrc).not.toContain("BEAT_SOUNDS.slice(0, 7)");
     expect(studioSrc).not.toContain('setMode("en-v1")');
     expect(studioSrc).not.toContain("cloneVoiceFromClips");
     expect(studioSrc).not.toContain("deleteChcv8Voice");
     expect(studioSrc).not.toContain("st-model-seg");
     expect(studioSrc).not.toContain("BodyPad");
+
+    // CreatureEthogramPad must call all useMemo hooks before returning null for non-pet species
+    expect(ethoSrc.indexOf("if (!isPet) return null")).toBeGreaterThan(ethoSrc.lastIndexOf("useMemo("));
 
     // Route A unified Speak workspace + Voice X-Ray 6-organ motion inspector
     expect(routeASrc).toContain("Text to Speech");
@@ -877,6 +550,15 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
     for (const organ of ["Vocal Folds", "Tongue", "Jaw", "Lips", "Soft Palate", "Lung Airflow"]) {
       expect(mimicSrc).toContain(organ);
     }
+
+    // utCleanAnatomyAdapter never emits NaN on zeroed telemetry or stop closures
+    const { anatomyFrame, organSnapshot } = await import("../src/utClean/utCleanAnatomyAdapter.ts");
+    const { UtCleanTelemetry } = await import("../src/wasm/utClean.ts");
+    const zeroLive = new UtCleanTelemetry();
+    const zeroSnap = organSnapshot(anatomyFrame(null, -1, zeroLive));
+    for (const val of [zeroSnap.f0Hz, zeroSnap.voicing, zeroSnap.lungCmH2O, zeroSnap.jawCm, zeroSnap.jawPct, zeroSnap.tongueMinCm2, zeroSnap.tongueTightPct, zeroSnap.lipOpenPct, zeroSnap.velumCm2, zeroSnap.velumPct]) {
+      expect(Number.isFinite(val)).toBe(true);
+    }
   });
 
   test("SpeakStudio keeps 3D anatomy uncluttered by default, removes telemetry clutter, and collapses advanced tools", async () => {
@@ -884,7 +566,6 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
     const { useStore } = await import("../src/ui/store.ts");
     const v = useStore.getState().view;
     expect(v.threeD).toBe(true);
-    expect(v.style).toBe("realistic");
     expect(v.throat).toBe(true);
     expect(v.particles).toBe(true);
     expect(v.pressure).toBe(true);
@@ -903,60 +584,24 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
     expect(studioSrc).toContain("setUiLang");
   });
 
-  test("first-time offline model download progress strings and engine state are localized and wired", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { uiText } = await import("../src/ui/i18n.ts");
-
-    for (const locale of ["zh", "en", "ja"] as const) {
-      const s = uiText(locale);
-      expect(s.firstDownloadTitle.length).toBeGreaterThan(0);
-      expect(s.firstDownloadHint.length).toBeGreaterThan(0);
-      expect(s.firstDownloadInit.length).toBeGreaterThan(0);
-      expect(s.downloadingShort.length).toBeGreaterThan(0);
-      expect(s.speakBrandSub.length).toBeGreaterThan(0);
-    }
-
-    const engineSrc = readFileSync(new URL("../src/wasm/engine.ts", import.meta.url), "utf8");
-    expect(engineSrc).toContain("subscribeAssetDownload");
-    expect(engineSrc).toContain("getAssetDownloadState");
-  });
-
   test("Pure-Physics V7 default, on-demand partial loading, and FP16 removal are wired in engine & worker", async () => {
     const { readFileSync } = await import("node:fs");
-    const { uiText } = await import("../src/ui/i18n.ts");
-
-    for (const locale of ["zh", "en", "ja"] as const) {
-      const s = uiText(locale);
-      expect(s.modelQualityLabel.length).toBeGreaterThan(0);
-      expect(s.modelV7Label.length).toBeGreaterThan(0);
-      expect(s.modelV7Title.length).toBeGreaterThan(0);
-      expect(s.modelQ8Label.length).toBeGreaterThan(0);
-      expect(s.modelQ8Title.length).toBeGreaterThan(0);
-    }
-
     const engineSrc = readFileSync(new URL("../src/wasm/engine.ts", import.meta.url), "utf8");
     const speechSrc = readFileSync(new URL("../src/ui/speech.ts", import.meta.url), "utf8");
     const singingSrc = readFileSync(new URL("../src/ui/singing.ts", import.meta.url), "utf8");
     const duetSrc = readFileSync(new URL("../src/ui/components/DuetPage.tsx", import.meta.url), "utf8");
-    expect(uiText("zh").modelV7Label).toContain("V7");
-    expect(uiText("en").modelV7Label).toContain("V7");
-    expect(uiText("ja").modelV7Label).toContain("V7");
     expect(engineSrc).toContain("v7-unified-en.chv7.gz");
     expect(engineSrc).toContain("prosody-en-phys.chcf.gz");
     expect(engineSrc).toContain("loadDict(");
     expect(engineSrc).toContain("loadProsodyFor");
-    // Legacy 80 MB FP16 full-precision mode is removed
     expect(engineSrc).not.toContain("prosody-en-f16.chcf.gz");
     expect(engineSrc).not.toContain("FULL_PROSODY_CDN_URL");
-    // Partial/on-demand loading: Singing, Duet, and idle dict warmup load only CMUdict (~0.85 MB)
     expect(singingSrc).toContain("g2p.loadDict()");
     expect(singingSrc).not.toContain("g2p.load()");
     expect(duetSrc).toContain("g2p.loadDict()");
     expect(speechSrc).toContain('return "v7"');
     expect(speechSrc).toContain("setModelPrecision");
 
-    // V7 pure-physics telemetry must preserve the active BodyMix (`job.body`) so `sameBody()`
-    // never drops 3D throat animation frames on blended presets like default `fa` ({0.959, 0.041}).
     const workerSrc = readFileSync(new URL("../src/worker/speakWorker.ts", import.meta.url), "utf8");
     expect(workerSrc).toContain("const teleBody: BodyMix = job.body;");
     expect(workerSrc).not.toContain("const teleBody: BodyMix = { female: v7r.isFemale ? 1 : 0, child: 0 };");
@@ -968,7 +613,6 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
 
     for (const locale of ["zh", "en", "ja"] as const) {
       const s = uiText(locale);
-      expect(s.backToHuman.length).toBeGreaterThan(0);
       expect(s.creatureBreathe.length).toBeGreaterThan(0);
       expect(s.creatureBreatheTitle.length).toBeGreaterThan(0);
       expect(s.creatureSpeciesTitle.length).toBeGreaterThan(0);

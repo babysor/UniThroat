@@ -59,8 +59,6 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
   formantsRef.current = props.showFormants ?? true;
   const slotsRef = useRef<SlotsFn>(props.slots ?? articulatorSlots);
   slotsRef.current = props.slots ?? articulatorSlots;
-  const infoRef = useRef<InfoFn>(props.info ?? tractInfo);
-  infoRef.current = props.info ?? tractInfo;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const model = useModel();
@@ -323,8 +321,6 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
     let smoothA: HumanArtic | null = null;
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
-      // the face's expression keeps real time (a held note lasts as long at a low frame rate)
-      const elapsed = Math.min(0.5, (now - last) / 1000);
       last = now;
       if (maxDpr() !== dpr) fit();
       const st = useStore.getState();
@@ -391,8 +387,7 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
         const readouts = readoutsRef.current && !clean;
         if (readouts && (++fTick % 4 === 0 || formants.length === 0)) formants = m.transfer(a).formants;
         const bio = biomech.update(a, f, tele, dt);
-        const activePresetId = !feed && st.mode === "speak" ? speechSt.voicePresetId : null;
-        active.update(m, f, a, tele, { ...view, nasalOpen: nasalOn, partsMap, hoveredPartId: activePartId, voicePresetId: activePresetId }, dt, bio);
+        active.update(m, f, a, tele, { ...view, nasalOpen: nasalOn, partsMap, hoveredPartId: activePartId }, dt, bio);
         gl.render(active.scene, camera);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalCompositeOperation = "source-over";

@@ -5,13 +5,12 @@
 import { create } from "zustand";
 import { inPlugin } from "../audio/pluginBridge.ts";
 import type { BodyMix, Intonation, SpeechTuning, VoiceProfile } from "../wasm/types.ts";
-import { EnglishG2P, MandarinLexicon, applyEmotion, finnishPhrases, hasHan, hasKana, jaSeg, japanesePhrases, mandarinPhrases, planEnglishWithG384, planJapaneseNeural, planJapaneseWithProsodyJa, planMandarinNeural, planMandarinWithProsodyZh, planPhrases, refineEnglishPhrases, tokenizeIpa, turkishPhrases, voiceCloneModelUrl, type Emotion, type Lang, type ModelPrecision, type Phrase, type Plan, type Segment } from "../wasm/engine.ts";
+import { EnglishG2P, MandarinLexicon, applyEmotion, finnishPhrases, hasHan, hasKana, jaSeg, japanesePhrases, mandarinPhrases, planEnglishWithG384, planJapaneseNeural, planJapaneseWithProsodyJa, planMandarinNeural, planMandarinWithProsodyZh, planPhrases, refineEnglishPhrases, tokenizeIpa, turkishPhrases, type Emotion, type Lang, type ModelPrecision, type Phrase, type Plan, type Segment } from "../wasm/engine.ts";
 import { engine } from "../audio/AudioEngine.ts";
 import type { Gesture } from "../wasm/types.ts";
 import { ipaPhraseTexts } from "./skipped.ts";
 import { wordSpans, type WordSpan } from "./words.ts";
 import { profilePlanExtras, resolvePresetForMode, voicePresetById } from "./voicePresets.ts";
-import { getSpeakerPackSync, loadSpeakerPack } from "./voiceCloneStore.ts";
 
 /** English reading rate from the CLI (`READING_RATE`). The Speak slider starts here; a later move is kept. */
 export const READING_RATE = 1.06;
@@ -413,14 +412,9 @@ export function speakPhrases(
   const useNativeCjkCavity = useNativeZhCavity || useNativeJaCavity;
   const useCjkCavity = useNativeCjkCavity || (cjkLang > 0 && useSpokenVoice && g2p.cavityBytes !== null && g2p.cjkLoraBytes !== null);
   const preset = st.voicePresetId !== "default" ? voicePresetById(st.voicePresetId) : undefined;
-  const voiceClonePack =
-    applyWordTuning && preset?.custom && preset.chcvVoiceId
-      ? getSpeakerPackSync(preset.chcvVoiceId) ?? undefined
-      : undefined;
   const useV7PurePhysics =
     applyWordTuning &&
     cjkLang === 0 &&
-    !voiceClonePack &&
     st.modelPrecision === "v7" &&
     g2p.v7Bytes !== null;
 
@@ -499,17 +493,12 @@ export function speakPhrases(
     ...(emoActive && o.emotion ? { emotion: o.emotion, emotionIntensity: emoInt } : {}),
     t0: 0,
   });
-  const vcModelUrl =
-    voiceClonePack && typeof window !== "undefined"
-      ? voiceCloneModelUrl()
-      : undefined;
   const payload = {
     gestures: plan.gestures.map((g: Gesture) => ({ ...g, targets: { ...g.targets } })),
     segments: plan.segments,
     end: plan.end,
     srcSpans: plan.srcSpans,
     cavitySpans: (useCjkCavity && !useNativeCjkCavity) ? [] : plan.cavitySpans,
-    ...(voiceClonePack ? { voiceClonePack, voiceCloneModelUrl: vcModelUrl } : {}),
   };
   const id = engine.scheduleSpeech ? engine.scheduleSpeech(payload) : engine.schedule(payload);
   const intonations = phrases.map((p) => p.intonation ?? "statement");
@@ -522,14 +511,6 @@ export function speakPhrases(
 /** Say text: IPA, Chinese (Han or the ZH chip), Japanese (kana or JA chip), or words read as `lang`. */
 export async function speakText(text: string, o: { ipa: boolean; lang?: SpeakLang; body: BodyMix; rate: number; f0: number; emotion?: Emotion; emotionIntensity?: number }): Promise<SpokenPlan | null> {
   if (!text.trim()) return null;
-  // Preload custom cloned voice speaker pack from local IndexedDB into memory before synchronous speakPhrases()
-  const activeSt = useSpeech.getState();
-  if (activeSt.voicePresetId !== "default") {
-    const activePreset = voicePresetById(activeSt.voicePresetId);
-    if (activePreset?.custom && activePreset.chcvVoiceId) {
-      await loadSpeakerPack(activePreset.chcvVoiceId);
-    }
-  }
   let phrases: Phrase[];
   const japanese = !o.ipa && (o.lang === "ja" || (hasKana(text) && !/[A-Za-z]/.test(text)));
   const chinese = !o.ipa && !japanese && (o.lang === "zh" || hasHan(text));

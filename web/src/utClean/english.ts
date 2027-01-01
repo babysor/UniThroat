@@ -61,18 +61,19 @@ function normalizeEnglish(text: string): string {
     .replaceAll("’", "'")
     .replace(/[“”]/g, "\"")
     .replace(/\.{3,}/g, "…")
-    .replace(/\$(\d[\d,]*)(?:\.(\d+))?/g, (_, whole: string, frac?: string) => {
+    .replace(/(^|[\s([{"'])(-?)\$(\d[\d,]*)(?:\.(\d+))?/g, (_, pre: string, sign: string, whole: string, frac?: string) => {
+      const prefix = sign ? "minus " : "";
       const dollars = Number(whole.replaceAll(",", ""));
       if (frac && frac.length <= 2) {
         const cents = Number(frac.padEnd(2, "0"));
         const dPart = dollars ? `${intToWords(whole, false)} ${dollars === 1 ? "dollar" : "dollars"}` : "";
         const cPart = cents ? `${intToWords(String(cents), false)} ${cents === 1 ? "cent" : "cents"}` : "";
-        return [dPart, cPart].filter(Boolean).join(" and ") || "zero dollars";
+        return `${pre}${prefix}${[dPart, cPart].filter(Boolean).join(" and ") || "zero dollars"}`;
       }
-      return `${decimalToWords(whole, frac)} ${!frac && dollars === 1 ? "dollar" : "dollars"}`;
+      return `${pre}${prefix}${decimalToWords(whole, frac)} ${!frac && dollars === 1 ? "dollar" : "dollars"}`;
     })
-    .replace(/(\d[\d,]*)(?:\.(\d+))?%/g, (_, whole: string, frac?: string) => `${decimalToWords(whole, frac)} percent`)
-    .replace(/(\d[\d,]*)\.(\d+)/g, (_, whole: string, frac: string) => decimalToWords(whole, frac))
+    .replace(/(^|[\s([{"'])(-?)(\d[\d,]*)(?:\.(\d+))?%/g, (_, pre: string, sign: string, whole: string, frac?: string) => `${pre}${sign ? "minus " : ""}${decimalToWords(whole, frac)} percent`)
+    .replace(/(^|[\s([{"'])(-?)(\d[\d,]*)\.(\d+)/g, (_, pre: string, sign: string, whole: string, frac: string) => `${pre}${sign ? "minus " : ""}${decimalToWords(whole, frac)}`)
     .replace(/(^|[\s([{"'])-(\d[\d,]*)/g, (_, pre: string, digits: string) => `${pre}minus ${intToWords(digits, false)}`)
     .replace(/\d[\d,]*/g, digits => intToWords(digits, true))
     .replace(/&/g, " and ")

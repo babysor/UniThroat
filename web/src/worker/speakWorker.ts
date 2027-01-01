@@ -13,9 +13,6 @@ import { writeGestures, CONTROL_KEYS } from "../wasm/wire.ts";
 import { TELE_HEADER, TELE_LABELS, decodeTelemetry, telemetryLength } from "../worklet/telemetry.ts";
 import { VOICE_PROFILE_KEYS, type BodyMix } from "../wasm/types.ts";
 import { Chcv8WebGpuEngine } from "../webgpu/chcv8Engine.ts";
-import { VoiceCloneCpuEngine } from "../webgpu/voiceCloneCpu.ts";
-import { VoiceCloneWebGpuEngine } from "../webgpu/voiceCloneEngine.ts";
-import { maybeGunzip } from "../webgpu/voiceCloneParser.ts";
 import {
   DEFAULT_SPEAK_LIVE_CONTROL,
   SPEAK_CHUNK_SAMPLES,
@@ -27,14 +24,12 @@ import {
   SPEAK_PREBUFFER_SAMPLES,
   SPEAK_SAMPLE_RATE,
   SPEAK_TAIL_S,
-  type EnrollPcmClipPayload,
   type FromSpeakWorker,
   type SpeakEngineState,
   type SpeakLiveControl,
   type SpeakRequestPayload,
   type SpeakTeleFrame,
   type ToSpeakWorker,
-  type VoiceClonePackPayload,
   type WorkletToWorker,
   type WorkerToWorklet,
 } from "./speakProtocol.ts";
@@ -93,8 +88,6 @@ interface ActiveJob {
   phraseCursor: number;
   phraseProcessed: boolean;
   phraseProcessing: boolean;
-  voiceClonePack?: VoiceClonePackPayload;
-  voiceCloneModelUrl?: string;
   body: BodyMix;
   cavityLang: number;
   cavityEmotion: number;
@@ -160,173 +153,6 @@ let zhGpuInitPromise: Promise<void> | null = null;
 let jaGpuEngine: Chcv8WebGpuEngine | null = null;
 let jaGpuInitSeq = 0;
 let jaGpuInitPromise: Promise<void> | null = null;
-
-// Lazy-loaded 100% browser-side `CHVC0002` Voice Clone engine (shares WebGPU device when available,
-// transparent pure-TS CPU fallback otherwise). Never loaded unless user enrolls or speaks a clone.
-let vcGpuEngine: VoiceCloneWebGpuEngine | null = null;
-let vcCpuEngine: VoiceCloneCpuEngine | null = null;
-let vcModelUrlLoaded = "";
-let vcInitPromise: Promise<{ gpu: VoiceCloneWebGpuEngine | null; cpu: VoiceCloneCpuEngine | null }> | null = null;
-
-const VC_CACHE_NAME = "ut-data-v1";
-const _vcEnv = (import.meta as { env?: { BASE_URL?: string } }).env;
-const VC_LOCAL_DATA_BASE = `${_vcEnv?.BASE_URL ?? "/"}data/`;
-const VC_DATA_VERSIONS: Readonly<Record<string, string>> =
-  typeof __UT_DATA_VERSIONS__ !== "undefined" && __UT_DATA_VERSIONS__ ? __UT_DATA_VERSIONS__ : {};
-
-function versionedVoiceCloneUrl(url: string): string {
-  if (/[?&]v=/.test(url)) return url;
-  const ver = VC_DATA_VERSIONS["voice-clone.chvc.gz"];
-  if (!ver) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}v=${ver}`;
-}
-
-async function fetchVoiceCloneBundle(modelUrl: string): Promise<Uint8Array> {
-  const targetUrl = versionedVoiceCloneUrl(modelUrl);
-  const origin = (globalThis as { location?: { origin?: string } }).location?.origin;
-  const localFallback = versionedVoiceCloneUrl(
-    origin
-      ? new URL(`${VC_LOCAL_DATA_BASE}voice-clone.chvc.gz`, origin).href
-      : `${VC_LOCAL_DATA_BASE}voice-clone.chvc.gz`,
-  );
-
-  const tryFetchCached = async (url: string): Promise<ArrayBuffer> => {
-    if (typeof caches !== "undefined") {
-      try {
-        const cache = await caches.open(VC_CACHE_NAME);
-        const cached = await cache.match(url);
-        if (cached && cached.ok) return await cached.arrayBuffer();
-      } catch {
-        // Cache API unavailable; fall through to network fetch.
-      }
-    }
-    const resp = await fetch(url);
-    if (!resp.ok) {
-      throw new Error(`Voice clone model not found at ${url} (HTTP ${resp.status})`);
-    }
-    const buf = await resp.arrayBuffer();
-    if (typeof caches !== "undefined") {
-      try {
-        const cache = await caches.open(VC_CACHE_NAME);
-        await cache.put(
-          url,
-          new Response(buf.slice(0), { status: 200, headers: { "Content-Type": "application/octet-stream" } }),
-        );
-        const keys = await cache.keys();
-        for (const req of keys) {
-          if (req.url === url || req.url.endsWith(url)) continue;
-          const clean = req.url.split(/[?#]/, 1)[0] ?? "";
-          if (clean.endsWith("/voice-clone.chvc.gz") || clean === "voice-clone.chvc.gz") {
-            await cache.delete(req);
-          }
-        }
-      } catch {
-        // Ignore cache write/evict errors.
-      }
-    }
-    return buf;
-  };
-
-  let buf: ArrayBuffer;
-  try {
-    buf = await tryFetchCached(targetUrl);
-  } catch (err) {
-    if (localFallback !== targetUrl) {
-      buf = await tryFetchCached(localFallback);
-    } else {
-      throw err;
-    }
-  }
-  return maybeGunzip(new Uint8Array(buf));
-}
-
-async function ensureVoiceCloneEngine(
-  modelUrl = "/data/voice-clone.chvc.gz",
-): Promise<{ gpu: VoiceCloneWebGpuEngine | null; cpu: VoiceCloneCpuEngine | null }> {
-  if ((vcGpuEngine || vcCpuEngine) && vcModelUrlLoaded === modelUrl) {
-    return { gpu: vcGpuEngine, cpu: vcCpuEngine };
-  }
-  if (vcInitPromise && vcModelUrlLoaded === modelUrl) return vcInitPromise;
-  vcModelUrlLoaded = modelUrl;
-  vcInitPromise = (async () => {
-    const raw = await fetchVoiceCloneBundle(modelUrl);
-    if (gpuInitPromise) {
-      try {
-        await gpuInitPromise;
-      } catch {
-        // proceed independently
-      }
-    }
-    try {
-      const shared = gpuEngine
-        ? { device: gpuEngine.device, hasShaderF16: gpuEngine.hasShaderF16 }
-        : undefined;
-      const g = await VoiceCloneWebGpuEngine.create(raw, shared);
-      if (g) {
-        vcGpuEngine = g;
-        vcCpuEngine = null;
-        return { gpu: g, cpu: null };
-      }
-    } catch (err) {
-      console.warn("voice-clone WebGPU init failed, falling back to CPU:", err);
-    }
-    const c = new VoiceCloneCpuEngine(raw);
-    vcCpuEngine = c;
-    vcGpuEngine = null;
-    return { gpu: null, cpu: c };
-  })();
-  try {
-    return await vcInitPromise;
-  } catch (err) {
-    vcInitPromise = null;
-    vcModelUrlLoaded = "";
-    throw err;
-  }
-}
-
-async function handleEnrollVoiceClone(m: {
-  reqId: number;
-  name: string;
-  sexHint?: "male" | "female";
-  clips: EnrollPcmClipPayload[];
-  modelUrl: string;
-}): Promise<void> {
-  const t0 = performance.now();
-  try {
-    const { gpu, cpu } = await ensureVoiceCloneEngine(m.modelUrl);
-    let pack: VoiceClonePackPayload;
-    let backend: "webgpu" | "cpu";
-    if (gpu) {
-      pack = await gpu.enrollSpeaker(m.clips, { name: m.name, sexHint: m.sexHint });
-      backend = "webgpu";
-    } else if (cpu) {
-      pack = cpu.enrollSpeaker(m.clips, { name: m.name, sexHint: m.sexHint });
-      backend = "cpu";
-    } else {
-      throw new Error("Voice clone engine failed to initialize");
-    }
-    const cCopy = pack.cSpk.slice();
-    const rCopy = pack.rTot.slice();
-    self.postMessage(
-      {
-        type: "voiceCloneEnrolled",
-        reqId: m.reqId,
-        ok: true,
-        pack: { name: pack.name, f0PriorHz: pack.f0PriorHz, sex: pack.sex, cSpk: cCopy, rTot: rCopy },
-        backend,
-        elapsedMs: Math.round(performance.now() - t0),
-      },
-      [cCopy.buffer as ArrayBuffer, rCopy.buffer as ArrayBuffer],
-    );
-  } catch (err) {
-    postMain({
-      type: "voiceCloneEnrolled",
-      reqId: m.reqId,
-      ok: false,
-      error: err instanceof Error ? err.message : String(err),
-    });
-  }
-}
 let gpuInitPromise: Promise<void> | null = null;
 let gpuInitSeq = 0;
 let gpuInFlight: Promise<void> = Promise.resolve();
@@ -824,34 +650,6 @@ async function runPhraseNoncausalAsync(job: ActiveJob): Promise<void> {
     }
 
     if (isStale()) return;
-    if (job.voiceClonePack && job.phraseChunks.length > 0) {
-      const totalLen = job.phraseChunks.reduce((s, c) => s + c.length, 0);
-      if (totalLen > 0) {
-        let phrasePcm: Float32Array = new Float32Array(totalLen);
-        let off = 0;
-        for (const c of job.phraseChunks) {
-          phrasePcm.set(c, off);
-          off += c.length;
-        }
-        const tc0 = performance.now();
-        try {
-          const { gpu, cpu } = await ensureVoiceCloneEngine(job.voiceCloneModelUrl);
-          if (isStale()) return;
-          if (gpu) {
-            phrasePcm = await gpu.applyWav48(phrasePcm, job.voiceClonePack);
-          } else if (cpu) {
-            phrasePcm = cpu.applyWav48(phrasePcm, job.voiceClonePack);
-          }
-          if (isStale()) return;
-          job.phraseChunks = splitIntoChunks(phrasePcm);
-        } catch (err) {
-          console.warn("voice-clone WebGPU/CPU apply failed, falling back to carrier:", err);
-        }
-        job.renderCpuMs += performance.now() - tc0;
-      }
-    }
-
-    if (isStale()) return;
     job.phraseProcessed = true;
     job.phraseProcessing = false;
     scheduleTick();
@@ -1183,7 +981,6 @@ function startSpeak(req: SpeakRequestPayload): void {
 
   const useV7 =
     Boolean(req.state.useV7Unified) &&
-    !req.voiceClonePack &&
     (req.state.cavityLang ?? 0) === 0 &&
     wasmHasV7 &&
     (typeof x.engine_start_v7_stream === "function" || typeof x.engine_render_v7_phrase === "function");
@@ -1200,7 +997,7 @@ function startSpeak(req: SpeakRequestPayload): void {
   const mode: "stream" | "phrase" =
     useV7Stream
       ? "stream"
-      : useV7 || req.voiceClonePack || req.renderMode === "phrase" || (req.renderMode !== "stream" && hasNoncausalCavity())
+      : useV7 || req.renderMode === "phrase" || (req.renderMode !== "stream" && hasNoncausalCavity())
         ? "phrase"
         : "stream";
   const totalSamples = Math.max(1, Math.round(workerRate * (effectivePlanOffset + req.end + tail)));
@@ -1226,8 +1023,6 @@ function startSpeak(req: SpeakRequestPayload): void {
     phraseCursor: 0,
     phraseProcessed: false,
     phraseProcessing: false,
-    voiceClonePack: req.voiceClonePack,
-    voiceCloneModelUrl: req.voiceCloneModelUrl,
     cavityLang: (req.state.cavityLang ?? 0) | 0,
     cavityEmotion: req.state.cavityEmotion | 0,
     cavityEmotionIntensity:
@@ -1803,9 +1598,6 @@ self.onmessage = (e: MessageEvent<ToSpeakWorker>) => {
         }
         break;
       }
-      case "enrollVoiceClone":
-        void handleEnrollVoiceClone(m);
-        break;
       case "speak":
         startSpeak(m);
         break;
