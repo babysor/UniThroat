@@ -14,6 +14,7 @@ import { matchClosestBreed } from "../creatureBreeds.ts";
 import { useLiveCreature } from "../creatureLive.ts";
 import { useUiLang, type UiLang } from "../i18n.ts";
 import { useStore } from "../store.ts";
+import { trackEvent } from "../analytics.ts";
 
 interface MelodyStep {
   /** MIDI note (60 = C4 .. 76 = E5), or 0 for a rest. */
@@ -326,6 +327,7 @@ export function CreatureSingStudio() {
     const notes: [number, number][] = nextSteps.map((s) => [s.midi, s.beats]);
     if (!notes.some(([m]) => m > 0)) return;
     setPendingDeepLink(false);
+    trackEvent("pet_sing_play", { species_id: creature, preset_id: presetId });
     singCustomCreatureMelody(notes, nextBpm, nextKey, creature === "wolf" ? nextStyle : 0);
   };
 

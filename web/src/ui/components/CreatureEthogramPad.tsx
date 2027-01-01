@@ -20,6 +20,7 @@ import {
 import { useLiveCreature } from "../creatureLive.ts";
 import { useUiLang, type UiLang } from "../i18n.ts";
 import { useStore } from "../store.ts";
+import { trackEvent } from "../analytics.ts";
 
 const COPY: Record<
   UiLang,
@@ -118,6 +119,12 @@ export function CreatureEthogramPad() {
     }
     const pitchScale = activeBody?.pitchScale ?? 1.0;
     const mod = modulateEthogramKeys(entry.keys, entry.speciesId, arousal, urgency, pitchScale);
+    trackEvent("pet_ethogram_play", {
+      ethogram_id: entry.id,
+      species_id: entry.speciesId,
+      scene: entry.scene,
+      cloned: hasClonedVoice,
+    });
     playCustomCall({
       id: callId,
       keys: mod.keys,
@@ -133,6 +140,11 @@ export function CreatureEthogramPad() {
     }
     const pitchScale = activeBody?.pitchScale ?? 1.0;
     const composed = composeEthogramSequence(seqEntries, arousal, urgency, pitchScale);
+    trackEvent("pet_ethogram_sequence_play", {
+      species_id: creature,
+      count: seqEntries.length,
+      cloned: hasClonedVoice,
+    });
     playCustomCall({
       id: "etho:seq",
       keys: composed.keys,

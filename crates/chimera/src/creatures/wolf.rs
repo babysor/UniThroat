@@ -361,22 +361,22 @@ impl CreatureSim for Wolf {
                         let us = u / 0.26;
                         let flut = 0.48 + 0.52 * sin(2.0 * PI * 68.0 * t);
                         let env_snort = sin(PI * us) * flut * self.sneeze_amp * scale;
-                        self.a.net.p[ph_n] += env_snort * (0.65 * low_body + 0.35 * mid_band) * 14500.0;
+                        self.a.net.p[ph_n] += env_snort * (0.65 * low_body + 0.35 * mid_band) * 48000.0;
                         if let Some(nasal) = self.a.nasal {
                             let nn = nasal.node(1.min(nasal.n - 1));
-                            self.a.net.p[nn] += env_snort * (0.55 * low_body + 0.45 * mid_band) * 18500.0;
+                            self.a.net.p[nn] += env_snort * (0.55 * low_body + 0.45 * mid_band) * 62000.0;
                         }
                     }
                     if u >= 0.16 {
                         let w = (u - 0.16) / 0.84;
                         let env_jet = pow(sin(PI * w), 0.78) * exp(-2.3 * w) * self.sneeze_amp * scale;
                         let flap = 0.82 + 0.18 * sin(2.0 * PI * 54.0 * t);
-                        self.a.net.p[ph_n] += env_jet * flap * (0.55 * low_body + 0.45 * mid_band) * 9500.0;
-                        self.a.net.p[or_base] += env_jet * (0.55 * mid_band + 0.45 * warm_band) * 11500.0;
-                        self.a.net.p[or_mid] += env_jet * warm_band * 6200.0;
+                        self.a.net.p[ph_n] += env_jet * flap * (0.55 * low_body + 0.45 * mid_band) * 32000.0;
+                        self.a.net.p[or_base] += env_jet * (0.55 * mid_band + 0.45 * warm_band) * 38000.0;
+                        self.a.net.p[or_mid] += env_jet * warm_band * 20000.0;
                         if let Some(nasal) = self.a.nasal {
                             let nn = nasal.node((nasal.n / 2).max(1));
-                            self.a.net.p[nn] += env_jet * flap * (0.55 * mid_band + 0.45 * warm_band) * 16500.0;
+                            self.a.net.p[nn] += env_jet * flap * (0.55 * mid_band + 0.45 * warm_band) * 54000.0;
                         }
                     }
                     self.sneeze_t += dt;
@@ -397,11 +397,11 @@ impl CreatureSim for Wolf {
                     if let Some(nasal) = self.a.nasal {
                         let n_base = nasal.node(1.min(nasal.n - 1));
                         let n_mid = nasal.node((nasal.n / 2).max(1));
-                        self.a.net.p[n_base] += env * (0.60 * low_body + 0.40 * mid_band) * 21000.0;
-                        self.a.net.p[n_mid] += env * (0.65 * mid_band + 0.35 * warm_band) * 14000.0;
+                        self.a.net.p[n_base] += env * (0.60 * low_body + 0.40 * mid_band) * 86000.0;
+                        self.a.net.p[n_mid] += env * (0.65 * mid_band + 0.35 * warm_band) * 58000.0;
                     }
                     let ph_n = self.a.pharynx.node(self.a.pharynx.n.saturating_sub(2).max(1));
-                    self.a.net.p[ph_n] += env * (0.65 * low_body + 0.35 * mid_band) * 7800.0;
+                    self.a.net.p[ph_n] += env * (0.65 * low_body + 0.35 * mid_band) * 32000.0;
                     self.sniff_t += dt;
                 }
             }
@@ -419,22 +419,22 @@ impl CreatureSim for Wolf {
                     if self.pant_inhale {
                         // Inhale ("hh-uh"): slightly rising inward suction arch through pharynx + oral base
                         let env = pow(u, 1.15) * pow(js_max(0.0, 1.0 - u), 0.72) * 3.1 * self.pant_amp * scale;
-                        self.a.net.p[ph_base] += env * (0.50 * mid_band + 0.50 * warm_band) * 9200.0;
-                        self.a.net.p[or_base] += env * (0.45 * mid_band + 0.55 * warm_band) * 7800.0;
+                        self.a.net.p[ph_base] += env * (0.50 * mid_band + 0.50 * warm_band) * 20000.0;
+                        self.a.net.p[or_base] += env * (0.45 * mid_band + 0.55 * warm_band) * 17000.0;
                         if let Some(nasal) = self.a.nasal {
                             let nn = nasal.node((nasal.n / 2).max(1));
-                            self.a.net.p[nn] += env * mid_band * 5600.0;
+                            self.a.net.p[nn] += env * mid_band * 12000.0;
                         }
                     } else {
                         // Exhale ("HAAH"): warm chesty glottal/pharyngeal sigh with subtle wet tongue ripple
                         let s = sin(PI * u);
                         let ripple = 0.88 + 0.12 * sin(2.0 * PI * 38.0 * t);
                         let env = s * s * ripple * self.pant_amp * scale;
-                        self.a.net.p[ph_base] += env * (0.52 * low_body + 0.48 * mid_band) * 14500.0;
-                        self.a.net.p[or_base] += env * (0.62 * mid_band + 0.38 * warm_band) * 11200.0;
+                        self.a.net.p[ph_base] += env * (0.52 * low_body + 0.48 * mid_band) * 32000.0;
+                        self.a.net.p[or_base] += env * (0.62 * mid_band + 0.38 * warm_band) * 24000.0;
                         if let Some(nasal) = self.a.nasal {
                             let nn = nasal.node(1.min(nasal.n - 1));
-                            self.a.net.p[nn] += env * low_body * 3800.0;
+                            self.a.net.p[nn] += env * low_body * 8400.0;
                         }
                     }
                     self.pant_t += dt;

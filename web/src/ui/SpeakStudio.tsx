@@ -64,6 +64,7 @@ import { CreatureCloneStudio } from "./components/CreatureCloneStudio.tsx";
 import { CreatureDuetStudio } from "./components/CreatureDuetStudio.tsx";
 import { CreatureEthogramPad } from "./components/CreatureEthogramPad.tsx";
 import { CreatureSingStudio } from "./components/CreatureSingStudio.tsx";
+import { trackEvent } from "./analytics.ts";
 import { WOLF_DEFAULT_BARK_KEYS, WOLF_DEFAULT_BARK_PITCH_REF, breedById, breedsForSpecies, matchClosestBreed } from "./creatureBreeds.ts";
 import { setUiLang, uiText, useUiLang, type UiLang } from "./i18n.ts";
 import { ChristmasGarland, ChristmasSnowCanvas, SantaHatIcon, SnowflakeIcon } from "./components/ChristmasDecor.tsx";
@@ -439,6 +440,9 @@ export function SpeakStudio() {
   const creatureSounding = isBestiary && Boolean(liveCreature?.call || (liveCreature && liveCreature.gate > 0.05));
   const beatStepNow = useLiveBeatStep(isBeatbox);
   const [bestiaryTab, setBestiaryTab] = useState<BestiaryTab>(readInitialBestiaryTab);
+  useEffect(() => {
+    trackEvent("studio_mode_switch", { mode });
+  }, [mode]);
   const [litPad, setLitPad] = useState<string | null>(null);
   const litPadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const start = useStore((s) => s.start);
@@ -1314,6 +1318,7 @@ export function SpeakStudio() {
   const selectSpeciesBreed = (breedId: string) => {
     const chosen = breedById(breedId);
     if (!chosen) return;
+    trackEvent("pet_breed_select", { species_id: chosen.speciesId, breed_id: chosen.id });
     setCreatureBody(
       {
         ...chosen.body,
@@ -1335,6 +1340,7 @@ export function SpeakStudio() {
       (breedId ? breedById(breedId) : undefined) ??
       (existingBody ? matchClosestBreed("wolf", existingBody)?.breed : undefined) ??
       breedById("dog_golden");
+    trackEvent("pet_species_select", { species_id: "wolf", dog_mode: true });
     if (chosen) {
       setCreatureBody(
         {
@@ -1349,6 +1355,7 @@ export function SpeakStudio() {
   };
 
   const selectWolfEntry = () => {
+    trackEvent("pet_species_select", { species_id: "wolf", dog_mode: false });
     setCreatureBody(null, "wolf");
     setCreature("wolf");
     playCall("howl");
@@ -1788,7 +1795,7 @@ export function SpeakStudio() {
                   </button>
                 </div>
 
-                {/* Row 1: Compact 9-species selector (fully localized) */}
+                {/* Row 1: Emoji-only compact 9-species selector (active name shown in Hero title above) */}
                 <div className="st-creature-pills st-creature-pills-compact" role="group" aria-label={t.creatureSpeciesTitle}>
                   {orderedCreatures(CREATURES).map((c) => {
                     const cName = CREATURE_SPECIES_LABELS[uiLang][c.id] ?? c.name;
@@ -1801,20 +1808,20 @@ export function SpeakStudio() {
                             className={`st-creature-pill${isDogMode ? " active" : ""}`}
                             onClick={() => selectDogEntry()}
                             aria-pressed={isDogMode}
-                            title={dogBlurb[uiLang]}
+                            aria-label={dogLabel[uiLang]}
+                            title={`${dogLabel[uiLang]} · ${dogBlurb[uiLang]}`}
                           >
                             <span className="st-creature-pill-emoji" aria-hidden="true">🐶</span>
-                            <span className="st-creature-pill-name">{dogLabel[uiLang]}</span>
                           </button>
                           <button
                             type="button"
                             className={`st-creature-pill${wolfActive ? " active" : ""}`}
                             onClick={selectWolfEntry}
                             aria-pressed={wolfActive}
-                            title={c.blurb}
+                            aria-label={cName}
+                            title={`${cName} · ${c.blurb}`}
                           >
                             <span className="st-creature-pill-emoji" aria-hidden="true">{c.visual.emoji}</span>
-                            <span className="st-creature-pill-name">{cName}</span>
                           </button>
                         </div>
                       );
@@ -1826,15 +1833,16 @@ export function SpeakStudio() {
                         type="button"
                         className={`st-creature-pill${active ? " active" : ""}`}
                         onClick={() => {
+                          trackEvent("pet_species_select", { species_id: c.id, dog_mode: false });
                           setCreature(c.id);
                           const firstCall = c.calls[0];
                           if (firstCall) playCall(firstCall.id);
                         }}
                         aria-pressed={active}
-                        title={c.blurb}
+                        aria-label={cName}
+                        title={`${cName} · ${c.blurb}`}
                       >
                         <span className="st-creature-pill-emoji" aria-hidden="true">{c.visual.emoji}</span>
-                        <span className="st-creature-pill-name">{cName}</span>
                       </button>
                     );
                   })}
@@ -1864,56 +1872,6 @@ export function SpeakStudio() {
                     })}
                   </div>
                 )}
-
-                {/* Row 3: Localized Core Calls + Breathe */}
-                <div className="st-creature-calls">
-                  {(isDogMode
-                    ? [...activeCreature.calls].sort((a, b) => (a.id === "bark" ? -1 : b.id === "bark" ? 1 : 0))
-                    : activeCreature.calls
-                  ).map((c) => {
-                    const isWolfBark = activeCreature.id === "wolf" && c.id === "bark";
-                    const isBreedShowcaseCall = Boolean(
-                      !isWolfBark &&
-                      activeSpeciesBreed?.showcaseKeys?.length &&
-                      activeSpeciesBreed.showcaseCall === c.id,
-                    );
-                    const playing =
-                      liveCreature?.call === c.id ||
-                      (isWolfBark && Boolean(liveCreature?.call?.startsWith("bark:") || liveCreature?.call?.startsWith("breed:dog_"))) ||
-                      (isBreedShowcaseCall && liveCreature?.call === `breed:${activeSpeciesBreed?.id}`);
-                    const callLabel = CREATURE_CALL_LABELS[uiLang][c.id] ?? c.name;
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        className={`st-call-btn${playing ? " playing" : ""}`}
-                        title={c.hint}
-                        onClick={() => {
-                          if (playing) {
-                            engine.stopCall();
-                          } else if (isWolfBark) {
-                            playActiveDogBark();
-                          } else if (isBreedShowcaseCall) {
-                            playBreedShowcase(activeSpeciesBreed);
-                          } else {
-                            playCall(c.id);
-                          }
-                        }}
-                      >
-                        {playing ? t.stop : callLabel}
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    className={`st-chip${hold ? " on" : ""}`}
-                    onClick={() => void toggleBreath()}
-                    title={t.creatureBreatheTitle}
-                    aria-pressed={hold}
-                  >
-                    {t.creatureBreathe}
-                  </button>
-                </div>
               </section>
 
               {/* 4-Tab Segmented Workspace (replaces 7 vertically stacked cards) */}
@@ -1932,7 +1890,10 @@ export function SpeakStudio() {
                     role="tab"
                     aria-selected={bestiaryTab === tab.id}
                     className={`st-bestiary-tab${bestiaryTab === tab.id ? " active" : ""}`}
-                    onClick={() => setBestiaryTab(tab.id)}
+                    onClick={() => {
+                      setBestiaryTab(tab.id);
+                      trackEvent("pet_tab_switch", { tab: tab.id, species_id: activeCreature.id });
+                    }}
                   >
                     {tab.label[uiLang]}
                   </button>
@@ -1996,6 +1957,7 @@ export function SpeakStudio() {
                           type="button"
                           className="st-pet-react-btn"
                           onClick={() => {
+                            trackEvent("pet_reaction_play", { reaction_id: item.id, species_id: item.species });
                             setCreature(item.species);
                             const br = item.breedId ? breedById(item.breedId) : undefined;
                             if (br) {
@@ -2019,13 +1981,39 @@ export function SpeakStudio() {
                   <CreatureEthogramPad />
 
                   {activeCreature.id !== "cat" && activeCreature.id !== "wolf" && activeCreature.id !== "songbird" && (
-                    <p className="st-cc-hint" style={{ padding: "0 4px" }}>
-                      {uiLang === "zh"
-                        ? "提示：上方切换至「家猫 / 狗 / 鸣禽」即可展开 26 种场景情绪表达盘。"
-                        : uiLang === "ja"
-                          ? "ヒント：上部で「猫 / 犬 / 鳴禽」を選ぶと 26 種の感情発声パッドが使えます。"
-                          : "Tip: Pick Cat, Dog, or Songbird above to unlock the 26-expression Ethogram pad."}
-                    </p>
+                    <section className="st-card st-pet-react-card" aria-label={activeCreature.name}>
+                      <div className="st-creature-calls">
+                        {activeCreature.calls.map((c) => {
+                          const playing = liveCreature?.call === c.id;
+                          const callLabel = CREATURE_CALL_LABELS[uiLang][c.id] ?? c.name;
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              className={`st-call-btn${playing ? " playing" : ""}`}
+                              title={c.hint}
+                              onClick={() => {
+                                if (playing) {
+                                  engine.stopCall();
+                                } else {
+                                  trackEvent("wildlife_call_play", { species_id: activeCreature.id, call_id: c.id });
+                                  playCall(c.id);
+                                }
+                              }}
+                            >
+                              {playing ? t.stop : callLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p className="st-cc-hint" style={{ margin: 0 }}>
+                        {uiLang === "zh"
+                          ? "提示：上方切换至 🐱 / 🐶 / 🐦 即可展开 26 种场景情绪表达盘。"
+                          : uiLang === "ja"
+                            ? "ヒント：上部で 🐱 / 🐶 / 🐦 を選ぶと 26 種の感情発声パッドが使えます。"
+                            : "Tip: Pick 🐱 / 🐶 / 🐦 above to unlock the 26-expression Ethogram pad."}
+                      </p>
+                    </section>
                   )}
                 </>
               )}
@@ -2051,6 +2039,15 @@ export function SpeakStudio() {
                     <div className="st-section-title-group">
                       <h2 className="st-section-title">{t.creatureControlsTitle}</h2>
                     </div>
+                    <button
+                      type="button"
+                      className={`st-chip${hold ? " on" : ""}`}
+                      onClick={() => void toggleBreath()}
+                      title={t.creatureBreatheTitle}
+                      aria-pressed={hold}
+                    >
+                      {t.creatureBreathe}
+                    </button>
                   </div>
                   <div className="st-creature-param-list">
                     {activeCreature.params.map((p) => {

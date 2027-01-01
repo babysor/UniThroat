@@ -23,6 +23,7 @@ import {
 } from "../creatureDuet.ts";
 import { useUiLang, type UiLang } from "../i18n.ts";
 import { useStore } from "../store.ts";
+import { trackEvent } from "../analytics.ts";
 
 const COPY: Record<
   UiLang,
@@ -155,6 +156,12 @@ export function CreatureDuetStudio() {
     setPlaying(true);
     setHasPlayed(true);
     setCreature(p1.speciesId);
+    trackEvent("pet_duet_play", {
+      preset_id: chosen.id,
+      lead_species: p1.speciesId,
+      partner_species: p2.speciesId,
+      cloned: hasClonedPet,
+    });
 
     if (chosen.kind === "dialogue" && chosen.turns) {
       const turns = chosen.turns.map((t) => ({

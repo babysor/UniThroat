@@ -1,4 +1,7 @@
 import { inPlugin } from "./audio/pluginBridge.ts";
+import { initAnalytics } from "./ui/analytics.ts";
+
+if (!inPlugin) initAnalytics();
 
 // Keep the instant performance independent of the Studio's 3D renderer and model downloads.
 const root = document.getElementById("root")!;

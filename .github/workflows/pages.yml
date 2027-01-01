@@ -82,6 +82,8 @@ jobs:
           VITE_BASE: ${{ steps.pages.outputs.base_path }}/
           # Serve web/public/data/*.gz same-origin from GitHub Pages (zero CORS issues on babysor.github.io).
           VITE_DATA_BASE: ""
+          # Optional GA4 Measurement ID (G-XXXXXXXXXX) or GTM Container ID (GTM-XXXXXXXX) set via repo variable.
+          VITE_GA4_ID: ${{ vars.GA4_MEASUREMENT_ID }}
         run: |
           bun run build
           touch dist/.nojekyll

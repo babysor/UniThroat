@@ -11,6 +11,7 @@ import type { CallKey, CreatureBodyProfile } from "../../wasm/types.ts";
 import { useLiveCreature } from "../creatureLive.ts";
 import { useUiLang, type UiLang } from "../i18n.ts";
 import { useStore } from "../store.ts";
+import { trackEvent } from "../analytics.ts";
 import {
   CLONE_SPECIES_IDS,
   CREATURE_EQ_BANDS_HZ,
@@ -1339,6 +1340,11 @@ export function CreatureCloneStudio() {
       setFusedCount(1);
       setSelectedBreedId(res.diagnostics.matchedBreedId);
       activatePack(pack);
+      trackEvent("pet_clone_enroll", {
+        species_id: sp,
+        regime: res.diagnostics.detectedRegime,
+        is_video: Boolean(sourceClip?.isVideo),
+      });
       // Audition immediately
       playCustomCall(pack.call);
     } catch {
@@ -1460,6 +1466,11 @@ export function CreatureCloneStudio() {
       setFusedCount(nextCount);
       setDiagText(copy.fuseSuccess(nextCount));
       setDecodeReport(decodeAnimalVocalization(res));
+      trackEvent("pet_clone_fuse", {
+        species_id: activePack.speciesId,
+        sample_count: nextCount,
+        added_regime: res.diagnostics.detectedRegime,
+      });
       playCustomCall(activePack.call);
     } catch {
       setError(copy.errDecode);
@@ -1760,6 +1771,7 @@ export function CreatureCloneStudio() {
                     onClick={() => {
                       const pitchScale = activePack?.body.pitchScale ?? 1.0;
                       const mod = modulateEthogramKeys(entry.keys, entry.speciesId, 0.5, 0.5, pitchScale);
+                      trackEvent("pet_xray_reply_play", { ethogram_id: id, species_id: entry.speciesId });
                       playCustomCall({
                         id: `reply:${id}`,
                         keys: mod.keys,
@@ -1824,6 +1836,7 @@ export function CreatureCloneStudio() {
                 href="https://github.com/babysor/UniversalThroat"
                 target="_blank"
                 rel="noreferrer"
+                onClick={() => trackEvent("outbound_github_click", { target: "star" })}
               >
                 {copy.starBtn}
               </a>
@@ -1833,6 +1846,7 @@ export function CreatureCloneStudio() {
                 target="_blank"
                 rel="noreferrer"
                 style={{ textDecoration: "none" }}
+                onClick={() => trackEvent("outbound_github_click", { target: "showcase" })}
               >
                 {copy.showcaseBtn}
               </a>
