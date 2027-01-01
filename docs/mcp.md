@@ -67,7 +67,21 @@ args = ["/ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs"]
 
 ---
 
-## 4. Environment Variables (Optional)
+## 4. Docker / Glama Inspection (`stdio` Container)
+
+To run the stdio MCP server in an isolated, non-root Linux container (also used by Glama.ai automated MCP security inspection):
+
+```bash
+docker build -f tools/mcp-server/Dockerfile -t universal-throat-mcp .
+# End-to-end JSON-RPC + WAV synthesis self-test inside container:
+docker run --rm --entrypoint node universal-throat-mcp /app/tools/mcp-server/test.mjs
+# Connect via stdio:
+claude mcp add universal-throat -- docker run --rm -i universal-throat-mcp
+```
+
+---
+
+## 5. Environment Variables (Optional)
 
 - `CHIMERA_BIN`: Explicit path to a custom `chimera` CLI binary.
 - `UT_MCP_OUT_DIR`: Directory for rendered `.wav` files when `output_path` is omitted (defaults to `$TMPDIR/universal-throat-mcp`).

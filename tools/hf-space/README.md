@@ -25,7 +25,7 @@ tags:
 
 - **Pure-Physics V7 English** (`0 B` neural post-filter) + offline **Mandarin**, **Japanese**, and **IPA**
 - **≤15s Pet Video Upload & Auto-Trim Cloning** across 15 cat & dog breeds
-- **Live Dual-Worklet Cat × Dog Duet & Pet Dialogue** (`?duet=jingle`, `?duet=chat`)
+- **Live Dual-Worklet Cat × Dog Duet & Pet Dialogue** (`?duet=newyear`, `?duet=jingle`, `?duet=ode`, `?duet=chat`)
 - **26-Expression Composable Pet Ethogram**, 6 zero-alloc physical events (`!click`, `!sneeze`, `!pant`), and offline Acoustic X-Ray Decoder
 - **Zero-GPU CLI, OpenAI-Compatible API, ComfyUI Nodes & Zero-Dep MCP Server**
 

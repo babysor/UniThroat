@@ -16,7 +16,12 @@ rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR"
 cp -R "$ROOT/web/dist/." "$OUT_DIR/"
 cp "$ROOT/tools/hf-space/README.md" "$OUT_DIR/README.md"
+cat > "$OUT_DIR/.gitattributes" <<'EOF'
+*.gz filter=lfs diff=lfs merge=lfs -text
+*.wasm filter=lfs diff=lfs merge=lfs -text
+*.bin filter=lfs diff=lfs merge=lfs -text
+EOF
 
 echo "[HF Space] Ready at: $OUT_DIR"
 du -sh "$OUT_DIR"
-echo "Next: push $OUT_DIR to your Hugging Face Static Space repo (Zero GPU / Free tier)."
+echo "Next: cd $OUT_DIR && git init -b main && git lfs install && git add . && git commit -m 'Deploy Universal Throat Static Space' && git remote add space https://huggingface.co/spaces/<user>/universal-throat && git push -f space main"
