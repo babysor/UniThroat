@@ -111,11 +111,15 @@
       </div>
 
       <section class="card">
-        <h2>30-Second Setup (No Rust Required)</h2>
-        <pre><code>git clone --depth 1 https://github.com/babysor/UniversalThroat.git
+        <h2>30-Second Setup (Zero Clone via Docker or Prebuilt CLI)</h2>
+        <pre><code># Option A — Zero-clone Docker stdio MCP (Official MCP Registry: io.github.babysor/universal-throat)
+claude mcp add universal-throat -- docker run --rm -i ghcr.io/babysor/universal-throat-mcp:latest
+
+# Option B — Local zero-npm-dep Node 18+ stdio MCP (no Rust required)
+git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
 ./tools/quickstart.sh          # fetches SHA-256 verified v2.0.2 binary
-node tools/mcp-server/test.mjs # verifies cat chirp (~95 ms) &amp; speech (~500 ms)</code></pre>
+node tools/mcp-server/test.mjs # verifies cat chirp (~89 ms) &amp; speech (~480 ms)</code></pre>
       </section>
 
       <section class="card">

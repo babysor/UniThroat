@@ -67,16 +67,17 @@ args = ["/ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs"]
 
 ---
 
-## 4. Docker / Glama Inspection (`stdio` Container)
+## 4. Zero-Clone Docker / Official MCP Registry / Glama Inspection (`stdio` Container)
 
-To run the stdio MCP server in an isolated, non-root Linux container (also used by Glama.ai automated MCP security inspection):
+To run the stdio MCP server in an isolated, non-root Linux container (published to GHCR with `io.modelcontextprotocol.server.name="io.github.babysor/universal-throat"` for Official MCP Registry & Glama.ai automated security inspection):
 
 ```bash
+# Zero-clone 1-line connect via GHCR:
+claude mcp add universal-throat -- docker run --rm -i ghcr.io/babysor/universal-throat-mcp:latest
+
+# Or build & E2E self-test locally:
 docker build -f tools/mcp-server/Dockerfile -t universal-throat-mcp .
-# End-to-end JSON-RPC + WAV synthesis self-test inside container:
 docker run --rm --entrypoint node universal-throat-mcp /app/tools/mcp-server/test.mjs
-# Connect via stdio:
-claude mcp add universal-throat -- docker run --rm -i universal-throat-mcp
 ```
 
 ---

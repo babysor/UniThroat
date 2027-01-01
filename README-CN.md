@@ -9,6 +9,8 @@
 [![下载预编译 CLI v2.0.2](https://img.shields.io/badge/下载预编译_CLI-v2.0.2-181715?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/babysor/UniversalThroat/releases/latest)
 &nbsp;
 [![完整中文文档](https://img.shields.io/badge/完整中文文档-README__ZH.md-3A5BC7?style=for-the-badge)](docs/README_ZH.md)
+&nbsp;
+[![GitHub Stars](https://img.shields.io/github/stars/babysor/UniversalThroat?style=for-the-badge&color=D97706&label=%E2%98%85%20Star)](https://github.com/babysor/UniversalThroat/stargazers)
 
 <br /><br />
 
@@ -24,7 +26,7 @@
   <img src="docs/assets/demo-cat-dog-duet-zh.jpg" alt="猫狗物理喉咙双声部合唱《铃儿响叮当》：猫声道克隆 + 犬声道克隆 → 纯物理 FDTD 鼓点双声部合唱（点击播放 12 秒有声视频）" width="100%" />
 </a>
 
-<sub><strong>猫 × 狗 物理喉咙跨物种合唱（点击播放 12 秒有声视频）</strong> — 猫声道克隆 + 犬声道克隆 → 纯物理 FDTD Beatbox 鼓点双声部合唱《铃儿响叮当》 · <a href="https://babysor.github.io/UniversalThroat/?duet=jingle&amp;lang=zh">在线体验猫狗实时合唱 / 对话 ↗</a></sub>
+<sub><strong>猫 × 狗 物理喉咙跨物种合唱（点击播放 12 秒有声视频）</strong> — 猫声道克隆 + 犬声道克隆 → 纯物理 FDTD Beatbox 鼓点双声部合唱《铃儿响叮当》 · <a href="https://babysor.github.io/UniversalThroat/?duet=newyear&amp;lang=zh">2027 元旦《新年好》猫狗合唱 ↗</a> · <a href="https://babysor.github.io/UniversalThroat/?duet=jingle&amp;lang=zh">铃儿响叮当 / 对话 ↗</a></sub>
 
 </div>
 
@@ -41,7 +43,10 @@
 ## 30 秒本地跑通 v2（免装 Rust · OpenAI 兼容 API · ComfyUI）
 
 ```bash
-# 1. 浅克隆（跳过历史大包，省约 420 MB）并 30 秒生成本地 WAV（自动拉取校验 v2.0.1 预编译二进制）
+# 0. 免克隆一行 Docker 零 GPU OpenAI TTS API（Swagger: http://127.0.0.1:8780/docs）
+docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest
+
+# 1. 浅克隆（跳过历史大包，省约 420 MB）并 30 秒生成本地 WAV（自动拉取校验 v2.0.2 预编译二进制）
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
 ./tools/quickstart.sh                                  # Windows: .\tools\quickstart.ps1
@@ -51,7 +56,7 @@ cd UniversalThroat
 node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --output speech.wav
 
 # 3. 零依赖接入 MCP Server（Claude Code / Cursor / Codex，见 docs/mcp.md）或 ComfyUI / Agent Skill
-node tools/mcp-server/server.mjs
+docker run --rm -i ghcr.io/babysor/universal-throat-mcp:latest   # 或本地: node tools/mcp-server/server.mjs
 npx skills add .   # 或远程直装: npx skills add babysor/UniversalThroat
 ```
 

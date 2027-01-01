@@ -37,6 +37,11 @@ ENV CHIMERA_BIN=/app/target/release/chimera \
     UT_MCP_OUT_DIR=/tmp/universal-throat-mcp \
     NODE_ENV=production
 
+LABEL io.modelcontextprotocol.server.name="io.github.babysor/universal-throat" \
+      org.opencontainers.image.source="https://github.com/babysor/UniversalThroat" \
+      org.opencontainers.image.description="Zero-GPU offline 3D physical vocal tract stdio MCP server (Rust FDTD)" \
+      org.opencontainers.image.licenses="MIT"
+
 USER mcp
 
 ENTRYPOINT ["node", "/app/tools/mcp-server/server.mjs"]

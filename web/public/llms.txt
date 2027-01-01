@@ -28,6 +28,7 @@ Universal Throat replaces gigabyte neural vocoders with a deterministic 96–192
 ## Quick Commands for Coding Agents
 
 - Zero-clone Docker OpenAI-compatible TTS server (`http://127.0.0.1:8780/v1/audio/speech`): `docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest`
+- Zero-clone Docker stdio MCP server (Official MCP Registry `io.github.babysor/universal-throat`): `docker run --rm -i ghcr.io/babysor/universal-throat-mcp:latest`
 - Shallow clone & verify prebuilt CLI (no Rust required): `git clone --depth 1 https://github.com/babysor/UniversalThroat.git && cd UniversalThroat && ./tools/quickstart.sh`
 - Start OpenAI-compatible local TTS server (`http://127.0.0.1:8780/v1/audio/speech`): `./tools/quickstart.sh --serve`
 - Add MCP server to Claude Code: `claude mcp add universal-throat -- node /ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs`

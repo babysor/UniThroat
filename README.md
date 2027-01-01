@@ -24,10 +24,11 @@ Real-time 3D physical vocal tract in **Rust, WASM SIMD128 &amp; WebGPU** — **1
 Jump straight into the browser studio:
 <a href="https://babysor.github.io/UniversalThroat/?mode=speak">Speak &amp; 5s Clone</a> ·
 <a href="https://babysor.github.io/UniversalThroat/?mode=sing">Play the Voice (67 B)</a> ·
+<a href="https://babysor.github.io/UniversalThroat/?duet=newyear&amp;lang=en">2027 Cat × Dog Duet</a> ·
 <a href="https://babysor.github.io/UniversalThroat/?mode=bestiary">8 Species &amp; Pet Breeds</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=beatbox">FDTD Beatbox</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=cat">Cat Blind Test</a>
+<a href="https://babysor.github.io/UniversalThroat/?mode=beatbox">FDTD Beatbox</a>
 &nbsp;·&nbsp;
+<a href="https://github.com/babysor/UniversalThroat/stargazers"><img src="https://img.shields.io/github/stars/babysor/UniversalThroat?style=flat&amp;color=D97706&amp;label=%E2%98%85%20Star" alt="GitHub Stars" align="absmiddle" /></a>
 <a href="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
 </sub>
 
@@ -133,7 +134,7 @@ node examples/node-tts/speech.mjs "Every sound comes from air and geometry." --v
 
 | Integration / Target | Command or Guide |
 | :--- | :--- |
-| **MCP Server** *(zero npm deps · Claude Code / Cursor / Codex)* | `node tools/mcp-server/server.mjs` · [docs/mcp.md](docs/mcp.md) · [RFC #1049](https://github.com/babysor/UniversalThroat/issues/1049) |
+| **MCP Server** *(zero npm deps · Claude Code / Cursor / Codex)* | `docker run --rm -i ghcr.io/babysor/universal-throat-mcp:latest` or `node tools/mcp-server/server.mjs` · [docs/mcp.md](docs/mcp.md) · [RFC #1049](https://github.com/babysor/UniversalThroat/issues/1049) |
 | **ComfyUI Custom Nodes** *(0 MB VRAM, zero pip deps)* | `cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniversalThroat.git` · [docs/comfyui.md](docs/comfyui.md) |
 | **Open WebUI &amp; SillyTavern** | [docs/open-webui.md](docs/open-webui.md) · [docs/sillytavern.md](docs/sillytavern.md) · [6-Character Voice Pack](examples/character_voices/README.md) |
 | **AI Agent Voice Skill** *(Claude Code / Cursor / Codex)* | `npx skills add .` *(or `npx skills add babysor/UniversalThroat`)* |

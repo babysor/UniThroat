@@ -24,10 +24,11 @@
 ブラウザで今すぐ試す：
 <a href="https://babysor.github.io/UniversalThroat/?mode=speak">読み上げ・5秒クローン</a> ·
 <a href="https://babysor.github.io/UniversalThroat/?mode=sing">声を演奏 (67 B)</a> ·
+<a href="https://babysor.github.io/UniversalThroat/?duet=newyear&amp;lang=ja">2027 猫×犬デュエット</a> ·
 <a href="https://babysor.github.io/UniversalThroat/?mode=bestiary">8種の生物 &amp; 犬猫品種</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=beatbox">FDTD ビートボックス</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=cat">猫ブラインド実験</a>
+<a href="https://babysor.github.io/UniversalThroat/?mode=beatbox">FDTD ビートボックス</a>
 &nbsp;·&nbsp;
+<a href="https://github.com/babysor/UniversalThroat/stargazers"><img src="https://img.shields.io/github/stars/babysor/UniversalThroat?style=flat&amp;color=D97706&amp;label=%E2%98%85%20Star" alt="GitHub Stars" align="absmiddle" /></a>
 <a href="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
 </sub>
 

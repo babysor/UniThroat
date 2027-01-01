@@ -24,10 +24,11 @@
 直达在线体验：
 <a href="https://babysor.github.io/UniversalThroat/?mode=speak">朗读与 5 秒克隆</a> ·
 <a href="https://babysor.github.io/UniversalThroat/?mode=sing">演奏人声 (67 B)</a> ·
+<a href="https://babysor.github.io/UniversalThroat/?duet=newyear&amp;lang=zh">2027 猫×狗拜年合唱</a> ·
 <a href="https://babysor.github.io/UniversalThroat/?mode=bestiary">8 种动物与猫狗品种</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=beatbox">纯物理口技</a> ·
-<a href="https://babysor.github.io/UniversalThroat/?mode=cat">猫声盲听实验</a>
+<a href="https://babysor.github.io/UniversalThroat/?mode=beatbox">纯物理口技</a>
 &nbsp;·&nbsp;
+<a href="https://github.com/babysor/UniversalThroat/stargazers"><img src="https://img.shields.io/github/stars/babysor/UniversalThroat?style=flat&amp;color=D97706&amp;label=%E2%98%85%20Star" alt="GitHub Stars" align="absmiddle" /></a>
 <a href="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml"><img src="https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml/badge.svg" alt="Rust Engine CI" align="absmiddle" /></a>
 </sub>
 

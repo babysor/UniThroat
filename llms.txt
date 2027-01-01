@@ -9,7 +9,7 @@ Universal Throat replaces gigabyte neural vocoders with a deterministic 96–192
 - [Live 3D Web Studio](https://babysor.github.io/UniversalThroat/): Zero-install browser studio with real-time 3D CT airway, pure-physics V7 English speech, offline Mandarin/Japanese, 5s voice cloning, and 8 living animal species.
 - [Zero-GPU Offline MCP TTS Server](https://babysor.github.io/UniversalThroat/mcp-tts/): Connect Universal Throat to Claude Code, Cursor, Codex CLI, VS Code, Windsurf, or Claude Desktop via zero-dependency stdio JSON-RPC 2.0 (`node tools/mcp-server/server.mjs`).
 - [Offline Rust/WASM TTS & OpenAI Local API](https://babysor.github.io/UniversalThroat/offline-rust-tts/): Drop-in OpenAI `/v1/audio/speech` local server, prebuilt `v2.0.2` CLI binaries (no Rust needed), Docker / Open WebUI / SillyTavern, and zero-VRAM ComfyUI nodes.
-- [Pet Voice Cloning, Cat × Dog Duet & 26-Expression Ethogram](https://babysor.github.io/UniversalThroat/pet-voice-clone/): Upload a <=15s pet video with auto-trim waveform cloning, live dual-worklet Cat × Dog singing duet, pet dialogue, 1-tap pet reaction test, and 26-expression composable pet ethogram.
+- [Pet Voice Cloning, Cat × Dog Duet & 26-Expression Ethogram](https://babysor.github.io/UniversalThroat/pet-voice-clone/): Upload a <=15s pet video with auto-trim waveform cloning, live dual-worklet Cat × Dog singing duet (`?duet=newyear`, `?duet=jingle`, `?duet=ode`), pet dialogue (`?duet=chat`), 1-tap pet reaction test, and 26-expression composable pet ethogram.
 - [Playable 3D Physical Vocal Tract (67-Byte Gestures)](https://babysor.github.io/UniversalThroat/playable-voice/): Pinch lips (`M`), round (`O`), or seal the nasal port (`X`) mid-syllable with `<5 ms` interrupt and 67-byte deterministic replay files.
 
 ## Core Documentation (Raw Markdown)
@@ -28,6 +28,7 @@ Universal Throat replaces gigabyte neural vocoders with a deterministic 96–192
 ## Quick Commands for Coding Agents
 
 - Zero-clone Docker OpenAI-compatible TTS server (`http://127.0.0.1:8780/v1/audio/speech`): `docker run -p 8780:8780 ghcr.io/babysor/universal-throat:latest`
+- Zero-clone Docker stdio MCP server (Official MCP Registry `io.github.babysor/universal-throat`): `docker run --rm -i ghcr.io/babysor/universal-throat-mcp:latest`
 - Shallow clone & verify prebuilt CLI (no Rust required): `git clone --depth 1 https://github.com/babysor/UniversalThroat.git && cd UniversalThroat && ./tools/quickstart.sh`
 - Start OpenAI-compatible local TTS server (`http://127.0.0.1:8780/v1/audio/speech`): `./tools/quickstart.sh --serve`
 - Add MCP server to Claude Code: `claude mcp add universal-throat -- node /ABS/PATH/TO/UniversalThroat/tools/mcp-server/server.mjs`
