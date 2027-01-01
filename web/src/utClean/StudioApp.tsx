@@ -7,12 +7,14 @@ import { Anatomy } from "./Anatomy.tsx";
 import { Mimic, type StudySpeed } from "./Mimic.tsx";
 import { PlanEditor } from "./PlanEditor.tsx";
 import { Tract, staticFrame } from "./Tract.tsx";
-import { makeStream, preview } from "./drive.ts";
+import { applyPhysicalWhisper, makeStream, preview } from "./drive.ts";
 import { textPlan } from "./english.ts";
+import { openMicStream } from "./mic.ts";
 import { DEFAULT_C1_SEED, models, type OrtPipeline } from "./ortPipeline.ts";
-import { defaultPlan, sampleIPA, startFrame, type Plan } from "./plan.ts";
+import { DEFAULT_TRANSFORM, applyPlanTransform, defaultPlan, isDefaultTransform, sampleIPA, startFrame, type Plan, type PlanTransform } from "./plan.ts";
 import { lengthSeconds, useTransport } from "./transport.ts";
 import { loadVoiceCard, syntheticCard, voiceManifest, type VoiceAssetCard } from "./voiceCards.ts";
+import { downloadBlob, renderStreamWav } from "./wav.ts";
 
 const STUDIO_COPY: Record<UiLang, {
   modes: [string, string];
@@ -169,7 +171,7 @@ const neutral = syntheticCard();
 const reference = makeStream(preview(defaultPlan("ə"), neutral, neutral.profile_u));
 
 type Resources = { voices: VoiceAssetCard[]; pipeline: OrtPipeline | null };
-type Speech = { card: VoiceAssetCard; plan: Plan; profile: Float32Array; text: string; planned: boolean };
+type Speech = { card: VoiceAssetCard; plan: Plan; initialPlan: Plan; transform: PlanTransform; profile: Float32Array; text: string; planned: boolean };
 type Recording = {
   name: string;
   originalUrl: string;
@@ -289,7 +291,7 @@ function CloneDrawer({
   busy: boolean;
   cloneCount: number;
   lastCloned: VoiceAssetCard | null;
-  onEnroll: (audio: Blob, name: string) => Promise<boolean>;
+  onEnroll: (audio: Blob, name: string, fromMic?: boolean) => Promise<boolean>;
   onClose: () => void;
   stop: () => void;
   report: (error: string) => void;
@@ -328,7 +330,7 @@ function CloneDrawer({
     setAsking(true);
     let mic: MediaStream | undefined;
     try {
-      mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mic = await openMicStream();
       if (!active.current) {
         mic.getTracks().forEach(t => t.stop());
         return;
@@ -353,7 +355,7 @@ function CloneDrawer({
           return;
         }
         const customName = labelRef.current.trim() || `Mic Voice ${cloneCount + 1}`;
-        void onEnroll(blob, customName).then(ok => {
+        void onEnroll(blob, customName, true).then(ok => {
           if (ok && active.current) setLabel("");
         });
       };
@@ -544,10 +546,15 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   const [studySpeed, setStudySpeed] = useState<StudySpeed>(() => sessionCache?.studySpeed ?? 1);
   const [slowPlaying, setSlowPlaying] = useState(false);
   const [text, setText] = useState<string>(() => sessionCache?.text ?? initialText);
-  const [speech, setSpeech] = useState<Speech>(() => sessionCache?.speech ?? {
-    card: voices[0], profile: voices[0].profile_u, plan: defaultPlan(sampleIPA),
-    text: initialText, planned: !tts,
+  const [speech, setSpeech] = useState<Speech>(() => {
+    if (sessionCache?.speech) return sessionCache.speech;
+    const base = defaultPlan(sampleIPA);
+    return {
+      card: voices[0], profile: voices[0].profile_u, plan: base, initialPlan: base,
+      transform: DEFAULT_TRANSFORM, text: initialText, planned: !tts,
+    };
   });
+  const [exporting, setExporting] = useState(false);
   const [clip, setClip] = useState<Recording | undefined>(() => sessionCache?.clip);
   const [selected, select] = useState<number>(() => sessionCache?.selected ?? 3);
   const [busy, setBusy] = useState<string>(() => (tts && !sessionCache?.speech.planned ? copy.planning : ""));
@@ -632,7 +639,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
       setRendering(true);
       setRenderStatus(tts ? copy.rendering : "");
       setSpeech(prev => ({
-        card, plan, text, planned: true,
+        card, plan, initialPlan: plan, transform: DEFAULT_TRANSFORM, text, planned: true,
         profile: card === prev.card ? prev.profile : card.profile_u,
       }));
     } catch (e) {
@@ -642,7 +649,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
     }
   }
 
-  async function enrollVoice(audio: Blob, name: string): Promise<boolean> {
+  async function enrollVoice(audio: Blob, name: string, fromMic = false): Promise<boolean> {
     if (!tts?.supportsCloning) return false;
     stop();
     const seq = ++opSeqRef.current;
@@ -651,7 +658,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
     try {
       const cloneCount = voiceList.filter(v => v.cloned).length;
       const finalName = name.trim() || `Voice ${cloneCount + 1}`;
-      enrolled = await tts.enroll(audio, finalName, msg => { if (mountedRef.current && seq === opSeqRef.current) setBusy(msg); });
+      enrolled = await tts.enroll(audio, finalName, msg => { if (mountedRef.current && seq === opSeqRef.current) setBusy(msg); }, fromMic);
       if (!mountedRef.current || seq !== opSeqRef.current) return false;
       setVoiceList(prev => [...prev, enrolled]);
       setLastCloned(enrolled);
@@ -682,14 +689,14 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
     }
   }
 
-  async function analyze(file: Blob, name: string, play = true) {
+  async function analyze(file: Blob, name: string, play = true, fromMic = false) {
     if (!analyzer) return;
     stop();
     const seq = ++opSeqRef.current;
     setBusy(copy.analyzing);
     let originalUrl: string | null = null;
     try {
-      const input = await analyzer.decode(await file.arrayBuffer());
+      const input = await analyzer.decode(await file.arrayBuffer(), fromMic);
       if (!mountedRef.current || seq !== opSeqRef.current) return;
       const original = await analyzer.analyze(input, new Float32Array(78), msg => {
         if (mountedRef.current && seq === opSeqRef.current) setBusy(msg);
@@ -747,12 +754,13 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
             if (!current) return;
             next = makeStream(planes, input.samples);
           } else {
-            const { plan, card, profile } = source;
+            const { plan, transform, card, profile } = source;
+            const effective = applyPlanTransform(plan, card, transform);
             const planes = tts
-              ? await tts.render(plan, card, profile, msg => { if (current) setRenderStatus(msg); })
-              : preview(plan, card, profile);
+              ? await tts.render(effective, card, profile, msg => { if (current) setRenderStatus(msg); })
+              : preview(effective, card, profile);
             if (!current) return;
-            next = makeStream(planes);
+            next = makeStream(applyPhysicalWhisper(planes, effective, transform.whisper));
           }
           sharedStreamCache.set(source, next);
           report("");
@@ -820,6 +828,32 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [labOpen]);
 
+  function commitPlanEdit(next: Plan, nextTransform = speech.transform) {
+    select(i => Math.max(0, Math.min(next.phones.length - 1, i)));
+    setSpeech({ ...speech, plan: next, transform: nextTransform });
+  }
+
+  function resetAll() {
+    select(i => Math.max(0, Math.min(speech.initialPlan.phones.length - 1, i)));
+    setSpeech({ ...speech, plan: speech.initialPlan, transform: DEFAULT_TRANSFORM });
+  }
+
+  async function handleExportWav() {
+    if (!stream || exporting) return;
+    setExporting(true);
+    report("");
+    try {
+      const blob = await renderStreamWav(stream);
+      const rawName = mimic && clip ? `${clip.name}-mimic` : `unithroat-${speech.card.label}`;
+      const safe = rawName.toLowerCase().replace(/[^a-z0-9-_]+/g, "-").replace(/^-+|-+$/g, "") || "unithroat";
+      downloadBlob(blob, `${safe}.wav`);
+    } catch (e) {
+      report(String(e));
+    } finally {
+      setExporting(false);
+    }
+  }
+
   function switchMode(next: boolean) {
     if (next === mimic) return;
     stop();
@@ -872,11 +906,14 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
     void planSpeech(speech.card, false, nextSeed);
   }
 
-  const { plan, card } = speech;
+  const { plan, initialPlan, transform, card } = speech;
+  const canReset = plan !== initialPlan || !isDefaultTransform(transform);
+  const effectivePlan = applyPlanTransform(plan, card, transform);
   const playing = transport.playing || slowPlaying;
   const { seconds } = transport;
-  const safeSelected = Math.min(selected, Math.max(0, plan.phones.length - 1));
-  const index = !mimic && !seconds ? startFrame(plan, safeSelected) + Math.floor(plan.phones[safeSelected].frames / 2)
+  const safeSelected = Math.max(0, Math.min(plan.phones.length - 1, selected));
+  const index = !mimic && !seconds
+    ? startFrame(effectivePlan, safeSelected) + Math.floor(effectivePlan.phones[safeSelected].frames / 2)
     : seconds * 200;
   const time = stream ? lengthSeconds(stream) : 0;
   const frame = transport.frame ?? staticFrame(visualStream, index);
@@ -1048,11 +1085,15 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
                 <fieldset disabled={!!busy} className="st-plan-wrap">
                   <PlanEditor
                     plan={plan}
+                    transform={transform}
                     selected={safeSelected}
                     card={card}
                     seconds={seconds}
                     select={select}
-                    change={next => setSpeech({ ...speech, plan: next })}
+                    canReset={canReset}
+                    onReset={resetAll}
+                    change={next => commitPlanEdit(next, transform)}
+                    changeTransform={next => commitPlanEdit(plan, next)}
                   />
                 </fieldset>
               </section>
@@ -1101,6 +1142,18 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
               }}
             />
             <span className="mono st-time">{time.toFixed(2)} s</span>
+            <button
+              type="button"
+              className="st-chip st-wav-btn"
+              disabled={!stream || exporting || rendering}
+              title={uiLang === "zh" ? "下载 32 kHz PCM-16 WAV 音频" : uiLang === "ja" ? "WAV 音声をダウンロード" : "Download rendered mono PCM-16 WAV"}
+              onClick={() => void handleExportWav()}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>
+              </svg>
+              <span>{exporting ? (uiLang === "zh" ? "导出中…" : "Saving…") : "WAV"}</span>
+            </button>
             <div className="st-engine mono" title="WASM AudioWorklet · FDTD tick rate · heap allocation during rendering">
               FDTD {(stream ?? reference).physics.tick_hz / 1000} kHz · 0 B
             </div>

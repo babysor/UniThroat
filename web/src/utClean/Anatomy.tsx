@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useUiLang, type UiLang } from "../ui/i18n.ts";
 import schema from "./anatomy.json";
 
@@ -89,6 +89,41 @@ export function Anatomy({
   const copy = ANATOMY_COPY[uiLang];
   const [group, setGroup] = useState(0);
   const [expanded, setExpanded] = useState(false);
+  const [draft, setDraftState] = useState<Float32Array | null>(null);
+  const draftRef = useRef<Float32Array | null>(null);
+  const draggingRef = useRef(false);
+  const cleanupRef = useRef<(() => void) | null>(null);
+  const shown = draft ?? profile;
+
+  function setDraft(next: Float32Array | null) {
+    draftRef.current = next;
+    setDraftState(next);
+  }
+  function endDrag() {
+    cleanupRef.current?.();
+    cleanupRef.current = null;
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    const committed = draftRef.current;
+    setDraft(null);
+    if (committed) change(committed);
+  }
+  function beginDrag() {
+    draggingRef.current = true;
+    const onUp = () => endDrag();
+    window.addEventListener("pointerup", onUp, { once: true });
+    window.addEventListener("pointercancel", onUp, { once: true });
+    cleanupRef.current = () => {
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }
+  function updateParam(index: number, value: number) {
+    const next = (draftRef.current ?? profile).slice();
+    next[index] = value;
+    if (draggingRef.current) setDraft(next);
+    else change(next);
+  }
   const first = schema.names.slice(0, group).flat().length;
   const coreItems = CORE_SPECS.map(spec => {
     const localIdx = schema.names[spec.group].indexOf(spec.name);
@@ -139,7 +174,7 @@ export function Anatomy({
         {!expanded ? (
           <div className="st-params-grid core">
             {coreItems.map(item => {
-              const value = profile[item.index];
+              const value = shown[item.index];
               return (
                 <label key={item.name} className="st-param" title={`profile_u[${item.index}] · ${item.name} = ${value.toFixed(3)}`}>
                   <span className="st-param-row">
@@ -154,7 +189,9 @@ export function Anatomy({
                     step="0.001"
                     value={value}
                     style={{ "--pct": `${100 * value}%` } as React.CSSProperties}
-                    onChange={e => { const next = profile.slice(); next[item.index] = Number(e.target.value); change(next); }}
+                    onPointerDown={beginDrag}
+                    onChange={e => updateParam(item.index, Number(e.target.value))}
+                    onBlur={endDrag}
                   />
                 </label>
               );
@@ -163,7 +200,7 @@ export function Anatomy({
         ) : (
           <div className="st-params-grid" key={group}>
             {schema.names[group].map((name, j) => {
-              const index = first + j, value = profile[index];
+              const index = first + j, value = shown[index];
               const locked = masked && (name === "buccal" || name === "mod0_b2_scale");
               const label = labels[name] || name.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
               return (
@@ -181,7 +218,9 @@ export function Anatomy({
                     disabled={locked}
                     value={locked ? 0 : value}
                     style={{ "--pct": `${100 * (locked ? 0 : value)}%` } as React.CSSProperties}
-                    onChange={e => { const next = profile.slice(); next[index] = Number(e.target.value); change(next); }}
+                    onPointerDown={beginDrag}
+                    onChange={e => updateParam(index, Number(e.target.value))}
+                    onBlur={endDrag}
                   />
                 </label>
               );

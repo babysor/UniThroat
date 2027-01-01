@@ -5,6 +5,76 @@ import type { VoiceAssetCard } from "./voiceCards.ts";
 
 export type Planes = { ctrl: Float32Array; spec: Float32Array; speaker: Stream["speaker"]; physics: Physics };
 
+const VOICELESS_PHONES = new Set(["p", "t", "k", "f", "θ", "s", "ʃ", "h", "tʃ", "ʔ", "_"]);
+
+// Apply pure physical glottal whisper directly on the FDTD control planes.
+// Matches the solver's own unvoiced /h/ glottal state (voicing=0, abduct/k²=0.125,
+// glottal aspiration spec[0..2]=[2.9, 42, 2150]) so vocal folds stop periodic
+// oscillation and only turbulent breathy airflow excites the vocal tract.
+export function applyPhysicalWhisper(planes: Planes, plan: Plan, forceAll: boolean): Planes {
+  const T = planes.ctrl.length / 136;
+  const rawMask = new Float32Array(T);
+  const isPause = new Uint8Array(T);
+  let anyWhisper = forceAll;
+  let offset = 0;
+  for (const p of plan.phones) {
+    const end = Math.min(T, offset + p.frames);
+    for (let t = offset; t < end; t++) {
+      if (p.ipa === "_") isPause[t] = 1;
+      if (forceAll || (p.ipa !== "_" && !VOICELESS_PHONES.has(p.ipa) && !VOICELESS_PHONES.has(p.base) && plan.track[3 * t + 1] < 0.25)) {
+        rawMask[t] = 1;
+        anyWhisper = true;
+      }
+    }
+    offset += p.frames;
+  }
+  if (!anyWhisper) return planes;
+
+  const mask = new Float32Array(T);
+  if (forceAll) {
+    mask.fill(1);
+  } else {
+    for (let t = 0; t < T; t++) {
+      const a = rawMask[Math.max(0, t - 1)];
+      const b = rawMask[t];
+      const c = rawMask[Math.min(T - 1, t + 1)];
+      mask[t] = (a + b + c) / 3;
+    }
+  }
+
+  const ctrl = planes.ctrl.slice();
+  const spec = planes.spec.slice();
+  const k = planes.speaker.body[2];
+  const k2 = k * k;
+  const targetAb = 0.125 * k2;
+  for (let t = 0; t < T; t++) {
+    const w = mask[t];
+    if (w <= 0) continue;
+    ctrl[t * 136 + 118] *= 1 - w;
+    if (!isPause[t]) {
+      const origAb = ctrl[t * 136 + 119];
+      ctrl[t * 136 + 119] = origAb + w * Math.max(0, targetAb - origAb);
+    }
+  }
+
+  const hop = planes.physics.tick_hz / 200;
+  const specHop = planes.physics.tick_hz === 64000 ? 160 : 128;
+  const specRows = spec.length / 22;
+  const trackFrames = plan.track.length / 3;
+  for (let s = 0; s < specRows; s++) {
+    const t = Math.min(T - 1, Math.floor((s * specHop) / hop));
+    const w = mask[t];
+    if (w <= 0 || isPause[t]) continue;
+    const trIdx = Math.min(trackFrames - 1, t);
+    const eScale = Math.max(0.25, Math.min(1.3, (plan.track[3 * trIdx + 2] + 2.0) / 2.5));
+    const o = s * 22;
+    spec[o + 0] += w * Math.max(0, 2.9 * eScale - spec[o + 0]);
+    spec[o + 1] += w * Math.max(0, 42.0 * eScale - spec[o + 1]);
+    spec[o + 2] += w * Math.max(0, 2150.0 * eScale - spec[o + 2]);
+  }
+  return { ...planes, ctrl, spec };
+}
+
 // V1 WHITE is prefiltered at tick rate, before entering the render thread.
 // Restart the same excitation on edits so differences reflect control changes.
 export function makeStream({ ctrl, spec, speaker, physics }: Planes, samples?: number): Stream {

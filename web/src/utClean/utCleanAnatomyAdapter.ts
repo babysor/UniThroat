@@ -30,20 +30,30 @@ export function anatomyFrame(stream: Stream | null, index: number, live?: UtClea
     t.words[38] = stream.speaker.body[2];
     t.words[39] = stream.speaker.body[1];
   }
+  const minAreas = new Float32Array(36);
+  if (ctrl) {
+    for (let i = 0; i < 36; i++) {
+      const a = live ? Math.max(0, t.words[i] || 0) : Math.max(0, read(i));
+      minAreas[i] = Math.max(0, Math.min(a, read(72 + i)));
+    }
+  } else {
+    for (let i = 0; i < 36; i++) minAreas[i] = Math.max(0, t.words[i] || 0);
+  }
   return Object.assign(t, {
-    phLen: read(108), orLen: read(109), Av: Math.max(0, read(110)), f0: read(113), voicing: read(118),
+    phLen: read(108), orLen: read(109), Av: Math.max(0, read(110)), f0: read(113), voicing: read(118), minAreas,
   });
 }
 
 export type TractFrame = ReturnType<typeof anatomyFrame>;
+
+const areaAt = (t: TractFrame, i: number) => Math.max(0, (t.minAreas ? t.minAreas[i] : t.words[i]) || 0);
 
 // Invert the human tract's regional area law A/k² = alpha * gap^1.4.
 // The acoustic grid retains all 36 measured areas, including closures.
 function gap(t: TractFrame, i: number) {
   const k = t.k > 0 ? t.k : 1;
   const alpha = i < CELLS ? 2 : i < 30 ? 2.6 : i < 33 ? 2 : 1.6;
-  const area = Math.max(0, t.words[i] || 0);
-  return (area / (k * k * alpha)) ** (1 / 1.4);
+  return (areaAt(t, i) / (k * k * alpha)) ** (1 / 1.4);
 }
 
 function articulation(t: TractFrame): HumanArtic {
@@ -54,8 +64,9 @@ function articulation(t: TractFrame): HumanArtic {
   const at = (i: number) => (gap(t, i - 1) + 2 * gap(t, i) + gap(t, i + 1)) / 4;
   const root = at(9), back = at(14), dorsum = at(23), blade = at(28), tip = at(31);
   const jaw = (dorsum + blade + tip) / 3;
-  const exit = Math.max(0, t.orAreas[17] || 0) / k2;
-  const preExit = Math.max(0, t.orAreas[14] || 0) / k2;
+  // Use the solver's true front constriction M (min of cells 34 and 35).
+  const exit = Math.min(areaAt(t, 34), areaAt(t, 35)) / k2;
+  const preExit = areaAt(t, 32) / k2;
   const denom = exit + preExit;
   const spread = denom > 0 ? Math.sqrt(Math.max(0, exit / denom)) : 0;
   const width = 1.1 + (4.6 - 1.1) * spread;
@@ -250,7 +261,7 @@ export class UtCleanAnatomyAdapter implements AnatomyModel {
     ];
     const nodeS = this.nodeS(ph, or);
     const grid: GridSample[] = outer.map((p, i) => {
-      const area = t ? t.words[i] : 1.5 * k * k;
+      const area = t ? areaAt(t, i) : 1.5 * k * k;
       const turn = Math.min(1, Math.max(0, (i - 14) / 6));
       const ray = Math.PI * (1 - .5 * turn);
       const d = k * (i === 35 ? a.lipAp : t ? gap(t, i) : 1);

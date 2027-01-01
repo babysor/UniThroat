@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Stream } from "../wasm/utClean.ts";
 import { useUiLang, type UiLang } from "../ui/i18n.ts";
 import { getRouteAVolume, onRouteAVolume, registerRouteAStopper } from "./audioControl.ts";
+import { openMicStream } from "./mic.ts";
 import { lengthSeconds } from "./transport.ts";
 import { organSnapshot, type TractFrame } from "./utCleanAnatomyAdapter.ts";
 import { assetUrl } from "./voiceCards.ts";
@@ -333,7 +334,7 @@ export function Mimic({
   onToggleLabels: () => void;
   onSeek: (seconds: number, commit?: boolean) => void;
   onOpenLab: () => void;
-  analyze: (audio: Blob, name: string, autoplay?: boolean) => void;
+  analyze: (audio: Blob, name: string, autoplay?: boolean, fromMic?: boolean) => void;
   stop: () => void;
   report: (error: string) => void;
 }) {
@@ -408,7 +409,7 @@ export function Mimic({
     setAsking(true);
     let mic: MediaStream | undefined;
     try {
-      mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mic = await openMicStream();
       if (!active.current) {
         mic.getTracks().forEach(t => t.stop());
         return;
@@ -432,7 +433,7 @@ export function Mimic({
           report(copy.micEmpty);
           return;
         }
-        analyze(blob, uiLang === "zh" ? "我的录音" : uiLang === "ja" ? "自分の声" : "Your Voice", true);
+        analyze(blob, uiLang === "zh" ? "我的录音" : uiLang === "ja" ? "自分の声" : "Your Voice", true, true);
       };
       rec.start();
       setRecording(true);

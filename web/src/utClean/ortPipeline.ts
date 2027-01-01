@@ -5,6 +5,7 @@ import { cdnAssetUrl, fetchWithCdnFallback } from "../cdn.ts";
 import type { Physics } from "../wasm/utClean.ts";
 import type { Planes } from "./drive.ts";
 import { ENROLL_MELS, decodeAudio32k, extractEnrollmentFeatures, prepareEnrollmentAudio } from "./enroll.ts";
+import { highPass55Hz } from "./mic.ts";
 import { duration, prosodyIds, rendererIds, type Plan } from "./plan.ts";
 import { spectra } from "./spectrum.ts";
 import { assetUrl, cardShape, decodeC1Card, type VoiceAssetCard } from "./voiceCards.ts";
@@ -132,7 +133,9 @@ export async function models() {
   const res = await fetch(assetUrl("models.json"), { cache: "no-cache" });
   if (res.status === 404 || res.headers.get("content-type")?.includes("text/html")) return null;
   if (!res.ok) throw Error(`Model manifest returned HTTP ${res.status}`);
-  return new OrtPipeline(await res.json());
+  const pipeline = new OrtPipeline(await res.json());
+  pipeline.prefetchCore();
+  return pipeline;
 }
 
 export type ProgressCallback = (message: string) => void;
@@ -190,6 +193,13 @@ export class OrtPipeline {
     void this.fetchModel(file, file).catch(() => {});
   }
 
+  /** Download ORT runtime + core synthesis models in parallel immediately on startup. */
+  prefetchCore(): void {
+    void runtime().catch(() => {});
+    if (this.files.c1?.file) this.prefetchModel(this.files.c1.file);
+    if (this.files.c2?.file) this.prefetchModel(this.files.c2.file);
+  }
+
   private run(
     file: string,
     label: string,
@@ -199,6 +209,8 @@ export class OrtPipeline {
     allowWebGpu = false,
     onDownloaded?: () => void,
   ): Promise<Feeds> {
+    // Kick off network fetch outside the ORT session lock so downloads run in parallel.
+    const bytesPromise = this.sessions.has(file) ? null : this.fetchModel(file, label, onProgress);
     // Serialize all ORT-Web JSEP create/run calls so overlapping invocations
     // can never race or trigger "Session already started".
     // C1 prosody (0 float64 ops, verified maxAbsDiff=7e-7) accelerates on WebGPU with
@@ -211,18 +223,24 @@ export class OrtPipeline {
       let modelBytes: Uint8Array | null = null;
 
       const createSession = async (useGpu: boolean) => {
-        modelBytes ??= await this.fetchModel(file, label, onProgress);
+        modelBytes ??= bytesPromise ? await bytesPromise : await this.fetchModel(file, label, onProgress);
         onDownloaded?.();
         onProgress?.(`Initializing ${label}${useGpu ? " (WebGPU)" : ""}…`);
         if (useGpu) {
           try {
-            const s = await ort.InferenceSession.create(modelBytes, { executionProviders: ["webgpu", "wasm"] });
+            const s = await ort.InferenceSession.create(modelBytes, {
+              executionProviders: ["webgpu", "wasm"],
+              logSeverityLevel: 3,
+            });
             return { session: s, ep: "webgpu" as const };
           } catch {
             webGpuDisabled = true;
           }
         }
-        const s = await ort.InferenceSession.create(modelBytes, { executionProviders: ["wasm"] });
+        const s = await ort.InferenceSession.create(modelBytes, {
+          executionProviders: ["wasm"],
+          logSeverityLevel: 3,
+        });
         return { session: s, ep: "wasm" as const };
       };
 
@@ -298,12 +316,13 @@ export class OrtPipeline {
     return result;
   }
 
-  async enroll(audio: Blob | ArrayBuffer, label: string, onProgress?: ProgressCallback): Promise<VoiceAssetCard> {
+  async enroll(audio: Blob | ArrayBuffer, label: string, onProgress?: ProgressCallback, cleanMic = false): Promise<VoiceAssetCard> {
     const melEnroll = this.files.mel_enroll;
     if (!melEnroll?.file) throw Error("Live voice cloning requires mel_enroll.onnx in models.json");
     onProgress?.("Decoding reference audio…");
     const raw = audio instanceof ArrayBuffer ? audio : await audio.arrayBuffer();
-    const mono = await decodeAudio32k(raw);
+    const decoded = await decodeAudio32k(raw);
+    const mono = cleanMic ? highPass55Hz(decoded, 32000) : decoded;
     const clipped = prepareEnrollmentAudio(mono);
     onProgress?.("Extracting voice acoustics…");
     const feat = extractEnrollmentFeatures(clipped);
@@ -380,7 +399,7 @@ export class OrtPipeline {
     return planes(result, c2);
   }
 
-  async decode(bytes: ArrayBuffer) {
+  async decode(bytes: ArrayBuffer, cleanMic = false) {
     const { n_fft, tick_hz } = this.files.b2, rate = tick_hz / 2;
     const MAX_ANALYZE_SEC = 20;
     const ctx = new OfflineAudioContext(1, 1, rate);
@@ -401,7 +420,7 @@ export class OrtPipeline {
       const ch = buffer.getChannelData(j);
       for (let i = 0; i < mono.length; i++) mono[i] += ch[i] / buffer.numberOfChannels;
     }
-    return spectra(mono, rate, n_fft);
+    return spectra(cleanMic ? highPass55Hz(mono, rate) : mono, rate, n_fft);
   }
 
   async analyze(input: Features, delta: Float32Array, onProgress?: ProgressCallback) {

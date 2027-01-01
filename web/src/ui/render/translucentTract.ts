@@ -640,15 +640,15 @@ export class BioTranslucentTract {
     const cornerY = (upLipTip.y + loLipTip.y) * 0.5;
     this.updateArch(
       this.upLipGeom, this.upLipPos, LIP_SEGS, LIP_RAD,
-      upLipTip.x + 0.15 * k, upLipTip.y + 0.22 * k,
-      cornerX, cornerY + 0.08 * k,
-      lipHalfW, 0.48 * k, 0.42 * k, false, facing,
+      upLipTip.x + 0.15 * k, upLipTip.y + 0.14 * k,
+      cornerX, cornerY + 0.03 * k,
+      lipHalfW, 0.48 * k, 0.44 * k, false, facing,
     );
     this.updateArch(
       this.loLipGeom, this.loLipPos, LIP_SEGS, LIP_RAD,
-      loLipTip.x + 0.12 * k, loLipTip.y - 0.24 * k,
-      cornerX, cornerY - 0.08 * k,
-      lipHalfW, 0.52 * k, 0.46 * k, false, facing,
+      loLipTip.x + 0.12 * k, loLipTip.y - 0.15 * k,
+      cornerX, cornerY - 0.03 * k,
+      lipHalfW, 0.52 * k, 0.48 * k, false, facing,
     );
 
     // 6. ---- Translucent Soft Palate & Uvula (properly paired nasal top [0..n] & oral bottom [len-1..n+1])
