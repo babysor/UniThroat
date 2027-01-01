@@ -222,8 +222,14 @@ function ga4HtmlInjectPlugin(): Plugin {
   const isGtm = /^GTM-[A-Z0-9]{5,12}$/i.test(gaId);
   const snippet = isGa4
     ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${gaId}"></script>\n` +
-      `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}` +
-      `gtag('js',new Date());gtag('config','${gaId}',{anonymize_ip:true});</script>`
+      `<script>(function(){var q=new URLSearchParams(location.search);` +
+      `var r=(q.get('s')||q.get('utm_source')||'').trim();` +
+      `var src=/^[a-z0-9_-]{1,32}$/i.test(r)?r.toLowerCase():'';` +
+      `try{if(src)sessionStorage.setItem('ut_src',src);else src=sessionStorage.getItem('ut_src')||'';}catch(e){}` +
+      `window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};` +
+      `gtag('js',new Date());var c={anonymize_ip:true};` +
+      `if(src){c.ut_src=src;c.campaign_source=src;gtag('set','user_properties',{ut_src:src});}` +
+      `gtag('config','${gaId}',c);})();</script>`
     : isGtm
       ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});` +
         `var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;` +
