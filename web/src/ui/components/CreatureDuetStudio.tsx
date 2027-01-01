@@ -114,7 +114,7 @@ export function CreatureDuetStudio() {
     [],
   );
 
-  const [presetId, setPresetId] = useState<DuetModeId>(initialDeep?.presetId ?? "jingle");
+  const [presetId, setPresetId] = useState<DuetModeId>(initialDeep?.presetId ?? (uiLang === "zh" ? "newyear" : "ode"));
   const [p1Id, setP1Id] = useState<string>(initialDeep?.p1 ?? "cat_tabby");
   const [p2Id, setP2Id] = useState<string>(initialDeep?.p2 ?? "dog_corgi");
   const [playing, setPlaying] = useState(false);
