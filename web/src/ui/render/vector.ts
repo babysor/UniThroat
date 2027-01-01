@@ -18,7 +18,7 @@ export const HERSHEY = '"Hershey", "Archivo", system-ui, sans-serif';
 const LIGHT_MIN = 20;
 export const hfont = (size: number, weight: "l" | "m" = "l") => `${weight === "m" || size < LIGHT_MIN ? 500 : 300} ${size}px ${HERSHEY}`;
 
-/** the smallest canvas text, matching the 11 px floor in styles.css (tools/layout-lint.ts checks it) */
+/** the smallest canvas text (11 px floor) */
 export const LABEL_MIN = 11;
 /** label sizes: what callers ask for, floored at LABEL_MIN */
 const labelSize = (o: LabelOpts) => Math.max(o.size ?? LABEL_MIN, LABEL_MIN);
@@ -125,10 +125,7 @@ export interface LabelOpts {
   /** letter spacing as a fraction of the size */
   ls?: number;
   alpha?: number;
-  /**
-   * text in flight, meant to pass over other text or off the edge (a word flying off the lips);
-   * tools/layout-lint.ts skips it
-   */
+  /** text in flight, meant to pass over other text or off the edge */
   moving?: boolean;
 }
 

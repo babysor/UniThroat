@@ -26,7 +26,6 @@ import { NEUTRAL, type AnatomyModel, bodyPoint, buildProfile, Gaze, jawAngle, wa
 import { faceHandles, type FaceView, type ViewFlags } from "./anatomy.ts";
 import { Expression } from "./expression.ts";
 import { AnatomyPartsOverlay3D, type PartAnchor3D } from "./partsOverlay3d.ts";
-import { VoiceAccessories3D } from "./voiceAccessories.ts";
 
 type Table = readonly (readonly [number, number])[];
 type V3 = [number, number, number];
@@ -638,7 +637,7 @@ const ECHO_AGES = [0.09, 0.06, 0.03];
 /** the head at rest: the jaw and lips closed (what its shapes are built for) */
 export const REST_ARTIC: Readonly<HumanArtic> = { ...NEUTRAL, jaw: 0, lipAp: 0, labiodental: 0 };
 
-/** How the head is drawn when a body wears it (src/rig/). As `APP_DRAWING`, it's the app's head. */
+/** Per-layer visibility and intensity controls for the 3D vector head. `APP_DRAWING` is the default full-head preset. */
 export interface HeadDrawing {
   /** how bright the insides are (1: as the app): the cut-away section, the airway and the air in
    *  it, the tongue, velum, epiglottis and larynx, the brain, vertebrae, nasal cavity and palate */
@@ -678,8 +677,7 @@ export class Anatomy3D {
   centred = false;
   /** how it's drawn (see HeadDrawing): the app's head unless a body wears it */
   drawing: HeadDrawing = { ...APP_DRAWING };
-  /** which way the turned home view shows the face: 1 to the right, −1 to the left (a duet's
-   *  second head, so the two sing towards each other) */
+  /** which way the turned home view shows the face: 1 to the right, −1 to the left */
   facing: 1 | -1 = 1;
   /** the eyes look into the camera (as far as eyes turn) instead of wandering: a body's
    *  speaker addressing the viewer. The app's head leaves it off. */
@@ -708,12 +706,10 @@ export class Anatomy3D {
   /** the narrowest constriction this frame (for the measurement label), body cm */
   caliper: { x: number; y: number; z: number; area: number } | null = null;
   private readonly partsOverlay = new AnatomyPartsOverlay3D();
-  private readonly accessories = new VoiceAccessories3D("vector");
 
   constructor() {
     this.scene.add(this.beams.group);
     this.beams.group.add(this.partsOverlay.group);
-    this.beams.group.add(this.accessories.group);
     this.scene.fog = new THREE.Fog(0x000000, 50, 100);
     for (let i = 0; i < 200; i++) this.particles.push({ s: Math.random() * 17, u: Math.random() * 2 - 1, v: Math.random() * 2 - 1, life: Math.random(), px: NaN, py: NaN, pz: NaN });
   }
@@ -723,7 +719,7 @@ export class Anatomy3D {
     return this.beams.group;
   }
 
-  // ---- the head's skin as a surface, for a renderer that draws it as a mesh (src/rig/head.ts)
+  // ---- the head's skin as a surface, for callers querying exterior cross-sections
   /** the head's lowest and highest points, and its cross-section at a height (front, back and
    *  half-width), body cm */
   headShape(model: AnatomyModel): { y0: number; y1: number; at: (y: number) => { F: number; Bk: number; W: number } | null } {
@@ -832,7 +828,6 @@ export class Anatomy3D {
   dispose(): void {
     this.beams.dispose();
     this.partsOverlay.dispose();
-    this.accessories.dispose();
   }
 
   /** forget the motion so far (a replay jumped): the face's springs and held-note time, the
@@ -930,7 +925,6 @@ export class Anatomy3D {
     dt: number,
   ): void {
     this.clock += dt;
-    this.accessories.update(view.voicePresetId, model, f, a, this.facing);
     const rest = this.restFor(model);
     const k = model.tract.scale;
     const face = this.face;

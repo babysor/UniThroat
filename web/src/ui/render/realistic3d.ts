@@ -8,27 +8,27 @@
  *   + bakes local concavity Vertex AO + applies 512px Sobel normal maps, PMREM studio softbox HDRI,
  *   and view-dependent hemoglobin Subsurface Scattering (SSS)
  * - Deforms the real CT tongue, extrinsic muscles, floor of mouth, hyoid, epiglottis, and nerves
- *   in real time from CHIMERA's HumanArtic & HumanFrame
+ *   in real time from Universal Throat's HumanArtic & HumanFrame
  * - Wraps the CT core inside `BioTranslucentTract`: a live translucent glass-mucosa throat, larynx,
  *   pharynx, palate/uvula, dental arches, moving lips, and vibrating vocal folds
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
+import { NEUTRAL, type AnatomyModel } from "./profile.ts";
+import { rotateAbout, v } from "./geom.ts";
 import type { TelemetryMessage } from "../../worklet/protocol.ts";
 import { pressureLevel } from "../colors.ts";
 import { faceHandles, type FaceView, type ViewFlags } from "./anatomy.ts";
-import { NEUTRAL, type AnatomyModel } from "./profile.ts";
 import type { BiomechTelemetry, CalloutItem } from "./realisticHud.ts";
 import { applyBioSSS, createBioEnvMap, makeBoneMaps, makeGlandMaps, makeMuscleMaps, makeTongueMaps } from "./bioMaterials.ts";
 import { bakeBioVertexAO, generateBioUVs, subdivideLoop } from "./meshTools.ts";
 import { BioTranslucentTract } from "./translucentTract.ts";
 import { AnatomyPartsOverlay3D, type PartAnchor3D } from "./partsOverlay3d.ts";
-import { VoiceAccessories3D } from "./voiceAccessories.ts";
 
-const REST_TIP = { x: NEUTRAL.ttX, y: NEUTRAL.ttY };
+const REST_TIP = rotateAbout(v(6.45, 7.35), v(-2.5, 10.5), -NEUTRAL.jaw / 9.84);
 
-/** GLB unit -> CHIMERA body cm alignment (BodyParts3D 4.3 scale=0.034 mm^-1 -> ~2.82 cm/unit). */
+/** GLB unit -> Universal Throat body cm alignment (BodyParts3D 4.3 scale=0.034 mm^-1 -> ~2.82 cm/unit). */
 const BP3D_SCALE = 2.82;
 const BP3D_OX = 0.95;
 const BP3D_OY = 7.42;
@@ -57,11 +57,10 @@ export class RealisticAnatomy3D {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(30, 1, 0.5, 400);
   private readonly root = new THREE.Group();
-  /** Aligned container for the 13 BodyParts3D CT meshes (rotation.y = +PI/2 maps GLB +Z -> CHIMERA +X). */
+  /** Aligned container for the 13 BodyParts3D CT meshes (rotation.y = +PI/2 maps GLB +Z -> Universal Throat +X). */
   private readonly bp3dGroup = new THREE.Group();
   private readonly tract = new BioTranslucentTract();
   private readonly partsOverlay = new AnatomyPartsOverlay3D();
-  private readonly accessories = new VoiceAccessories3D("realistic");
 
   facing: 1 | -1 = 1;
   centred = false;
@@ -114,12 +113,11 @@ export class RealisticAnatomy3D {
   constructor(autoLoadUrl: string | null = `${import.meta.env.BASE_URL}models/tongue-bp3d.glb`) {
     this.scene.add(this.root);
 
-    // GLB +Z (anterior) -> CHIMERA +X (forward), GLB +Y -> +Y, GLB +X -> -Z
+    // GLB +Z (anterior) -> Universal Throat +X (forward), GLB +Y -> +Y, GLB +X -> -Z
     this.bp3dGroup.rotation.y = Math.PI / 2;
     this.root.add(this.bp3dGroup);
     this.root.add(this.tract.group);
     this.root.add(this.partsOverlay.group);
-    this.root.add(this.accessories.group);
 
     // ---- Studio Biological Lighting (crzytooth / Octane medical aesthetic)
     const hemi = new THREE.HemisphereLight(0xffe9ee, 0x26080d, 0.45);
@@ -489,7 +487,7 @@ export class RealisticAnatomy3D {
     this.lastArticSig = "";
   }
 
-  /** Real-time soft-tissue deformation of all 13 BodyParts3D CT meshes driven by CHIMERA's articulators. */
+  /** Real-time soft-tissue deformation of all 13 BodyParts3D CT meshes driven by Universal Throat's articulators. */
   private deformMedicalMeshes(a: HumanArtic): void {
     if (!this.deformables.length) return;
     const sig = `${a.tbX.toFixed(5)},${a.tbY.toFixed(5)},${a.ttX.toFixed(5)},${a.ttY.toFixed(5)},${a.ttCurl.toFixed(5)},${a.lateral.toFixed(5)},${a.jaw.toFixed(5)},${a.larynx.toFixed(5)},${a.root.toFixed(5)}`;
@@ -713,9 +711,6 @@ export class RealisticAnatomy3D {
       dt,
     );
 
-    // 2c. Per-preset character accessories (hidden for default & cloned voices)
-    this.accessories.update(view.voicePresetId, model, f, a, this.facing);
-
     // 3. Callout anchor updates (velumWorld at true uvula / velopharyngeal port tip, not hard-palate root)
     this.tipWorld.set(f.tip.x, f.tip.y, 0);
     const vHalf = Math.floor(f.velum.length / 2);
@@ -802,10 +797,9 @@ export class RealisticAnatomy3D {
     this.disposed = true;
     this.tract.dispose();
     this.partsOverlay.dispose();
-    this.accessories.dispose();
     for (const g of this.geometries) g.dispose();
     for (const m of this.materials) m.dispose();
     for (const t of this.textures) t.dispose();
-    this.envMap?.dispose();
+    this.envMap?.renderTarget?.dispose();
   }
 }

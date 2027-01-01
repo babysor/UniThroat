@@ -1,78 +1,16 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <link rel="canonical" href="https://babysor.github.io/UniversalThroat/" />
-    <meta name="description" content="Universal Throat — real-time 3D physical vocal tract in Rust, WASM SIMD128 & WebGPU. Zero-vocoder offline TTS, 5s voice cloning (~700 B), <=15s pet video cloning, live Cat x Dog duet, 26-expression pet ethogram, and zero-GPU MCP server." />
-    <meta name="keywords" content="Universal Throat, physical vocal tract, Rust WASM TTS, offline TTS, zero GPU TTS, voice cloning, pet voice cloning, cat meow synthesizer, dog bark synthesizer, FDTD vocal synthesis, MCP TTS server, WebGPU audio" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Universal Throat" />
-    <meta property="og:title" content="Universal Throat — A Voice You Can Play (3D Physical Vocal Tract)" />
-    <meta property="og:description" content="Real-time 3D physical vocal tract in Rust, WASM & WebGPU. Play a voice like an instrument, clone human or pet voices from <=15s video, or run live Cat x Dog duets — 100% offline in your browser." />
-    <meta property="og:url" content="https://babysor.github.io/UniversalThroat/" />
-    <meta property="og:image" content="https://babysor.github.io/UniversalThroat/atlas-social.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Universal Throat — 3D Physical Vocal Tract in Rust & WASM" />
-    <meta name="twitter:description" content="Pure-physics Rust/WASM 3D vocal tract: zero-vocoder offline speech, <=15s pet video cloning, live Cat x Dog duet, 26-expression pet ethogram, and zero-GPU MCP server." />
-    <meta name="twitter:image" content="https://babysor.github.io/UniversalThroat/atlas-social.jpg" />
-    <meta name="theme-color" content="#000000" />
-    <title>Universal Throat — A Voice You Can Play | 3D Physical Vocal Tract</title>
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "Universal Throat",
-        "headline": "A Voice You Can Play — Real-Time 3D Physical Vocal Tract in Rust & WASM",
-        "applicationCategory": "MultimediaApplication",
-        "operatingSystem": "Web, macOS, Linux, Windows",
-        "softwareVersion": "2.0.2",
-        "license": "https://opensource.org/licenses/MIT",
-        "url": "https://babysor.github.io/UniversalThroat/",
-        "codeRepository": "https://github.com/babysor/UniversalThroat",
-        "isAccessibleForFree": true,
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-        "featureList": [
-          "100% client-side Rust WASM SIMD128 & WebGPU 3D physical vocal tract",
-          "Pure-physics V7 English speech with 0 B neural post-filter plus offline Mandarin and Japanese",
-          "5-second physical human voice cloning (~700 B .voice.json)",
-          "<=15s pet video upload & auto-trim cloning across 15 cat & dog breeds",
-          "Live dual-worklet Cat x Dog duet, pet dialogue, and 26-expression composable pet ethogram",
-          "Zero-GPU OpenAI-compatible REST API, ComfyUI custom nodes, and stdio MCP server"
-        ]
-      }
-    </script>
-    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
-    <style>
-      html,body{margin:0;background:#050408;color:#f6f2f4;font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif}
-      .boot-splash{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:#050408}
-      .boot-card{width:min(420px,100%);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px 26px;background:#0e0c13}
-      .boot-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
-      .boot-title{font-weight:800;font-size:17px;letter-spacing:.12em;color:#f6f2f4}
-      .boot-title span{color:#ff6b81}
-      .boot-pct{font-size:13px;font-variant-numeric:tabular-nums;color:#ff6b81;font-weight:600}
-      .boot-track{height:4px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;margin-bottom:12px}
-      .boot-fill{height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#a78bfa,#ff6b81,#ffb3c1);transition:width 120ms ease-out}
-      .boot-stage{margin:0;font-size:12px;letter-spacing:.03em;color:#b8adb4}
-    </style>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="theme-color" content="#050408"/>
+    <title>Throat Studio · EN v1</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23050408'/%3E%3Cpath d='M3 8V3h5M24 3h5v5M3 24v5h5M24 29h5v-5' fill='none' stroke='%23ff6b81' stroke-opacity='.72' stroke-width='1.4'/%3E%3Cpath d='M8.5 8.5V18.5C8.5 22.1 11.4 24.5 16 24.5C20.6 24.5 23.5 22.1 23.5 18.5V8.5' fill='none' stroke='%23f6f0ea' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M11.6 15.6L13.9 19.6L16 10.6L18.1 19.6L20.4 15.6' fill='none' stroke='%23ff6b81' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='10.6' r='1.4' fill='%23fff'/%3E%3C/svg%3E"/>
+    <link rel="preload" href="./fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin/>
+    <style>@font-face{font-family:"Archivo";src:url("./fonts/archivo-latin.woff2") format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}</style>
   </head>
-  <body>
+  <body style="margin:0;background:#050408">
     <div id="root"></div>
-    <template id="studio-loading">
-      <div class="boot-splash" role="status" aria-live="polite">
-        <div class="boot-card">
-          <div class="boot-head">
-            <span class="boot-title">UNIVERSAL <span>THROAT</span></span>
-            <span class="boot-pct" id="boot-pct">4%</span>
-          </div>
-          <div class="boot-track"><div class="boot-fill" id="boot-fill"></div></div>
-          <p class="boot-stage" id="boot-stage">Starting vocal physics engine…</p>
-        </div>
-      </div>
-    </template>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/utClean/main.tsx"></script>
   </body>
 </html>

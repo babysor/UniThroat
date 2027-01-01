@@ -1,27 +1,21 @@
 {
-  "name": "chimera-voice",
+  "name": "universal-throat-studio",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "studio": "vite --config vite.studio.ts --host 127.0.0.1 --open /studio.html",
-    "build:studio": "tsc --noEmit && vite build --config vite.studio.ts",
-    "dev": "bun run wasm && vite --host 127.0.0.1",
-    "build": "bun run wasm && tsc --noEmit && vite build",
-    "preview": "vite preview --host 127.0.0.1",
-    "test": "bun run wasm && cargo test --workspace --manifest-path ../Cargo.toml && bun test tests",
+    "dev": "vite --config vite.studio.ts --host 127.0.0.1 --open /studio.html",
+    "build": "tsc --noEmit && vite build --config vite.studio.ts",
+    "preview": "vite preview --config vite.studio.ts --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "lint:layout": "bun run wasm && bun ../tools/layout-lint.ts",
-    "wasm": "RUSTFLAGS=\"-C target-feature=+simd128\" cargo build --manifest-path ../Cargo.toml -p chimera-wasm --release --target wasm32-unknown-unknown && cp ../target/wasm32-unknown-unknown/release/chimera_wasm.wasm src/wasm/chimera.wasm",
-    "wasm:ut-clean": "RUSTFLAGS=\"-C target-feature=+simd128\" cargo build --manifest-path ../engine/Cargo.toml --lib --release --target wasm32-unknown-unknown && cp ../engine/target/wasm32-unknown-unknown/release/rust_ut_clean.wasm public/ut_clean_wasm.wasm"
+    "wasm": "RUSTFLAGS=\"-C target-feature=+simd128\" cargo build --manifest-path ../engine/Cargo.toml --lib --release --target wasm32-unknown-unknown && cp ../engine/target/wasm32-unknown-unknown/release/rust_ut_clean.wasm public/ut_clean_wasm.wasm"
   },
   "dependencies": {
     "onnxruntime-web": "1.31.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "three": "0.186.1",
-    "zustand": "5.0.16"
+    "three": "0.186.1"
   },
   "devDependencies": {
     "@types/bun": "1.4.4",
@@ -29,7 +23,6 @@
     "@types/react-dom": "19.3.0",
     "@types/three": "0.186.0",
     "@vitejs/plugin-react": "6.2.1",
-    "playwright-core": "1.64.1",
     "typescript": "7.0.2",
     "vite": "8.3.6"
   }

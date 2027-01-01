@@ -1,5 +1,5 @@
 /**
- * Vector-display midsagittal renderer for the human model (see docs/mockups/play.html).
+ * Vector-display midsagittal renderer for the human vocal tract.
  * The anatomy is drawn as glowing outlines: blue for the body, the four handled articulators in
  * their slot colours (tongue green, jaw red, lips pink, soft palate white). Physics overlays:
  * acoustic pressure RMS lights each cross-section line of the airway (amber heat), airflow
@@ -17,7 +17,6 @@ import { beam, beamPts, chaikin, dot, handle, label, ring, seg, type Pt } from "
 import { type AnatomyModel, buildProfile, Gaze, jawFn, VIEW, type Profile } from "./profile.ts";
 import { drawReadouts, type Slot } from "./readouts.ts";
 import { Expression } from "./expression.ts";
-import { drawVoiceAccessory2D } from "./voiceAccessories.ts";
 
 export type { Slot } from "./readouts.ts";
 
@@ -59,7 +58,6 @@ export interface ViewFlags {
   calipers: boolean;
   realistic?: boolean;
   handles?: boolean;
-  voicePresetId?: string | null;
 }
 
 interface Particle {
@@ -82,10 +80,8 @@ interface Echo {
 const ECHO_AGES = [0.09, 0.06, 0.03];
 
 /**
- * The whole head in body cm, drawn on every screen: the head is the instrument's face, so the
- * crown and the back of the skull are never cut off. profile.ts's skin outline peaks at 22.9 cm
- * and reaches back to -8.7 cm; each bound has a little air. (VIEW, profile.ts's tighter crop
- * around the airway, is the duet page's.)
+ * The whole head in body cm: the crown and the back of the skull are never cut off.
+ * profile.ts's skin outline peaks at 22.9 cm and reaches back to -8.7 cm; each bound has a little air.
  */
 const HEAD = { x0: -9.4, x1: VIEW.x1, y0: VIEW.y0, y1: 23.5 };
 
@@ -380,9 +376,6 @@ export class AnatomyRenderer {
     beamPts(ctx, upLip, cLip, 1.5, { hot: !real });
     beamPts(ctx, loLip, cLip, 1.5, { hot: !real });
     beamPts(ctx, vel, cVelum, 1.25, { alpha: 0.92 });
-    if (view.voicePresetId) {
-      drawVoiceAccessory2D(ctx, view.voicePresetId, model, (p) => this.X(p), (p) => this.Y(p), this.scale);
-    }
 
     if (tele) this.drawTurbulence(ctx, model, f, tele);
     if (view.calipers) this.drawCalipers(ctx, f);
@@ -514,7 +507,7 @@ export class AnatomyRenderer {
     seg(ctx, x0, y0, x1, y1, V.white, 1.4, { hot: true });
     const nx = -(y1 - y0), ny = x1 - x0, nl = Math.hypot(nx, ny) || 1;
     for (const [x, y] of [[x0, y0], [x1, y1]]) seg(ctx, x - (nx / nl) * 4, y - (ny / nl) * 4, x + (nx / nl) * 4, y + (ny / nl) * 4, V.white, 1.2);
-    // at the lips, in front of them is where Sing and Speak write the words: the label goes behind
+    // near the lips, place the caliper label behind them to avoid clipping the right edge
     const end = f.grid[f.grid.length - 1];
     const lipsX = Math.max(this.P(end.inner)[0], this.P(end.outer)[0]);
     const atLips = lipsX - Math.max(x0, x1) < 1.5 * this.pxPerCm;

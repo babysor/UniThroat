@@ -1,10 +1,10 @@
 /**
  * Biomechanical HUD for Realistic (@crzytooth-inspired) mode:
- * derives live extrinsic/intrinsic muscle loads and cranial nerve activations from CHIMERA's
+ * derives live extrinsic/intrinsic muscle loads and cranial nerve activations from Universal Throat's
  * live articulators and telemetry, and draws crisp non-overlapping coral/violet telemetry overlays.
  */
 import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
-import { NEUTRAL } from "../../wasm/engine.ts";
+import { NEUTRAL } from "./profile.ts";
 import type { TelemetryMessage } from "../../worklet/protocol.ts";
 import { uiText, type UiLang } from "../i18n.ts";
 

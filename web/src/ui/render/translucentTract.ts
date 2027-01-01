@@ -1,7 +1,7 @@
 /**
  * Live translucent glass-mucosa Throat, Pharynx, Larynx, Nasal Cavity, Hard & Soft Palate,
  * Dental Arches, Lips & Cutaway Face Shell.
- * Driven 100% in real time from CHIMERA's HumanFrame & HumanArtic so the translucent throat,
+ * Driven 100% in real time from Universal Throat's HumanFrame & HumanArtic so the translucent throat,
  * mouth, and nasal chamber wrap anatomically around the real BodyParts3D CT tongue, extrinsic
  * muscles, hyoid bone, and epiglottis.
  *

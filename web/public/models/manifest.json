@@ -12,7 +12,7 @@
     "commit": "fd527e6f4daf732fd814314d9257df5877b844bc"
   },
   "mapping": {
-    "file": "docs/model-source/FMA2Obj-4.3.tsv",
+    "sourceTable": "FMA2Obj-4.3.tsv (BodyParts3D 4.3 official concept-to-element table)",
     "sha256": "c3d16c891016da13447de2fc3241d05d92e8f9dc460e363233c03f420b935d4f"
   },
   "transform": {
@@ -37,7 +37,7 @@
     "axes": "[x, z, -y]"
   },
   "runtime": {
-    "file": "tongue.glb",
+    "file": "tongue-bp3d.glb",
     "bytes": 1295752,
     "sha256": "1e5770791e8111cf1a3c4cfe31b75d076de435a10376f64473026e98ccb5ce40"
   },

@@ -76,7 +76,6 @@ export class Expression {
   private nextBlink = 1.5 + Math.random() * 2;
   private blinkAt = -1;
   private secondBlink = false;
-  private lastStep = -1;
 
   /** dt: the real time since the last update (s), not a frame-capped one, so a held note or a blink
    *  lasts as long at a low frame rate */
@@ -123,15 +122,7 @@ export class Expression {
     const blink = this.blinkAt >= 0 && b < 1 ? Math.sin(Math.PI * b) ** 0.7 : 0;
     this.lid = Math.max(blink, this.hold, 0.95 * this.content);
 
-    // ---- the 3D head: chin up for high notes, a nod on the beat, a sway on a long note, the vibrato's wobble
-    // a nod for each beat (four steps) the sequencer passed since the last frame, the bar's first the
-    // hardest; a slow frame that skips the beat's own step still nods, once
-    const step = tele?.beatStep ?? -1;
-    if (step >= 0 && this.lastStep >= 0 && step !== this.lastStep) {
-      const wrapped = step < this.lastStep;
-      if (wrapped || Math.floor(step / 4) !== Math.floor(this.lastStep / 4)) this.nodSpring.v -= wrapped || Math.floor(step / 16) !== Math.floor(this.lastStep / 16) ? 1.3 : 0.8;
-    }
-    this.lastStep = step;
+    // ---- the 3D head: chin up for high notes, a sway on a long note, and subtle pitch-vibrato tilt
     this.nod = this.nodSpring.step(0.13 * this.brow, dt);
     const sway = smooth(0.6, 2, this.held) * 0.07 * Math.sin(this.clock * 1.7);
     this.tilt = this.tiltSpring.step(sway + 0.05 * clamp(wobble, -1.5, 1.5), dt);

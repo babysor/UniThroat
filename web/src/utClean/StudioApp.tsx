@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import "./studio.css";
 import type { Stream } from "../wasm/utClean.ts";
 import { Anatomy } from "./Anatomy.tsx";
 import { Mimic } from "./Mimic.tsx";
@@ -211,12 +210,7 @@ function profileChanged(a: Float32Array, b: Float32Array) {
   return false;
 }
 
-export interface EmbeddedNav {
-  onSelectMode: (mode: "bestiary" | "speak" | "beatbox") => void;
-  labels?: { bestiary: string; speak: string; beatbox: string; enV1: string };
-}
-
-export function StudioApp({ embedded }: { embedded?: EmbeddedNav } = {}) {
+export function StudioApp() {
   const [resources, setResources] = useState<Resources>();
   const [error, report] = useState("");
   useEffect(() => {
@@ -224,11 +218,11 @@ export function StudioApp({ embedded }: { embedded?: EmbeddedNav } = {}) {
     Promise.all([cards, models()]).then(([voices, pipeline]) => setResources({ voices, pipeline }))
       .catch(e => report(String(e)));
   }, []);
-  return resources ? <Studio {...resources} embedded={embedded}/> :
-    <div className="ut-clean-root studio studio-loading" role="status">{error || "Loading physical vocal tract…"}</div>;
+  return resources ? <Studio {...resources}/> :
+    <div className="studio studio-loading" role="status">{error || "Loading physical vocal tract…"}</div>;
 }
 
-function Studio({ voices, pipeline, embedded }: Resources & { embedded?: EmbeddedNav }) {
+function Studio({ voices, pipeline }: Resources) {
   const tts = pipeline?.files.c1 && pipeline.files.c2 ? pipeline : null;
   const analyzer = pipeline?.files.b2 ? pipeline : null;
   const cfg = tts?.files.c1.default_cfg_scale ?? 2.0;
@@ -441,7 +435,7 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
   const cloneWide = voiceList.length % 4 === 0;
 
   return (
-    <div className={`ut-clean-root studio${xRay ? " is-vector" : " style-realistic"}`}>
+    <div className={`studio${xRay ? " is-vector" : " style-realistic"}`}>
       {/* ---- Minimal Obsidian Top Bar ---- */}
       <header className="st-bar">
         <div className="st-brand">
@@ -450,22 +444,6 @@ function Studio({ voices, pipeline, embedded }: Resources & { embedded?: Embedde
             <span className="st-title-accent">THROAT</span>
           </span>
           <span className="st-brand-sub">Pure Physical Vocal Tract · EN v1</span>
-          {embedded && (
-            <div className="st-app-nav" role="navigation" aria-label="Switch Studio">
-              <button type="button" onClick={() => { stop(); embedded.onSelectMode("bestiary"); }}>
-                {embedded.labels?.bestiary ?? "8 Species"}
-              </button>
-              <button type="button" onClick={() => { stop(); embedded.onSelectMode("speak"); }}>
-                {embedded.labels?.speak ?? "Speak"}
-              </button>
-              <button type="button" onClick={() => { stop(); embedded.onSelectMode("beatbox"); }}>
-                {embedded.labels?.beatbox ?? "Beatbox"}
-              </button>
-              <button type="button" className="on" aria-current="page">
-                {embedded.labels?.enV1 ?? "EN v1"}
-              </button>
-            </div>
-          )}
         </div>
 
         <nav className="st-mode-tabs" role="tablist" aria-label="Studio mode">

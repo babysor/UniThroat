@@ -13,11 +13,7 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": ["bun"],
-    "paths": {
-      "playwright-core": ["./node_modules/playwright-core"],
-      "vite": ["./node_modules/vite/dist/node/index.d.ts"]
-    }
+    "types": ["bun"]
   },
-  "include": ["src", "tests", "year-end", "../tools", "../crates/chimera-plugin/host-test", "../crates/chimera-plugin/release.ts"]
+  "include": ["src"]
 }

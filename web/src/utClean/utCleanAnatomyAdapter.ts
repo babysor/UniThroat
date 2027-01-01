@@ -75,7 +75,7 @@ function airflow(t: TractFrame, a: HumanArtic): TelemetryMessage {
   flow.fill(outlets ? glottal * oral / outlets : 0, CELLS);
   const pressureRms = flow.map((u, i) => t.words[i] ? rho * (u / t.words[i]) ** 2 / 2 : 0);
   return {
-    type: "telemetry", nPh: CELLS, nOr: CELLS, body: { female: 0, child: 0 }, load: 0, beatStep: -1,
+    type: "telemetry", nPh: CELLS, nOr: CELLS, body: { female: 0, child: 0 }, load: 0,
     t: {
       artic: Float32Array.from(Object.values(a)), phAreas: t.phAreas, orAreas: t.orAreas,
       phLen: t.phLen, orLen: t.orLen, velumPort: t.Av, pressureRms, flow,

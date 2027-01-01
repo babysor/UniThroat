@@ -1,4 +1,4 @@
-name: Deploy Demo to GitHub Pages
+name: Deploy Throat Studio to GitHub Pages
 
 on:
   push:
@@ -23,75 +23,27 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Pages
-        id: pages
         uses: actions/configure-pages@v5
 
-      - name: Setup Rust (wasm32)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          targets: wasm32-unknown-unknown
+          node-version: "22"
 
-      - name: Rust Cache
-        uses: Swatinem/rust-cache@v2
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Install dependencies
+      - name: Install Studio dependencies
         working-directory: web
-        run: bun install --frozen-lockfile
+        run: npm install --no-audit --no-fund
 
-      - name: Check CDN sync credentials
-        id: cdn_auth
-        env:
-          GCP_CDN_SA_KEY: ${{ secrets.GCP_CDN_SA_KEY }}
-        run: |
-          if [ -n "$GCP_CDN_SA_KEY" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::GCP_CDN_SA_KEY secret not set; skipping automatic sync of web/public/data/*.gz to gs://noiz_voices/universal-throat/v2/."
-          fi
-
-      - name: Authenticate to Google Cloud (CDN sync)
-        if: steps.cdn_auth.outputs.enabled == 'true'
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.GCP_CDN_SA_KEY }}
-
-      - name: Setup gcloud CLI (CDN sync)
-        if: steps.cdn_auth.outputs.enabled == 'true'
-        uses: google-github-actions/setup-gcloud@v2
-
-      - name: Sync web/public/data/*.gz to noiz.ai Cloud CDN
-        if: steps.cdn_auth.outputs.enabled == 'true'
-        run: |
-          gcloud storage rsync web/public/data gs://noiz_voices/universal-throat/v2/ \
-            --exclude='^(?!.*\.gz$).*$' \
-            --checksums-only \
-            --cache-control="public,max-age=604800" \
-            --content-type="application/octet-stream"
-          # Best-effort Cloud CDN invalidation for updated paths (non-fatal if SA only has Storage permissions)
-          gcloud compute url-maps invalidate-cdn-cache noiz-lb-demo \
-            --path="/public/universal-throat/v2/*" \
-            --async || true
-
-      - name: Build WASM + Vite bundle
+      - name: Build Universal Throat EN v1 Studio
         working-directory: web
-        env:
-          VITE_BASE: ${{ steps.pages.outputs.base_path }}/
-          # Serve web/public/data/*.gz same-origin from GitHub Pages (zero CORS issues on babysor.github.io).
-          VITE_DATA_BASE: ""
-          # Optional GA4 Measurement ID (G-XXXXXXXXXX) or GTM Container ID (GTM-XXXXXXXX) set via repo variable.
-          VITE_GA4_ID: ${{ vars.GA4_MEASUREMENT_ID }}
         run: |
-          bun run build
-          touch dist/.nojekyll
+          npm run build
+          touch dist/studio/.nojekyll
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: web/dist
+          path: web/dist/studio
 
   deploy:
     environment:
@@ -103,22 +55,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
-      - name: Notify IndexNow (Bing / Yandex / DuckDuckGo / Naver — zero cookies, static key)
-        if: github.repository == 'babysor/UniversalThroat'
-        run: |
-          curl -sS -X POST "https://api.indexnow.org/indexnow" \
-            -H "Content-Type: application/json; charset=utf-8" \
-            -d '{
-              "host": "babysor.github.io",
-              "key": "8f3c9a4b7d2e1f6a5c0b9e8d7a6f5e4d",
-              "keyLocation": "https://babysor.github.io/UniversalThroat/8f3c9a4b7d2e1f6a5c0b9e8d7a6f5e4d.txt",
-              "urlList": [
-                "https://babysor.github.io/UniversalThroat/",
-                "https://babysor.github.io/UniversalThroat/mcp-tts/",
-                "https://babysor.github.io/UniversalThroat/offline-rust-tts/",
-                "https://babysor.github.io/UniversalThroat/pet-voice-clone/",
-                "https://babysor.github.io/UniversalThroat/playable-voice/",
-                "https://babysor.github.io/UniversalThroat/llms.txt"
-              ]
-            }' -w "\nIndexNow HTTP %{http_code}\n" || true

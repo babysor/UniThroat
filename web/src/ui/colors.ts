@@ -1,8 +1,8 @@
 /**
- * The vector-display palette (sampled from the NORAD screens in WarGames; see docs/mockups).
+ * The vector-display palette for blueprint rendering.
  * Blue is the body and structure, amber is sound, and green/red/pink/white are the four control
  * slots: each screen maps its own four controls onto them and draws what they move in the same
- * colour. CSS mirrors these as custom properties in styles.css.
+ * colour.
  */
 export const V = {
   blue: "#4fb6f2",
@@ -18,9 +18,8 @@ export const V = {
 /** the four control slots, in order */
 export const SLOTS = [V.green, V.red, V.pink, V.white] as const;
 /**
- * Canvas text, kept separate from the vector line palette (mirrors --ink / --label / --label-quiet
- * in styles.css). Line colours (blueDim, blueMid, frame) are never used for text: label() maps them
- * to TEXT.label.
+ * Canvas text, kept separate from the vector line palette. Line colours (blueDim, blueMid, frame)
+ * are never used for text: label() maps them to TEXT.label.
  */
 export const TEXT = {
   primary: "#effbff",
