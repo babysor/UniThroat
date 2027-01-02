@@ -116,6 +116,26 @@ jobs:
         with:
           path: web/dist
 
+      - name: Build & sync China-accessible mirror (https://noizai.net/unithroat/)
+        if: steps.cdn_auth.outputs.enabled == 'true'
+        working-directory: web
+        env:
+          VITE_BASE: "/unithroat/"
+          VITE_CDN_BASE: "/resource/video/explore/unithroat/"
+          VITE_DATA_BASE: "/resource/video/explore/unithroat/data/"
+          VITE_GA4_ID: ${{ vars.GA4_MEASUREMENT_ID }}
+        run: |
+          set -euo pipefail
+          npx vite build --outDir dist-cn
+          APP_BUCKET="gs://noiz_video_public/resource/video/explore/unithroat/app"
+          gcloud storage rsync -r dist-cn/assets "${APP_BUCKET}/assets" \
+            --cache-control="public,max-age=31536000,immutable"
+          gcloud storage rsync -r dist-cn "${APP_BUCKET}" \
+            --exclude='^assets/.*|^data/.*\.gz$' \
+            --cache-control="public,max-age=300"
+          gcloud compute url-maps invalidate-cdn-cache noiz-lb-demo --path="/unithroat/" --async || true
+          gcloud compute url-maps invalidate-cdn-cache noiz-lb-demo --path="/unithroat/*" --async || true
+
   deploy:
     environment:
       name: github-pages
